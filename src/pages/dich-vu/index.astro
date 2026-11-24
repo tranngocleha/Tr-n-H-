@@ -1,0 +1,77 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import ServiceCard from '../../components/ServiceCard.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import Icon from '../../components/Icon.astro';
+import { services } from '../../data/services';
+import { href } from '../../lib/url';
+---
+
+<Base
+  title="Dịch vụ"
+  description="Các dịch vụ của Văn phòng Thi hành án dân sự Tây Nam: lập vi bằng, tống đạt giấy tờ, xác minh điều kiện thi hành án, tổ chức thi hành án theo yêu cầu."
+>
+  <PageHero
+    title="Dịch vụ của văn phòng"
+    lead="Bốn nhóm công việc thuộc phạm vi hoạt động của văn phòng thi hành án dân sự theo Điều 15 Nghị định 151/2026/NĐ-CP."
+    crumbs={[{ label: 'Dịch vụ' }]}
+  />
+
+  <section class="section-tight">
+    <div class="container">
+      <div class="grid grid-2">
+        {services.map((service, index) => <ServiceCard service={service} index={index} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Chọn đúng dịch vụ</span>
+        <h2>Bạn đang cần gì?</h2>
+      </div>
+      <div class="table-wrap" style="margin: 0;">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Tình huống của bạn</th>
+              <th scope="col">Dịch vụ phù hợp</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Cần ghi lại một sự việc, hiện trạng, việc giao nhận để làm chứng cứ về sau</td>
+              <td><a href={href('/dich-vu/lap-vi-bang/')}>Lập vi bằng</a></td>
+            </tr>
+            <tr>
+              <td>Đã có bản án, quyết định nhưng chưa rõ bên kia có tài sản gì để thi hành</td>
+              <td><a href={href('/dich-vu/xac-minh-dieu-kien-thi-hanh-an/')}>Xác minh điều kiện thi hành án</a></td>
+            </tr>
+            <tr>
+              <td>Đã có bản án, quyết định và muốn được tổ chức thi hành</td>
+              <td><a href={href('/dich-vu/to-chuc-thi-hanh-an/')}>Tổ chức thi hành án theo yêu cầu</a></td>
+            </tr>
+            <tr>
+              <td>Tòa án, Viện kiểm sát, cơ quan thi hành án dân sự cần chuyển giao giấy tờ đến đương sự</td>
+              <td><a href={href('/dich-vu/tong-dat-van-ban/')}>Tống đạt giấy tờ, hồ sơ, tài liệu</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout" style="margin-top: 28px;">
+        <Icon name="info" size={24} />
+        <p>
+          Văn phòng không thực hiện công chứng, chứng thực và không đại diện tranh tụng tại Tòa án. Nếu việc của bạn
+          thuộc các lĩnh vực đó, chúng tôi sẽ nói rõ để bạn tìm đến đúng tổ chức hành nghề.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container" style="margin-top: clamp(56px, 8vw, 96px);">
+    <CtaBand />
+  </section>
+</Base>

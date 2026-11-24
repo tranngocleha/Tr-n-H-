@@ -1,0 +1,189 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import { site, PENDING, telHref, zaloHref } from '../config/site';
+import { services } from '../data/services';
+---
+
+<Base
+  title="Liên hệ"
+  description="Liên hệ Văn phòng Thi hành án dân sự Tây Nam để yêu cầu lập vi bằng, tống đạt giấy tờ, xác minh điều kiện thi hành án, tổ chức thi hành án."
+>
+  <PageHero
+    title="Liên hệ văn phòng"
+    lead="Mô tả ngắn gọn vụ việc của bạn. Văn phòng sẽ hướng dẫn thủ tục, hồ sơ cần chuẩn bị và báo chi phí trước khi thực hiện."
+    crumbs={[{ label: 'Liên hệ' }]}
+  />
+
+  <section class="section-tight">
+    <div class="container grid grid-2" style="gap: clamp(28px, 4vw, 56px); align-items: start;">
+      <div>
+        <h2>Thông tin liên hệ</h2>
+        <ul class="contact-list">
+          <li>
+            <span class="icon-badge"><Icon name="pin" /></span>
+            <div>
+              <span class="label">Trụ sở</span>
+              {site.address ? <span class="value-text">{site.address}</span> : <span class="value-text pending">{PENDING}</span>}
+            </div>
+          </li>
+          <li>
+            <span class="icon-badge"><Icon name="phone" /></span>
+            <div>
+              <span class="label">Điện thoại</span>
+              {
+                site.phone ? (
+                  <a class="value-text" href={telHref(site.phone)}>
+                    {site.phone}
+                  </a>
+                ) : (
+                  <span class="value-text pending">{PENDING}</span>
+                )
+              }
+            </div>
+          </li>
+          {
+            site.zalo && (
+              <li>
+                <span class="icon-badge">
+                  <Icon name="chat" />
+                </span>
+                <div>
+                  <span class="label">Zalo</span>
+                  <a class="value-text" href={zaloHref(site.zalo)} target="_blank" rel="noopener">
+                    {site.zalo}
+                  </a>
+                </div>
+              </li>
+            )
+          }
+          <li>
+            <span class="icon-badge"><Icon name="mail" /></span>
+            <div>
+              <span class="label">Email</span>
+              {
+                site.email ? (
+                  <a class="value-text" href={`mailto:${site.email}`}>
+                    {site.email}
+                  </a>
+                ) : (
+                  <span class="value-text pending">{PENDING}</span>
+                )
+              }
+            </div>
+          </li>
+          <li>
+            <span class="icon-badge"><Icon name="clock" /></span>
+            <div>
+              <span class="label">Giờ làm việc</span>
+              {
+                site.workingHours ? (
+                  <span class="value-text">{site.workingHours}</span>
+                ) : (
+                  <span class="value-text pending">{PENDING}</span>
+                )
+              }
+            </div>
+          </li>
+        </ul>
+
+        <div class="callout" style="margin-top: 28px;">
+          <Icon name="info" size={24} />
+          <p>
+            Với việc lập vi bằng cần thực hiện gấp hoặc ngoài giờ làm việc, vui lòng gọi điện trước để văn phòng sắp xếp
+            Thừa hành viên.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Gửi yêu cầu</h2>
+        {
+          site.email ? (
+            <form class="form" id="contact-form" data-email={site.email} novalidate>
+              <div class="form-row">
+                <div class="field">
+                  <label for="f-name">Họ và tên</label>
+                  <input id="f-name" name="name" type="text" autocomplete="name" required />
+                </div>
+                <div class="field">
+                  <label for="f-phone">Số điện thoại</label>
+                  <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="f-service">Dịch vụ quan tâm</label>
+                <select id="f-service" name="service">
+                  {services.map((s) => (
+                    <option value={s.title}>{s.title}</option>
+                  ))}
+                  <option value="Khác">Khác / chưa rõ</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="f-message">Nội dung vụ việc</label>
+                <textarea id="f-message" name="message" required placeholder="Ví dụ: Tôi cần lập vi bằng ghi nhận hiện trạng căn nhà trước khi bàn giao cho bên thuê…" />
+              </div>
+              <button class="btn btn-primary" type="submit">
+                Soạn email gửi văn phòng
+                <Icon name="arrow" size={18} />
+              </button>
+              <p class="form-hint" id="form-status" role="status">
+                Nút này mở ứng dụng email trên thiết bị của bạn với nội dung đã điền sẵn. Website không lưu trữ thông tin
+                bạn nhập.
+              </p>
+            </form>
+          ) : (
+            <p class="muted mb-0">
+              Biểu mẫu gửi yêu cầu sẽ hoạt động sau khi văn phòng cập nhật địa chỉ email tiếp nhận. Trong thời gian này,
+              vui lòng liên hệ trực tiếp tại trụ sở.
+            </p>
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  {
+    site.mapEmbedUrl && (
+      <section class="container">
+        <h2>Đường đến văn phòng</h2>
+        <div class="map-frame">
+          <iframe src={site.mapEmbedUrl} title={`Bản đồ vị trí ${site.name}`} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen />
+        </div>
+      </section>
+    )
+  }
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#contact-form');
+  const status = document.querySelector<HTMLElement>('#form-status');
+
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    if (!form.reportValidity()) return;
+
+    const data = new FormData(form);
+    const get = (key: string) => String(data.get(key) ?? '').trim();
+
+    const subject = `[Website] ${get('service')} — ${get('name')}`;
+    const body = [
+      `Họ và tên: ${get('name')}`,
+      `Số điện thoại: ${get('phone')}`,
+      `Dịch vụ quan tâm: ${get('service')}`,
+      '',
+      'Nội dung vụ việc:',
+      get('message'),
+    ].join('\n');
+
+    window.location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+    if (status) {
+      status.textContent =
+        'Ứng dụng email đang được mở với nội dung đã điền sẵn — hãy bấm Gửi trong ứng dụng đó. Nếu không thấy gì, vui lòng gọi điện hoặc gửi email trực tiếp cho văn phòng.';
+    }
+  });
+</script>

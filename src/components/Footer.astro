@@ -1,0 +1,79 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { site, orPending, telHref } from '../config/site';
+import { services, serviceHref } from '../data/services';
+import { href } from '../lib/url';
+
+interface Props {
+  flush?: boolean;
+}
+
+const { flush = false } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class:list={['site-footer', { flush }]}>
+  <div class="container footer-main">
+    <div class="footer-about">
+      <Logo onDark />
+      <p>
+        Tổ chức hành nghề của Thừa hành viên, hoạt động theo Luật Thi hành án dân sự số 106/2025/QH15 và Nghị định
+        151/2026/NĐ-CP.
+      </p>
+    </div>
+
+    <div>
+      <h2>Dịch vụ</h2>
+      <ul>
+        {
+          services.map((s) => (
+            <li>
+              <a href={href(serviceHref(s.slug))}>{s.navTitle}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div>
+      <h2>Thông tin</h2>
+      <ul>
+        <li><a href={href('/gioi-thieu/')}>Giới thiệu</a></li>
+        <li><a href={href('/chi-phi/')}>Chi phí dịch vụ</a></li>
+        <li><a href={href('/kien-thuc/')}>Kiến thức pháp luật</a></li>
+        <li><a href={href('/hoi-dap/')}>Hỏi đáp</a></li>
+        <li><a href={href('/lien-he/')}>Liên hệ</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h2>Liên hệ</h2>
+      <ul class="footer-contact">
+        <li>
+          <Icon name="pin" size={17} />
+          <span>{orPending(site.address)}</span>
+        </li>
+        <li>
+          <Icon name="phone" size={17} />
+          {site.phone ? <a href={telHref(site.phone)}>{site.phone}</a> : <span>{orPending(site.phone)}</span>}
+        </li>
+        <li>
+          <Icon name="mail" size={17} />
+          {site.email ? <a href={`mailto:${site.email}`}>{site.email}</a> : <span>{orPending(site.email)}</span>}
+        </li>
+        <li>
+          <Icon name="clock" size={17} />
+          <span>{orPending(site.workingHours)}</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <p>© {year} {site.name}.</p>
+    <p>
+      Nội dung trên website nhằm phổ biến thông tin pháp luật chung, không thay thế ý kiến tư vấn cho từng vụ việc cụ thể.
+    </p>
+  </div>
+</footer>

@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Icon from './Icon.astro';
+import { href, formatDate } from '../lib/url';
+
+interface Props {
+  post: CollectionEntry<'kien-thuc'>;
+}
+
+const { post } = Astro.props;
+---
+
+<a class="post-card" href={href(`/kien-thuc/${post.id}/`)}>
+  <div class="post-meta">
+    <span class="pill">{post.data.category}</span>
+    <time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>
+  </div>
+  <h3>{post.data.title}</h3>
+  <p>{post.data.description}</p>
+  <span class="link-arrow">Đọc bài viết <Icon name="arrow" size={17} /></span>
+</a>

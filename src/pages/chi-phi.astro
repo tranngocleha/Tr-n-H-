@@ -1,0 +1,149 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import { site } from '../config/site';
+---
+
+<Base
+  title="Chi phí dịch vụ"
+  description="Cách tính chi phí lập vi bằng, tống đạt, xác minh điều kiện thi hành án và tổ chức thi hành án tại Văn phòng Thi hành án dân sự Tây Nam theo Điều 52–54 Nghị định 151/2026/NĐ-CP."
+>
+  <PageHero
+    title="Chi phí dịch vụ"
+    lead="Chi phí được thỏa thuận và ghi vào văn bản trước khi thực hiện công việc — bạn biết mình trả bao nhiêu và cho việc gì."
+    crumbs={[{ label: 'Chi phí' }]}
+  />
+
+  <section class="section-tight">
+    <div class="container">
+      <article class="prose" style="max-width: 880px;">
+        <h2>Nguyên tắc chung</h2>
+        <blockquote>
+          <p>
+            Chi phí thực hiện công việc của Thừa hành viên được thực hiện theo thỏa thuận giữa văn phòng thi hành án dân
+            sự và người yêu cầu.
+          </p>
+        </blockquote>
+        <p>
+          Đó là quy định tại Điều 52 Nghị định 151/2026/NĐ-CP. Riêng chi phí tống đạt giấy tờ của Tòa án nhân dân, Viện
+          kiểm sát nhân dân, cơ quan thi hành án dân sự được thỏa thuận trong khung mức do Chính phủ quy định.
+        </p>
+
+        {
+          site.fees.length > 0 && (
+            <>
+              <h2>Biểu chi phí niêm yết của văn phòng</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Công việc</th>
+                      <th scope="col">Chi phí</th>
+                      <th scope="col">Ghi chú</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {site.fees.map((row) => (
+                      <tr>
+                        <th scope="row">{row.item}</th>
+                        <td class="nowrap">{row.price}</td>
+                        <td>{row.note || ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )
+        }
+
+        <h2>Chi phí theo từng loại công việc</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Công việc</th>
+                <th scope="col">Cách xác định chi phí</th>
+                <th scope="col">Căn cứ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Lập vi bằng</th>
+                <td>Theo thỏa thuận, ghi trong văn bản thỏa thuận về việc lập vi bằng trước khi thực hiện.</td>
+                <td class="nowrap">Điều 29, Điều 54</td>
+              </tr>
+              <tr>
+                <th scope="row">Cấp bản sao vi bằng</th>
+                <td>Người yêu cầu cấp bản sao trả chi phí cấp bản sao cho văn phòng.</td>
+                <td class="nowrap">Điều 32</td>
+              </tr>
+              <tr>
+                <th scope="row">Xác minh điều kiện thi hành án</th>
+                <td>
+                  Theo thỏa thuận trong hợp đồng dịch vụ. Nếu văn phòng đồng thời tổ chức thi hành án thì có thể được tính
+                  vào chi phí thi hành án.
+                </td>
+                <td class="nowrap">Điều 34, Điều 54</td>
+              </tr>
+              <tr>
+                <th scope="row">Tổ chức thi hành án</th>
+                <td>Mức thù lao, chi phí thi hành án, phương thức và thời hạn thanh toán được ghi trong hợp đồng dịch vụ.</td>
+                <td class="nowrap">Điều 41, Điều 54</td>
+              </tr>
+              <tr>
+                <th scope="row">Tống đạt giấy tờ, hồ sơ, tài liệu</th>
+                <td>
+                  Từ 120.000 đồng đến 240.000 đồng cho mỗi lần tống đạt hợp lệ. Ngoài địa bàn tỉnh, thành phố hoặc ở vùng
+                  sâu, vùng xa: theo thỏa thuận trong giới hạn luật định.
+                </td>
+                <td class="nowrap">Điều 53</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Chi phí lập vi bằng, xác minh, thi hành án gồm những gì?</h2>
+        <p>Theo khoản 1 Điều 54 Nghị định 151/2026/NĐ-CP, chi phí do các bên thỏa thuận bao gồm:</p>
+        <ul>
+          <li>Thù lao thực hiện công việc;</li>
+          <li>Chi phí đi lại, lưu trú;</li>
+          <li>Chi phí theo quy định của pháp luật khi yêu cầu cơ quan, tổ chức, cá nhân cung cấp thông tin, nếu có;</li>
+          <li>Chi phí cho người làm chứng, người tham gia hoặc chi phí khác, nếu có.</li>
+        </ul>
+
+        <h2>Điều gì ảnh hưởng đến chi phí lập vi bằng?</h2>
+        <p>Mỗi vi bằng một khác. Khi báo chi phí, văn phòng thường căn cứ vào:</p>
+        <ul>
+          <li>Địa điểm lập vi bằng và quãng đường di chuyển;</li>
+          <li>Thời điểm (trong hay ngoài giờ làm việc, ngày nghỉ) và thời lượng Thừa hành viên phải có mặt;</li>
+          <li>Tính chất, mức độ phức tạp của sự kiện, hành vi cần ghi nhận;</li>
+          <li>Số lượng bản chính vi bằng và tài liệu, hình ảnh kèm theo.</li>
+        </ul>
+
+        <div class="callout">
+          <Icon name="receipt" size={24} />
+          <p>
+            <strong>Công khai tại trụ sở.</strong> Văn phòng thi hành án dân sự có nghĩa vụ công khai lịch làm việc, thủ
+            tục, chi phí thực hiện công việc của Thừa hành viên tại trụ sở (điểm a khoản 2 Điều 17 Nghị định
+            151/2026/NĐ-CP). Bạn luôn có thể hỏi và nhận báo chi phí trước khi quyết định.
+          </p>
+        </div>
+
+        <p class="legal-note">
+          Các điều khoản viện dẫn trên trang này thuộc Nghị định 151/2026/NĐ-CP ngày 13/5/2026 của Chính phủ, có hiệu lực
+          từ 01/7/2026.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="container">
+    <CtaBand
+      title="Cần báo chi phí cho việc cụ thể?"
+      text="Cho chúng tôi biết sự việc, địa điểm và thời gian dự kiến. Văn phòng sẽ báo chi phí trước khi bạn ký thỏa thuận."
+    />
+  </section>
+</Base>

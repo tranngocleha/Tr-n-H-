@@ -1,0 +1,99 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import Icon from '../../components/Icon.astro';
+import { site } from '../../config/site';
+import { href, formatDate } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('kien-thuc');
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+const others = (await getCollection('kien-thuc'))
+  .filter((p) => p.id !== post.id)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 4);
+
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+
+const articleJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: isoDate(post.data.date),
+  dateModified: isoDate(post.data.updated ?? post.data.date),
+  inLanguage: 'vi',
+  author: { '@type': 'Organization', name: site.name },
+  publisher: { '@type': 'Organization', name: site.name },
+};
+---
+
+<Base title={post.data.title} description={post.data.description} ogType="article">
+  <PageHero title={post.data.title} crumbs={[{ label: 'Kiến thức', path: '/kien-thuc/' }, { label: post.data.category }]}>
+    <div class="post-meta" style="margin: 14px 0 0; color: #b9c7d6;">
+      <span class="pill">{post.data.category}</span>
+      <span>Đăng ngày <time datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time></span>
+      {
+        post.data.updated && (
+          <span>
+            Cập nhật <time datetime={isoDate(post.data.updated)}>{formatDate(post.data.updated)}</time>
+          </span>
+        )
+      }
+    </div>
+  </PageHero>
+
+  <section class="section-tight">
+    <div class="container layout-aside">
+      <article class="prose">
+        <p class="lead">{post.data.description}</p>
+        <Content />
+        <p class="legal-note">
+          Bài viết nhằm phổ biến thông tin pháp luật chung tại thời điểm đăng, không thay thế ý kiến tư vấn cho từng vụ việc
+          cụ thể. Quy định có thể được sửa đổi, bổ sung — vui lòng đối chiếu văn bản hiện hành hoặc liên hệ văn phòng.
+        </p>
+      </article>
+
+      <aside class="aside-stack" aria-label="Bài viết khác">
+        {
+          others.length > 0 && (
+            <div class="aside-card">
+              <h2>Bài viết khác</h2>
+              <ul class="aside-list">
+                {others.map((other) => (
+                  <li>
+                    <a href={href(`/kien-thuc/${other.id}/`)}>
+                      {other.data.title}
+                      <Icon name="arrow" size={15} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+        <div class="aside-card dark">
+          <h2>Có vụ việc cần hỗ trợ?</h2>
+          <p>Mô tả vụ việc để được hướng dẫn thủ tục và báo chi phí.</p>
+          <a class="btn btn-gold" href={href('/lien-he/')}>
+            Gửi yêu cầu
+            <Icon name="arrow" size={18} />
+          </a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="container">
+    <CtaBand />
+  </section>
+
+  <script type="application/ld+json" set:html={JSON.stringify(articleJsonLd)} />
+</Base>

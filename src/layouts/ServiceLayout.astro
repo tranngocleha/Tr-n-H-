@@ -1,0 +1,100 @@
+---
+import Base from './Base.astro';
+import PageHero from '../components/PageHero.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import { site, telHref, zaloHref } from '../config/site';
+import { services, serviceHref } from '../data/services';
+import { href } from '../lib/url';
+
+interface Props {
+  slug: string;
+  /** Mô tả cho công cụ tìm kiếm */
+  description: string;
+  /** Câu dẫn dưới tiêu đề */
+  lead: string;
+}
+
+const { slug, description, lead } = Astro.props;
+const service = services.find((s) => s.slug === slug);
+if (!service) throw new Error(`Không tìm thấy dịch vụ: ${slug}`);
+---
+
+<Base title={service.title} description={description}>
+  <PageHero title={service.title} lead={lead} crumbs={[{ label: 'Dịch vụ', path: '/dich-vu/' }, { label: service.navTitle }]} />
+
+  <section class="section-tight">
+    <div class="container layout-aside">
+      <article class="prose">
+        <slot />
+        <p class="legal-note">
+          Nội dung được biên soạn theo Nghị định 151/2026/NĐ-CP ngày 13/5/2026 của Chính phủ (có hiệu lực từ 01/7/2026)
+          và nhằm mục đích thông tin chung. Mỗi vụ việc có tình tiết riêng — vui lòng liên hệ văn phòng để được hướng dẫn
+          cụ thể.
+        </p>
+      </article>
+
+      <aside class="aside-stack" aria-label="Thông tin thêm">
+        <div class="aside-card dark">
+          <h2>Yêu cầu dịch vụ này</h2>
+          <p>Mô tả vụ việc để được hướng dẫn thủ tục và báo chi phí trước khi thực hiện.</p>
+          {
+            site.phone && (
+              <a class="btn btn-gold" href={telHref(site.phone)}>
+                <Icon name="phone" size={18} />
+                {site.phone}
+              </a>
+            )
+          }
+          {
+            site.zalo && (
+              <a class="btn btn-ghost-light" href={zaloHref(site.zalo)} target="_blank" rel="noopener">
+                <Icon name="chat" size={18} />
+                Nhắn Zalo
+              </a>
+            )
+          }
+          <a class:list={['btn', site.phone ? 'btn-ghost-light' : 'btn-gold']} href={href('/lien-he/')}>
+            Gửi yêu cầu
+            <Icon name="arrow" size={18} />
+          </a>
+        </div>
+
+        <div class="aside-card">
+          <h2>Tóm tắt</h2>
+          <dl class="fact-list">
+            <div>
+              <dt>Ai thường yêu cầu</dt>
+              <dd>{service.audience}</dd>
+            </div>
+            <div>
+              <dt>Căn cứ pháp lý</dt>
+              <dd>{service.basis}</dd>
+            </div>
+            <slot name="facts" />
+          </dl>
+        </div>
+
+        <div class="aside-card">
+          <h2>Dịch vụ của văn phòng</h2>
+          <ul class="aside-list">
+            {
+              services.map((s) => (
+                <li>
+                  <a href={href(serviceHref(s.slug))} aria-current={s.slug === slug ? 'page' : undefined}>
+                    {s.navTitle}
+                    <Icon name="arrow" size={15} />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="container">
+    <CtaBand />
+  </section>
+</Base>

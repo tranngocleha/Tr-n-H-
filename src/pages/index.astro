@@ -1,0 +1,260 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import ServiceCard from '../components/ServiceCard.astro';
+import FaqList from '../components/FaqList.astro';
+import CtaBand from '../components/CtaBand.astro';
+import PostCard from '../components/PostCard.astro';
+import { services } from '../data/services';
+import { faq } from '../data/faq';
+import { href } from '../lib/url';
+
+const posts = (await getCollection('kien-thuc')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 3);
+const featuredFaq = faq.filter((item) => item.featured).slice(0, 5);
+
+const situations = [
+  'Ghi nhận hiện trạng nhà, đất, công trình trước khi xây dựng, sửa chữa, cho thuê hoặc bàn giao',
+  'Ghi nhận việc giao nhận tiền, giấy tờ, tài sản giữa các bên',
+  'Ghi nhận nội dung trên website, mạng xã hội, tin nhắn, thư điện tử',
+  'Ghi nhận diễn biến cuộc họp, buổi làm việc, việc giao thông báo',
+  'Ghi nhận tình trạng hàng hóa, máy móc khi giao nhận hoặc khi có hư hỏng',
+  'Ghi nhận hành vi, sự kiện làm căn cứ bảo vệ quyền sở hữu trí tuệ, quyền kinh doanh',
+];
+
+const values = [
+  {
+    icon: 'scale',
+    title: 'Đúng pháp luật',
+    text: 'Chỉ nhận những việc thuộc phạm vi Thừa hành viên được làm; việc không được làm sẽ được nói rõ ngay từ đầu.',
+  },
+  {
+    icon: 'eye',
+    title: 'Khách quan, trung thực',
+    text: 'Thừa hành viên trực tiếp chứng kiến, ghi nhận đúng sự kiện, hành vi có thật và chịu trách nhiệm về vi bằng do mình lập.',
+  },
+  {
+    icon: 'lock',
+    title: 'Bảo mật thông tin',
+    text: 'Thông tin vụ việc và kết quả xác minh chỉ được sử dụng đúng mục đích theo quy định của pháp luật.',
+  },
+  {
+    icon: 'receipt',
+    title: 'Chi phí rõ ràng',
+    text: 'Chi phí được thỏa thuận và ghi vào văn bản trước khi thực hiện; biểu chi phí được công khai tại trụ sở.',
+  },
+] as const;
+---
+
+<Base flushFooter={false}>
+  <!-- ───── Hero ───── -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <div>
+        <span class="eyebrow">Tổ chức hành nghề của Thừa hành viên</span>
+        <h1>Chứng cứ vững chắc, bản án được <em>thực thi</em>.</h1>
+        <p class="hero-lead">
+          Văn phòng Thi hành án dân sự Tây Nam lập vi bằng, tống đạt giấy tờ, xác minh điều kiện thi hành án và tổ chức
+          thi hành án theo yêu cầu của cá nhân, doanh nghiệp, cơ quan, tổ chức.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-gold" href={href('/lien-he/')}>
+            Gửi yêu cầu
+            <Icon name="arrow" size={18} />
+          </a>
+          <a class="btn btn-ghost-light" href={href('/dich-vu/')}>Xem các dịch vụ</a>
+        </div>
+      </div>
+
+      <div class="doc-art" aria-hidden="true">
+        <div class="sheet-back"></div>
+        <div class="sheet">
+          <div class="doc-kicker">Văn phòng Thi hành án dân sự Tây Nam</div>
+          <div class="doc-title">VI BẰNG</div>
+          <div class="doc-rule"></div>
+          <div class="line"></div>
+          <div class="line mid"></div>
+          <div class="doc-label">Sự kiện, hành vi được ghi nhận</div>
+          <div class="line"></div>
+          <div class="line"></div>
+          <div class="line mid"></div>
+          <div class="line short"></div>
+          <div class="doc-foot">
+            <div class="sig">
+              <div class="line"></div>
+              <span>Thừa hành viên</span>
+            </div>
+            <svg class="seal" viewBox="0 0 80 80" fill="none" stroke="currentColor">
+              <circle cx="40" cy="40" r="36" stroke-width="2.5"></circle>
+              <circle cx="40" cy="40" r="24" stroke-width="1.5"></circle>
+              <path d="M40 27l3.6 8.6 9.3.7-7.1 6 2.2 9L40 46.4l-8 4.9 2.2-9-7.1-6 9.3-.7z" fill="currentColor" stroke="none"
+              ></path>
+            </svg>
+          </div>
+        </div>
+        <div class="tag">
+          <Icon name="shield" size={22} />
+          <span>Nguồn chứng cứ để Tòa án<br />xem xét khi giải quyết vụ việc</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-facts">
+      <div class="container">
+        <ul>
+          <li><strong>Luật THADS 2025</strong>Hoạt động theo Luật số 106/2025/QH15</li>
+          <li><strong>Nghị định 151/2026</strong>Quy định về văn phòng và Thừa hành viên</li>
+          <li><strong>Toàn quốc</strong>Phạm vi lập vi bằng của Thừa hành viên</li>
+          <li><strong>Thỏa thuận trước</strong>Chi phí được ghi rõ bằng văn bản</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── Dịch vụ ───── -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Dịch vụ</span>
+        <h2>Bốn nhóm công việc theo quy định của pháp luật</h2>
+        <p>
+          Phạm vi hoạt động của văn phòng thi hành án dân sự được quy định tại Điều 15 Nghị định 151/2026/NĐ-CP. Chọn
+          một dịch vụ để xem thủ tục, hồ sơ cần chuẩn bị và những điều cần lưu ý.
+        </p>
+      </div>
+      <div class="grid grid-4">
+        {services.map((service, index) => <ServiceCard service={service} index={index} />)}
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── Khi nào nên lập vi bằng ───── -->
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Lập vi bằng</span>
+        <h2>Khi nào bạn nên lập vi bằng?</h2>
+        <p>
+          Khi cần một bên thứ ba độc lập, có thẩm quyền ghi nhận lại sự việc đã thực sự diễn ra — để phòng ngừa tranh
+          chấp hoặc làm chứng cứ nếu tranh chấp xảy ra.
+        </p>
+      </div>
+      <ul class="check-list cols">
+        {situations.map((text) => <li>{text}</li>)}
+      </ul>
+      <div class="callout warn" style="margin-top: 32px;">
+        <Icon name="alert" size={24} />
+        <p>
+          <strong>Vi bằng không thay thế văn bản công chứng, chứng thực.</strong> Thừa hành viên không lập vi bằng để
+          xác nhận hợp đồng mua bán, chuyển nhượng nhà đất hay để chuyển quyền đối với tài sản không có giấy tờ chứng
+          minh quyền sở hữu, quyền sử dụng.
+          <a href={href('/dich-vu/lap-vi-bang/#khong-duoc-lap')}>Xem các trường hợp không được lập vi bằng</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── Quy trình ───── -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Cách làm việc</span>
+        <h2>Bốn bước, minh bạch từ đầu đến cuối</h2>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3>Tiếp nhận yêu cầu</h3>
+          <p>Bạn mô tả vụ việc. Văn phòng xác định việc đó có thuộc phạm vi được thực hiện hay không.</p>
+        </li>
+        <li>
+          <h3>Thỏa thuận bằng văn bản</h3>
+          <p>Nội dung công việc, thời gian, địa điểm và chi phí được ghi rõ trong thỏa thuận hoặc hợp đồng dịch vụ.</p>
+        </li>
+        <li>
+          <h3>Thừa hành viên thực hiện</h3>
+          <p>Thừa hành viên trực tiếp thực hiện công việc theo đúng trình tự, thủ tục pháp luật quy định.</p>
+        </li>
+        <li>
+          <h3>Bàn giao kết quả</h3>
+          <p>Bạn nhận vi bằng hoặc kết quả công việc; hồ sơ được lưu trữ tại văn phòng theo quy định.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ───── Cam kết ───── -->
+  <section class="section section-dark">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Nguyên tắc hành nghề</span>
+        <h2>Những điều chúng tôi cam kết</h2>
+      </div>
+      <div class="grid grid-2">
+        {
+          values.map((value) => (
+            <div class="value">
+              <span class="icon-badge">
+                <Icon name={value.icon} size={24} />
+              </span>
+              <div>
+                <h3>{value.title}</h3>
+                <p>{value.text}</p>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── Kiến thức ───── -->
+  {
+    posts.length > 0 && (
+      <section class="section">
+        <div class="container">
+          <div class="section-head-row">
+            <div class="section-head">
+              <span class="eyebrow">Kiến thức pháp luật</span>
+              <h2>Hiểu đúng trước khi quyết định</h2>
+            </div>
+            <a class="link-arrow" href={href('/kien-thuc/')}>
+              Xem tất cả bài viết <Icon name="arrow" size={17} />
+            </a>
+          </div>
+          <div class="grid grid-3">
+            {posts.map((post) => (
+              <PostCard post={post} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- ───── Hỏi đáp ───── -->
+  <section class="section section-alt">
+    <div class="container layout-aside" style="align-items: start;">
+      <div>
+        <div class="section-head">
+          <span class="eyebrow">Hỏi đáp</span>
+          <h2>Câu hỏi thường gặp</h2>
+        </div>
+        <FaqList items={featuredFaq} />
+      </div>
+      <aside class="aside-stack">
+        <div class="aside-card">
+          <h3>Chưa thấy câu hỏi của bạn?</h3>
+          <p class="muted">Xem đầy đủ các câu hỏi về văn phòng, vi bằng, thi hành án và chi phí.</p>
+          <a class="btn btn-outline" href={href('/hoi-dap/')}>
+            Tất cả câu hỏi
+            <Icon name="arrow" size={17} />
+          </a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="container" style="margin-top: clamp(56px, 8vw, 96px);">
+    <CtaBand />
+  </section>
+</Base>

@@ -1,0 +1,18 @@
+{
+  "name": "vp-thads-tay-nam",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Website Văn phòng Thi hành án dân sự Tây Nam",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource-variable/lora": "^5.3.0",
+    "@fontsource/be-vietnam-pro": "^5.3.0",
+    "astro": "^7.4.13"
+  }
+}

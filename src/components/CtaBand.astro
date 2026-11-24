@@ -1,0 +1,36 @@
+---
+import Icon from './Icon.astro';
+import { site, telHref } from '../config/site';
+import { href } from '../lib/url';
+
+interface Props {
+  title?: string;
+  text?: string;
+}
+
+const {
+  title = 'Cần ghi nhận một sự kiện hay thi hành một bản án?',
+  text = 'Hãy mô tả ngắn gọn vụ việc. Văn phòng sẽ cho bạn biết việc đó có thuộc phạm vi được thực hiện hay không, thủ tục và chi phí dự kiến trước khi bạn quyết định.',
+} = Astro.props;
+---
+
+<div class="cta-band">
+  <div>
+    <h2>{title}</h2>
+    <p>{text}</p>
+  </div>
+  <div class="actions">
+    {
+      site.phone && (
+        <a class="btn btn-gold" href={telHref(site.phone)}>
+          <Icon name="phone" size={18} />
+          {site.phone}
+        </a>
+      )
+    }
+    <a class:list={['btn', site.phone ? 'btn-ghost-light' : 'btn-gold']} href={href('/lien-he/')}>
+      Gửi yêu cầu
+      <Icon name="arrow" size={18} />
+    </a>
+  </div>
+</div>

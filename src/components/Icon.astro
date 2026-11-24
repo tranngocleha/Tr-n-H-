@@ -1,0 +1,53 @@
+---
+const paths = {
+  document: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h6',
+  send: 'M21.5 2.5 11 13 M21.5 2.5l-6.5 19-4-8.5-8.5-4z',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M21 21l-4.6-4.6',
+  scale:
+    'M12 3v18 M7.5 21h9 M5 7h14 M5 7 2.2 14a3.2 3.2 0 0 0 5.6 0z M19 7l-2.8 7a3.2 3.2 0 0 0 5.6 0z',
+  shield: 'M12 3l8 3v6c0 5-3.4 8-8 9.2C7.4 20 4 17 4 12V6z M9 12.2l2.2 2.2L15.2 10',
+  check: 'M5 12.5l5 5 9-10.5',
+  phone:
+    'M5.2 3.5h3.3l1.8 4.6-2.2 1.5a12 12 0 0 0 6.3 6.3l1.5-2.2 4.6 1.8v3.3a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3.2 5.5a2 2 0 0 1 2-2z',
+  mail: 'M4 5.5h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z M3.3 6.8 12 13l8.7-6.2',
+  pin: 'M12 21.5s-7-6.3-7-11.5a7 7 0 0 1 14 0c0 5.2-7 11.5-7 11.5z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7.5V12l3 2',
+  arrow: 'M5 12h14 M13 6l6 6-6 6',
+  lock: 'M6 11h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z M8 11V8a4 4 0 0 1 8 0v3',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  alert: 'M12 4 2.5 20h19z M12 10v4.5 M12 17.3v.2',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 11v5.5 M12 7.6v.2',
+  menu: 'M4 7h16 M4 12h16 M4 17h16',
+  close: 'M6 6l12 12 M18 6 6 18',
+  chevron: 'M6 9l6 6 6-6',
+  chat: 'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
+  book: 'M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z M4 20a2 2 0 0 0 2 2h13v-4',
+};
+
+export type IconName = keyof typeof paths;
+
+interface Props {
+  name: IconName;
+  size?: number;
+  class?: string;
+}
+
+const { name, size = 22, class: className } = Astro.props;
+---
+
+<svg
+  class={className}
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  focusable="false"
+>
+  <path d={paths[name]}></path>
+</svg>

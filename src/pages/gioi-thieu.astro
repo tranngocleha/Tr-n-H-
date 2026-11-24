@@ -1,0 +1,203 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import { site, orPending } from '../config/site';
+import { href } from '../lib/url';
+
+const officeFacts = [
+  { label: 'Tên văn phòng', value: site.name },
+  { label: 'Trưởng văn phòng', value: orPending(site.headOfOffice) },
+  { label: 'Quyết định thành lập / đăng ký hoạt động', value: orPending(site.license) },
+  { label: 'Mã số thuế', value: orPending(site.taxCode) },
+  { label: 'Trụ sở', value: orPending(site.address) },
+];
+
+const principles = [
+  {
+    icon: 'scale',
+    title: 'Tuân thủ pháp luật',
+    text: 'Chỉ thực hiện những công việc pháp luật cho phép Thừa hành viên làm, theo đúng trình tự, thủ tục.',
+  },
+  {
+    icon: 'eye',
+    title: 'Khách quan, trung thực',
+    text: 'Ghi nhận đúng sự thật đã chứng kiến; không lập vi bằng cho việc liên quan đến quyền lợi của chính mình và người thân thích.',
+  },
+  {
+    icon: 'lock',
+    title: 'Giữ bí mật',
+    text: 'Bảo mật thông tin về vụ việc và thông tin xác minh điều kiện thi hành án theo quy định.',
+  },
+  {
+    icon: 'shield',
+    title: 'Chịu trách nhiệm',
+    text: 'Chịu trách nhiệm trước người yêu cầu và trước pháp luật; văn phòng mua bảo hiểm trách nhiệm nghề nghiệp cho Thừa hành viên theo quy định.',
+  },
+] as const;
+---
+
+<Base
+  title="Giới thiệu"
+  description="Giới thiệu Văn phòng Thi hành án dân sự Tây Nam — tổ chức hành nghề của Thừa hành viên theo Luật Thi hành án dân sự 2025 và Nghị định 151/2026/NĐ-CP."
+>
+  <PageHero
+    title="Về Văn phòng Thi hành án dân sự Tây Nam"
+    lead="Tổ chức hành nghề của Thừa hành viên — thiết chế thi hành án dân sự ngoài công lập, hoạt động theo Luật Thi hành án dân sự 2025."
+    crumbs={[{ label: 'Giới thiệu' }]}
+  />
+
+  <section class="section-tight">
+    <div class="container layout-aside">
+      <article class="prose">
+        <h2>Chúng tôi là ai</h2>
+        <p class="lead">
+          {site.name} là tổ chức hành nghề của Thừa hành viên, được thành lập và hoạt động theo quy định của pháp luật về
+          thi hành án dân sự và pháp luật về doanh nghiệp.
+        </p>
+        <p>
+          Văn phòng phục vụ cá nhân, doanh nghiệp, cơ quan, tổ chức có nhu cầu ghi nhận sự kiện, hành vi làm chứng cứ; xác
+          minh điều kiện thi hành án; tổ chức thi hành bản án, quyết định; đồng thời thực hiện việc tống đạt giấy tờ, hồ
+          sơ, tài liệu theo hợp đồng với Tòa án nhân dân, Viện kiểm sát nhân dân và cơ quan thi hành án dân sự.
+        </p>
+
+        <h2>Thừa hành viên và văn phòng thi hành án dân sự</h2>
+        <p>
+          Từ ngày 01/7/2026, Luật Thi hành án dân sự số 106/2025/QH15 có hiệu lực. Theo Luật này, chức danh Thừa phát lại
+          được đổi tên thành <strong>Thừa hành viên</strong>, và Văn phòng Thừa phát lại được đổi tên thành
+          <strong>văn phòng thi hành án dân sự</strong>.
+        </p>
+        <ul>
+          <li>
+            <strong>Thừa hành viên</strong> là người được Nhà nước giao nhiệm vụ thi hành các bản án, quyết định và thực
+            hiện các công việc khác theo quy định của pháp luật (khoản 1 Điều 26 Luật Thi hành án dân sự 2025). Thừa hành
+            viên do Chủ tịch Ủy ban nhân dân cấp tỉnh bổ nhiệm và chỉ được hành nghề sau khi được cấp Thẻ Thừa hành viên.
+          </li>
+          <li>
+            <strong>Văn phòng thi hành án dân sự</strong> là tổ chức hành nghề của Thừa hành viên để thực hiện việc tổ
+            chức thi hành án và các công việc khác theo quy định của pháp luật (khoản 1 Điều 29 Luật Thi hành án dân sự
+            2025).
+          </li>
+        </ul>
+
+        <div class="callout">
+          <Icon name="info" size={24} />
+          <p>
+            <strong>Phân biệt với cơ quan thi hành án dân sự:</strong> văn phòng thi hành án dân sự không phải là cơ quan
+            nhà nước. Cơ quan thi hành án dân sự là hệ thống cơ quan của Nhà nước thuộc Bộ Tư pháp. Hai bên phối hợp với
+            nhau trong tổ chức thi hành án theo quy định của pháp luật.
+          </p>
+        </div>
+
+        <h2>Phạm vi hoạt động</h2>
+        <p>Theo Điều 15 Nghị định 151/2026/NĐ-CP, văn phòng thi hành án dân sự:</p>
+        <ol>
+          <li>Tổ chức thi hành án theo quy định của pháp luật về thi hành án dân sự;</li>
+          <li>Xác minh điều kiện thi hành án theo yêu cầu của đương sự và người có quyền lợi, nghĩa vụ liên quan;</li>
+          <li>Tống đạt giấy tờ, hồ sơ, tài liệu;</li>
+          <li>Lập vi bằng theo yêu cầu của cơ quan, tổ chức, cá nhân.</li>
+        </ol>
+        <p><a class="link-arrow" href={href('/dich-vu/')}>Xem chi tiết các dịch vụ <Icon name="arrow" size={17} /></a></p>
+
+        <h2>Sự quản lý của Nhà nước</h2>
+        <p>
+          Hoạt động của văn phòng và Thừa hành viên chịu sự quản lý nhà nước của Ủy ban nhân dân cấp tỉnh, với Sở Tư pháp
+          là cơ quan tham mưu; Bộ Tư pháp ban hành chuẩn mực đạo đức hành nghề Thừa hành viên (Điều 55, Điều 56 Nghị định
+          151/2026/NĐ-CP). Quyết định xác minh điều kiện thi hành án và quyết định thi hành án của văn phòng được gửi cho
+          Viện kiểm sát nhân dân có thẩm quyền để kiểm sát.
+        </p>
+        <p>
+          Văn phòng có nghĩa vụ công khai lịch làm việc, thủ tục, chi phí thực hiện công việc và nội quy tiếp cơ quan, tổ
+          chức, cá nhân tại trụ sở; mua và duy trì bảo hiểm trách nhiệm nghề nghiệp cho Thừa hành viên trong suốt thời gian
+          hoạt động (Điều 17, Điều 18 Nghị định 151/2026/NĐ-CP).
+        </p>
+
+        {
+          site.team.length > 0 && (
+            <>
+              <h2>Đội ngũ</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Họ và tên</th>
+                      <th scope="col">Chức danh</th>
+                      <th scope="col">Số Thẻ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {site.team.map((member) => (
+                      <tr>
+                        <th scope="row">{member.name}</th>
+                        <td>{member.role}</td>
+                        <td>{member.cardNumber || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )
+        }
+      </article>
+
+      <aside class="aside-stack" aria-label="Thông tin văn phòng">
+        <div class="aside-card">
+          <h2>Thông tin văn phòng</h2>
+          <dl class="fact-list">
+            {
+              officeFacts.map((fact) => (
+                <div>
+                  <dt>{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+        <div class="aside-card">
+          <h2>Căn cứ pháp lý</h2>
+          <dl class="fact-list">
+            <div>
+              <dt>Luật</dt>
+              <dd>Luật Thi hành án dân sự số 106/2025/QH15, có hiệu lực từ 01/7/2026</dd>
+            </div>
+            <div>
+              <dt>Nghị định</dt>
+              <dd>Nghị định 151/2026/NĐ-CP ngày 13/5/2026 về tổ chức và hoạt động của văn phòng thi hành án dân sự, Thừa hành viên</dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section-dark">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Nguyên tắc hành nghề</span>
+        <h2>Cách chúng tôi làm việc</h2>
+      </div>
+      <div class="grid grid-2">
+        {
+          principles.map((item) => (
+            <div class="value">
+              <span class="icon-badge">
+                <Icon name={item.icon} size={24} />
+              </span>
+              <div>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="container" style="margin-top: clamp(56px, 8vw, 96px);">
+    <CtaBand />
+  </section>
+</Base>

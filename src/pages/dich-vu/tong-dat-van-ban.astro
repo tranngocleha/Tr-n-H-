@@ -1,0 +1,139 @@
+---
+import ServiceLayout from '../../layouts/ServiceLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { site } from '../../config/site';
+
+const area = site.province ? site.province : 'tỉnh, thành phố nơi văn phòng đặt trụ sở';
+---
+
+<ServiceLayout
+  slug="tong-dat-van-ban"
+  description="Dịch vụ tống đạt giấy tờ, hồ sơ, tài liệu của Tòa án nhân dân, Viện kiểm sát nhân dân, cơ quan thi hành án dân sự do Văn phòng Thi hành án dân sự Tây Nam thực hiện theo Nghị định 151/2026/NĐ-CP."
+  lead="Thông báo, giao nhận giấy tờ, hồ sơ, tài liệu của cơ quan tiến hành tố tụng và cơ quan thi hành án dân sự — đúng người, đúng thủ tục, đúng thời hạn."
+>
+  <Fragment slot="facts">
+    <div>
+      <dt>Địa bàn</dt>
+      <dd>{site.province || 'Tỉnh, thành phố nơi văn phòng đặt trụ sở'}</dd>
+    </div>
+    <div>
+      <dt>Hình thức</dt>
+      <dd>Hợp đồng dịch vụ tống đạt</dd>
+    </div>
+    <div>
+      <dt>Thông báo kết quả</dt>
+      <dd>Trong 02 ngày làm việc</dd>
+    </div>
+  </Fragment>
+
+  <h2>Tống đạt là gì?</h2>
+  <p>
+    Tống đạt là việc thông báo, giao nhận giấy tờ, hồ sơ, tài liệu do Thừa hành viên thực hiện theo quy định của pháp
+    luật (khoản 1 Điều 2 Nghị định 151/2026/NĐ-CP). Văn phòng thực hiện việc tống đạt khi có yêu cầu của Tòa án nhân dân,
+    Viện kiểm sát nhân dân và cơ quan thi hành án dân sự.
+  </p>
+
+  <h2>Giấy tờ, hồ sơ, tài liệu được tống đạt</h2>
+  <p>Theo khoản 2 Điều 22 Nghị định 151/2026/NĐ-CP, gồm:</p>
+  <ul>
+    <li>
+      Giấy tờ, hồ sơ, tài liệu trong việc giải quyết các vụ việc dân sự, vụ án hành chính, việc dân sự trong vụ án hình
+      sự và khiếu nại, tố cáo của Tòa án nhân dân, Viện kiểm sát nhân dân;
+    </li>
+    <li>Giấy tờ, hồ sơ, tài liệu của cơ quan thi hành án dân sự.</li>
+  </ul>
+
+  <h2>Phạm vi địa bàn</h2>
+  <p>
+    Thừa hành viên tống đạt giấy tờ, hồ sơ, tài liệu của Tòa án nhân dân, Viện kiểm sát nhân dân, cơ quan thi hành án dân
+    sự trên địa bàn {area}. Đối với giấy tờ của các cơ quan ở tỉnh, thành phố khác, địa chỉ của người được tống đạt phải
+    thuộc địa bàn nơi văn phòng đặt trụ sở, mở chi nhánh (khoản 1 Điều 22).
+  </p>
+  <p>
+    Trường hợp địa điểm tống đạt nằm ngoài địa bàn cấp tỉnh hoặc ở vùng sâu, vùng xa, đi lại khó khăn, các bên có thể
+    thỏa thuận bằng hợp đồng riêng (khoản 1 Điều 23).
+  </p>
+
+  <h2>Cách thức hợp tác</h2>
+  <ol class="steps-v">
+    <li>
+      <h3>Ký hợp đồng dịch vụ tống đạt</h3>
+      <p>
+        Hợp đồng nêu rõ loại giấy tờ, hồ sơ, tài liệu cần tống đạt; thời gian thực hiện; thủ tục tống đạt; quyền, nghĩa vụ
+        của các bên và chi phí tống đạt (khoản 1 Điều 23).
+      </p>
+    </li>
+    <li>
+      <h3>Tiếp nhận và thực hiện tống đạt</h3>
+      <p>
+        Việc tống đạt giấy tờ của Tòa án nhân dân, Viện kiểm sát nhân dân thực hiện theo pháp luật tố tụng; giấy tờ của cơ
+        quan thi hành án dân sự thực hiện theo quy định về thông báo thi hành án (khoản 1 Điều 24).
+      </p>
+    </li>
+    <li>
+      <h3>Lập biên bản, ghi sổ tống đạt</h3>
+      <p>Biên bản tống đạt và sổ tống đạt được lập theo mẫu do Bộ trưởng Bộ Tư pháp quy định (Điều 24, Điều 25).</p>
+    </li>
+    <li>
+      <h3>Thông báo kết quả</h3>
+      <p>
+        Thừa hành viên thông báo kết quả và gửi tài liệu chứng minh việc tống đạt hoàn thành cho cơ quan đã yêu cầu trong
+        02 ngày làm việc kể từ ngày thực hiện xong, trừ khi các bên có thỏa thuận khác (khoản 2 Điều 25).
+      </p>
+    </li>
+  </ol>
+
+  <h2>Trách nhiệm của văn phòng</h2>
+  <ul>
+    <li>
+      Văn phòng và Thừa hành viên chịu trách nhiệm về việc tống đạt thiếu chính xác, không đúng trình tự, thủ tục, không
+      đúng thời hạn và bồi thường thiệt hại, nếu có, theo quy định của pháp luật (khoản 3 Điều 24).
+    </li>
+    <li>
+      Trưởng văn phòng có thể giao thư ký nghiệp vụ giúp Thừa hành viên thực hiện việc tống đạt, trừ khi các bên thỏa
+      thuận việc tống đạt phải do Thừa hành viên trực tiếp thực hiện (khoản 2 Điều 24).
+    </li>
+  </ul>
+
+  <h2>Chi phí tống đạt</h2>
+  <p>
+    Chi phí do cơ quan yêu cầu và văn phòng thỏa thuận trong hợp đồng, phù hợp với khung mức quy định tại khoản 2 Điều 53
+    Nghị định 151/2026/NĐ-CP:
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Trường hợp</th>
+          <th scope="col">Mức chi phí</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Trong địa bàn tỉnh, thành phố</th>
+          <td>Từ 120.000 đồng đến 240.000 đồng cho mỗi lần tống đạt hợp lệ</td>
+        </tr>
+        <tr>
+          <th scope="row">Ngoài địa bàn; vùng sâu, vùng xa, đi lại khó khăn</th>
+          <td>
+            Theo thỏa thuận, gồm chi phí phát sinh thực tế (không vượt quá chế độ công tác phí áp dụng với cơ quan nhà
+            nước) và tiền công theo ngày của người thực hiện
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Mức chi phí trên đã bao gồm chi phí niêm yết công khai trong trường hợp không thể tống đạt trực tiếp. Việc thanh toán
+    được thực hiện hằng tháng theo hóa đơn dịch vụ (khoản 3 Điều 53).
+  </p>
+
+  <div class="callout">
+    <Icon name="info" size={24} />
+    <p>
+      <strong>Dành cho cá nhân, doanh nghiệp:</strong> nếu bạn cần chứng minh mình đã giao một thông báo, văn bản cho bên
+      kia (thông báo chấm dứt hợp đồng, yêu cầu thanh toán…), hãy tham khảo dịch vụ lập vi bằng ghi nhận việc giao thông
+      báo.
+    </p>
+  </div>
+</ServiceLayout>

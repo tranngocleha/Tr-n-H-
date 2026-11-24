@@ -1,0 +1,88 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { site, telHref } from '../config/site';
+import { services, serviceHref } from '../data/services';
+import { href, isActive } from '../lib/url';
+
+const nav = [
+  { label: 'Trang chủ', path: '/' },
+  { label: 'Giới thiệu', path: '/gioi-thieu/' },
+  { label: 'Dịch vụ', path: '/dich-vu/', children: services.map((s) => ({ label: s.navTitle, path: serviceHref(s.slug) })) },
+  { label: 'Chi phí', path: '/chi-phi/' },
+  { label: 'Kiến thức', path: '/kien-thuc/' },
+  { label: 'Hỏi đáp', path: '/hoi-dap/' },
+  { label: 'Liên hệ', path: '/lien-he/' },
+];
+
+const current = Astro.url.pathname;
+---
+
+<header class="site-header">
+  <div class="container bar">
+    <Logo />
+
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <span class="sr-only">Mở hoặc đóng menu</span>
+      <Icon name="menu" class="icon-menu" size={24} />
+      <Icon name="close" class="icon-close" size={24} />
+    </button>
+
+    <nav class="nav" id="site-nav" aria-label="Menu chính">
+      <ul class="nav-list">
+        {
+          nav.map((item) => (
+            <li class="nav-item">
+              <a class="nav-link" href={href(item.path)} aria-current={isActive(current, item.path) ? 'page' : undefined}>
+                {item.label}
+                {item.children && <Icon name="chevron" size={15} class="chev" />}
+              </a>
+              {item.children && (
+                <ul class="nav-sub">
+                  {item.children.map((child) => (
+                    <li>
+                      <a href={href(child.path)}>{child.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+      {
+        site.phone ? (
+          <a class="btn btn-primary btn-sm nav-cta" href={telHref(site.phone)}>
+            <Icon name="phone" size={17} />
+            {site.phone}
+          </a>
+        ) : (
+          <a class="btn btn-primary btn-sm nav-cta" href={href('/lien-he/')}>
+            Gửi yêu cầu
+          </a>
+        )
+      }
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
+  const nav = document.getElementById('site-nav');
+
+  if (toggle && nav) {
+    const setOpen = (open: boolean) => {
+      nav.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+
+    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  }
+</script>

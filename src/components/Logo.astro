@@ -1,0 +1,26 @@
+---
+import { site } from '../config/site';
+import { href } from '../lib/url';
+
+interface Props {
+  onDark?: boolean;
+}
+
+const { onDark = false } = Astro.props;
+const bg = onDark ? '#16324f' : '#0f2740';
+---
+
+<a class:list={['logo', { 'on-dark': onDark }]} href={href('/')} aria-label={`${site.name} — Trang chủ`}>
+  <!-- Biểu trưng tạm: la bàn chỉ hướng Tây Nam. Thay bằng logo chính thức của văn phòng khi có. -->
+  <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <rect width="48" height="48" rx="11" fill={bg}></rect>
+    <circle cx="24" cy="24" r="14.5" fill="none" stroke="#e0b04e" stroke-width="1.6"></circle>
+    <path d="M13.5 34.5 21 21l6 6z" fill="#e0b04e"></path>
+    <path d="M34.5 13.5 27 27l-6-6z" fill="none" stroke="#e0b04e" stroke-width="1.6" stroke-linejoin="round"></path>
+    <circle cx="24" cy="24" r="1.8" fill={bg}></circle>
+  </svg>
+  <span class="logo-text">
+    <span class="logo-kicker">Văn phòng Thi hành án dân sự</span>
+    <span class="logo-name">{site.brand}</span>
+  </span>
+</a>

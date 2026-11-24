@@ -1,0 +1,169 @@
+---
+import ServiceLayout from '../../layouts/ServiceLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { href } from '../../lib/url';
+---
+
+<ServiceLayout
+  slug="lap-vi-bang"
+  description="Dịch vụ lập vi bằng của Văn phòng Thi hành án dân sự Tây Nam: vi bằng là gì, giá trị pháp lý, các trường hợp không được lập, thủ tục và hồ sơ cần chuẩn bị theo Nghị định 151/2026/NĐ-CP."
+  lead="Thừa hành viên trực tiếp chứng kiến và ghi nhận sự kiện, hành vi có thật thành văn bản — để phòng ngừa tranh chấp và làm chứng cứ khi cần."
+>
+  <Fragment slot="facts">
+    <div>
+      <dt>Phạm vi</dt>
+      <dd>Toàn quốc</dd>
+    </div>
+    <div>
+      <dt>Hình thức</dt>
+      <dd>Văn bản giấy hoặc văn bản điện tử</dd>
+    </div>
+    <div>
+      <dt>Chi phí</dt>
+      <dd>Theo thỏa thuận, ghi rõ trước khi lập</dd>
+    </div>
+  </Fragment>
+
+  <h2>Vi bằng là gì?</h2>
+  <blockquote>
+    <p>
+      Vi bằng là văn bản ghi nhận sự kiện, hành vi có thật do Thừa hành viên trực tiếp chứng kiến, được lập theo yêu cầu
+      của cá nhân, cơ quan, tổ chức.
+    </p>
+  </blockquote>
+  <p>
+    Đó là định nghĩa tại khoản 2 Điều 2 Nghị định 151/2026/NĐ-CP. Nói đơn giản: khi bạn cần một người có thẩm quyền, độc
+    lập với các bên, đến tận nơi chứng kiến và ghi lại đúng những gì đã diễn ra, đó là lúc cần lập vi bằng. Thừa hành
+    viên được lập vi bằng trên phạm vi toàn quốc (Điều 26).
+  </p>
+
+  <h2>Giá trị pháp lý của vi bằng</h2>
+  <p>Theo Điều 27 Nghị định 151/2026/NĐ-CP:</p>
+  <ul>
+    <li>
+      Vi bằng là <strong>nguồn chứng cứ</strong> để Tòa án nhân dân và các cơ quan có thẩm quyền xem xét khi giải quyết
+      vụ việc theo quy định của pháp luật.
+    </li>
+    <li>Vi bằng là một trong những căn cứ để thực hiện các giao dịch hợp pháp khác theo quy định của pháp luật.</li>
+    <li>
+      Vi bằng <strong>không thay thế</strong> văn bản công chứng, văn bản chứng thực, văn bản hành chính khác.
+    </li>
+    <li>
+      Khi cần thiết, Tòa án nhân dân, Viện kiểm sát nhân dân có thể triệu tập Thừa hành viên và các bên liên quan để làm
+      rõ tính xác thực của vi bằng.
+    </li>
+  </ul>
+
+  <h2>Những việc thường được yêu cầu lập vi bằng</h2>
+  <ul>
+    <li>Hiện trạng nhà, đất, công trình trước khi xây dựng, sửa chữa, cho thuê, bàn giao hoặc khi bị ảnh hưởng bởi công trình liền kề.</li>
+    <li>Việc giao nhận tiền, giấy tờ, tài sản; việc giao thông báo, văn bản cho bên kia.</li>
+    <li>Nội dung trên website, mạng xã hội, tin nhắn, thư điện tử tại một thời điểm.</li>
+    <li>Diễn biến cuộc họp, buổi làm việc, buổi kiểm kê, bàn giao.</li>
+    <li>Tình trạng hàng hóa, máy móc, thiết bị khi giao nhận hoặc khi phát hiện hư hỏng.</li>
+    <li>Sự kiện, hành vi làm căn cứ bảo vệ quyền sở hữu trí tuệ, quyền và lợi ích trong kinh doanh.</li>
+  </ul>
+  <p>
+    Danh sách trên chỉ là ví dụ. Việc cụ thể của bạn có lập vi bằng được hay không phụ thuộc vào việc nó có rơi vào các
+    trường hợp bị cấm dưới đây hay không.
+  </p>
+
+  <h2 id="khong-duoc-lap">Các trường hợp không được lập vi bằng</h2>
+  <p>Điều 28 Nghị định 151/2026/NĐ-CP quy định Thừa hành viên không được lập vi bằng trong các trường hợp:</p>
+  <ol>
+    <li>
+      Việc có liên quan đến quyền, lợi ích của chính Thừa hành viên và những người thân thích của Thừa hành viên (vợ,
+      chồng, con, cha mẹ, ông bà, bác, chú, cậu, cô, dì, anh chị em ruột của Thừa hành viên hoặc của vợ, chồng Thừa hành
+      viên; cháu ruột).
+    </li>
+    <li>Vi phạm quy định về bảo đảm an ninh, quốc phòng, bí mật nhà nước.</li>
+    <li>Vi phạm đời sống riêng tư, bí mật cá nhân, bí mật gia đình; trái đạo đức xã hội.</li>
+    <li>
+      Xác nhận nội dung, việc ký tên trong hợp đồng, giao dịch mà pháp luật quy định thuộc phạm vi hoạt động công chứng,
+      chứng thực; xác nhận tính chính xác, hợp pháp của bản dịch; xác nhận chữ ký, bản sao đúng với bản chính.
+    </li>
+    <li>
+      Ghi nhận sự kiện, hành vi để chuyển quyền sử dụng, quyền sở hữu đất đai, tài sản không có giấy tờ chứng minh quyền
+      sử dụng, quyền sở hữu.
+    </li>
+    <li>Ghi nhận sự kiện, hành vi để thực hiện các giao dịch trái pháp luật của người yêu cầu.</li>
+    <li>
+      Ghi nhận sự kiện, hành vi của cán bộ, công chức, viên chức, người thuộc lực lượng Quân đội nhân dân, Công an nhân
+      dân đang thi hành công vụ.
+    </li>
+    <li>Các trường hợp khác theo quy định của pháp luật.</li>
+  </ol>
+
+  <div class="callout warn">
+    <Icon name="alert" size={24} />
+    <div>
+      <p>
+        <strong>Lưu ý về mua bán nhà đất:</strong> vi bằng không phải là hợp đồng công chứng và không làm phát sinh việc
+        chuyển quyền sử dụng đất, quyền sở hữu nhà. Văn phòng không lập vi bằng cho các giao dịch này (khoản 4, khoản 5
+        Điều 28).
+      </p>
+    </div>
+  </div>
+
+  <h2>Thủ tục lập vi bằng</h2>
+  <ol class="steps-v">
+    <li>
+      <h3>Nêu yêu cầu và được hướng dẫn</h3>
+      <p>Bạn trình bày sự kiện, hành vi cần ghi nhận. Văn phòng kiểm tra việc đó có thuộc trường hợp không được lập vi bằng hay không.</p>
+    </li>
+    <li>
+      <h3>Thỏa thuận bằng văn bản</h3>
+      <p>
+        Người yêu cầu thỏa thuận với Trưởng văn phòng về: sự kiện, hành vi cần lập vi bằng; địa điểm, thời gian; chi phí;
+        các thỏa thuận khác. Thỏa thuận qua phương tiện điện tử dưới hình thức thông điệp dữ liệu cũng được coi là bằng
+        văn bản (Điều 29).
+      </p>
+    </li>
+    <li>
+      <h3>Thừa hành viên trực tiếp chứng kiến</h3>
+      <p>
+        Thừa hành viên phải trực tiếp chứng kiến, lập vi bằng và giải thích rõ cho người yêu cầu về giá trị pháp lý của
+        vi bằng. Khi cần, Thừa hành viên có thể mời người làm chứng (khoản 1 Điều 30).
+      </p>
+    </li>
+    <li>
+      <h3>Ký, đóng dấu</h3>
+      <p>
+        Vi bằng có chữ ký của Thừa hành viên và người yêu cầu, được đóng dấu văn phòng, kèm theo hình ảnh Thừa hành viên
+        khi chứng kiến sự kiện và có thể kèm tài liệu chứng minh (khoản 3, khoản 4 Điều 30).
+      </p>
+    </li>
+    <li>
+      <h3>Giao vi bằng và cập nhật cơ sở dữ liệu</h3>
+      <p>
+        Vi bằng được gửi cho người yêu cầu và lưu trữ tại văn phòng. Trong 03 ngày làm việc kể từ ngày kết thúc việc lập,
+        văn phòng cập nhật vi bằng vào cơ sở dữ liệu về tổ chức và hoạt động của Thừa hành viên (khoản 4, khoản 5 Điều
+        30).
+      </p>
+    </li>
+  </ol>
+
+  <h2>Bạn cần chuẩn bị gì?</h2>
+  <ul>
+    <li>Giấy tờ tùy thân của người yêu cầu (vi bằng ghi họ tên, địa chỉ, số định danh cá nhân).</li>
+    <li>Giấy tờ thể hiện tư cách đại diện, nếu yêu cầu nhân danh tổ chức hoặc người khác.</li>
+    <li>Thông tin, tài liệu liên quan đến sự kiện, hành vi cần ghi nhận, nếu có — ví dụ giấy tờ về tài sản, hợp đồng, đường dẫn trang web.</li>
+  </ul>
+  <p>
+    Người yêu cầu chịu trách nhiệm về tính chính xác, hợp pháp của các thông tin, tài liệu mình cung cấp (khoản 3 Điều
+    29).
+  </p>
+
+  <h2>Sau khi lập vi bằng</h2>
+  <ul>
+    <li>
+      <strong>Sửa lỗi kỹ thuật:</strong> nếu có sai sót kỹ thuật không ảnh hưởng đến tính xác thực của sự kiện, hành vi,
+      Thừa hành viên đã lập vi bằng có trách nhiệm sửa bằng văn bản (Điều 31).
+    </li>
+    <li>
+      <strong>Cấp bản sao:</strong> người yêu cầu, người tham gia lập vi bằng có thể đề nghị văn phòng đang lưu trữ bản
+      gốc cấp bản sao và trả chi phí cấp bản sao (Điều 32).
+    </li>
+  </ul>
+  <p>Xem thêm <a href={href('/chi-phi/')}>cách tính chi phí lập vi bằng</a>.</p>
+</ServiceLayout>

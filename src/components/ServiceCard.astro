@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+import type { Service } from '../data/services';
+import { serviceHref } from '../data/services';
+import { href } from '../lib/url';
+
+interface Props {
+  service: Service;
+  index: number;
+}
+
+const { service, index } = Astro.props;
+---
+
+<a class="service-card" href={href(serviceHref(service.slug))}>
+  <span class="num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+  <span class="icon-badge"><Icon name={service.icon} size={26} /></span>
+  <h3>{service.title}</h3>
+  <p>{service.summary}</p>
+  <span class="link-arrow">Tìm hiểu thêm <Icon name="arrow" size={17} /></span>
+</a>

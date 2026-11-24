@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import FaqList from '../components/FaqList.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { faq, faqGroups } from '../data/faq';
+
+const groups = faqGroups.map((name, index) => ({
+  name,
+  id: `nhom-${index + 1}`,
+  items: faq.filter((item) => item.group === name),
+}));
+
+// Dữ liệu có cấu trúc để công cụ tìm kiếm hiển thị câu hỏi – trả lời.
+const stripTags = (html: string) => html.replace(/<[^>]+>/g, '');
+const faqJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: { '@type': 'Answer', text: stripTags(item.a) },
+  })),
+};
+---
+
+<Base
+  title="Hỏi đáp"
+  description="Giải đáp các câu hỏi thường gặp về Thừa hành viên, văn phòng thi hành án dân sự, vi bằng, thi hành án và chi phí dịch vụ."
+>
+  <PageHero
+    title="Câu hỏi thường gặp"
+    lead="Những điều người dân và doanh nghiệp hay hỏi nhất về Thừa hành viên, vi bằng và thi hành án — trả lời kèm điều khoản để bạn tự đối chiếu."
+    crumbs={[{ label: 'Hỏi đáp' }]}
+  />
+
+  <section class="section-tight">
+    <div class="container layout-aside">
+      <div class="stack-lg">
+        {
+          groups.map((group) => (
+            <section id={group.id}>
+              <h2>{group.name}</h2>
+              <FaqList items={group.items} />
+            </section>
+          ))
+        }
+      </div>
+      <aside class="aside-stack" aria-label="Nhóm câu hỏi">
+        <div class="aside-card">
+          <h2>Nhóm câu hỏi</h2>
+          <ul class="aside-list">
+            {
+              groups.map((group) => (
+                <li>
+                  <a href={`#${group.id}`}>
+                    {group.name}
+                    <span class="muted">{group.items.length}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="container">
+    <CtaBand title="Câu hỏi của bạn chưa có ở đây?" text="Gửi câu hỏi cho văn phòng. Chúng tôi sẽ trả lời và hướng dẫn thủ tục phù hợp với vụ việc của bạn." />
+  </section>
+
+  <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+</Base>

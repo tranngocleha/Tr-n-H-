@@ -1,0 +1,30 @@
+---
+import { href } from '../lib/url';
+
+interface Crumb {
+  label: string;
+  path?: string;
+}
+
+interface Props {
+  title: string;
+  lead?: string;
+  crumbs?: Crumb[];
+}
+
+const { title, lead, crumbs = [] } = Astro.props;
+---
+
+<section class="page-hero">
+  <div class="container">
+    <nav aria-label="Đường dẫn">
+      <ol class="breadcrumb">
+        <li><a href={href('/')}>Trang chủ</a></li>
+        {crumbs.map((c) => <li>{c.path ? <a href={href(c.path)}>{c.label}</a> : <span aria-current="page">{c.label}</span>}</li>)}
+      </ol>
+    </nav>
+    <h1>{title}</h1>
+    {lead && <p class="lead">{lead}</p>}
+    <slot />
+  </div>
+</section>
