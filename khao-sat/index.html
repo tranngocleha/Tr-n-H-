@@ -95,6 +95,7 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
     <button class="btn" id="bOpen">Mở .json</button>
     <button class="btn" id="bSave">Lưu .json</button>
     <button class="btn" id="bPng">PNG</button>
+    <button class="btn" id="bXlsx" title="Xuất toàn bộ dự án ra file Excel">Excel</button>
     <button class="btn" id="bCables">Bảng dây</button>
     <button class="btn pri" id="bQuote">Báo giá</button>
     <button class="btn" id="bTheme" title="Sáng / tối">Sáng/Tối</button>
@@ -963,7 +964,8 @@ function fit(){
   view.ox=(W-(x1-x0)*view.s)/2-x0*view.s;view.oy=(H-(y1-y0)*view.s)/2-y0*view.s;draw();
 }
 function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-const fname=()=>(S.name||'du-an').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'du-an';
+const asc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const fname=()=>asc(S.name||'')||'du-an';
 function saveFile(){dl(fname()+'.json',new Blob([JSON.stringify({...S,images:usedImgs()},null,1)],{type:'application/json'}));toast('Đã lưu file dự án')}
 bSave.onclick=saveFile;
 bOpen.onclick=()=>file.click();
@@ -971,7 +973,7 @@ file.onchange=async()=>{const f=file.files[0];if(!f)return;
   try{const j=JSON.parse(await f.text());if(!Array.isArray(j.floors))throw 0;
     if(j.images){for(const[id,src]of Object.entries(j.images))regImg(id,src);delete j.images;imgDirty=true}
     pushUndo();S=j;sel=null;afterLoad(false);fit();toast('Đã mở '+f.name)}catch(e){toast('File không hợp lệ')}file.value=''};
-bPng.onclick=()=>cv.toBlob(b=>{dl(fname()+'-'+fl().name+'.png',b);toast('Đã xuất PNG')});
+bPng.onclick=()=>cv.toBlob(b=>{dl(fname()+'-'+(asc(fl().name)||'tang')+'.png',b);toast('Đã xuất PNG')});
 bNew.onclick=()=>{if(!confirm('Tạo dự án mới? Dự án hiện tại sẽ bị thay (có thể Hoàn tác).'))return;pushUndo();S=freshState();sel=null;afterLoad(false);fit()};
 bUndo.onclick=undo;bRedo.onclick=redo;bFit.onclick=fit;
 bTheme.onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='light'?'':'light';localStorage.setItem('khaosat:theme',d.dataset.theme||'');draw()};
@@ -994,6 +996,134 @@ function bom(){
 }
 const priceOf=r=>S.prices[r.mod.id]??r.mod.price;
 const vnd=n=>Math.round(n).toLocaleString('vi-VN')+' đ';
+/* ============ Xuất Excel (.xlsx tự đóng gói, không cần thư viện) ============ */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipStore(files){ // ZIP không nén; tên file UTF-8
+  const enc=new TextEncoder(),u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255],parts=[],cen=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const lh=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(sz),...u32(sz),...u16(nm.length),...u16(0)]);
+    parts.push(lh,nm,f.data);
+    cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(sz),...u32(sz),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
+    off+=lh.length+nm.length+sz;
+  }
+  const csz=cen.reduce((t,a)=>t+a.length,0);
+  return new Blob([...parts,...cen,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(csz),...u32(off),0,0])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xe=v=>String(v).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// kiểu ô: 1 tiêu đề · 2 chữ · 3 số nguyên #,##0 · 4 số 0.0 · 5 số 0.00 · 6 phần trăm · 7 tiêu đề lớn · 8 chữ đậm · 9 nhãn tổng · 10 tổng nguyên · 11 tổng 0.0 · 12 chữ xuống dòng
+const X={h:t=>({k:'s',v:t,s:1}),t:(t,s=2)=>({k:'s',v:t,s}),n:(v,s=3)=>({k:'n',v,s}),f:(f,v,s=3)=>({k:'f',f,v,s}),title:t=>({k:'s',v:t,s:7}),b:t=>({k:'s',v:t,s:8})};
+const colName=i=>{let r='';for(i++;i>0;){const m=(i-1)%26;r=String.fromCharCode(65+m)+r;i=Math.floor((i-1)/26)}return r};
+function sheetXml(rows,widths,freezeRow){
+  const rx=rows.map((row,ri)=>`<row r="${ri+1}">`+row.map((c,ci)=>{if(c==null)return'';const a=colName(ci)+(ri+1);
+    if(c.k==='s')return`<c r="${a}" s="${c.s}" t="inlineStr"><is><t xml:space="preserve">${xe(c.v)}</t></is></c>`;
+    if(c.k==='n')return Number.isFinite(c.v)?`<c r="${a}" s="${c.s}"><v>${c.v}</v></c>`:'';
+    return`<c r="${a}" s="${c.s}"><f>${xe(c.f)}</f>${Number.isFinite(c.v)?`<v>${c.v}</v>`:''}</c>`}).join('')+'</row>').join('');
+  const pane=freezeRow?`<pane ySplit="${freezeRow}" topLeftCell="A${freezeRow+1}" activePane="bottomLeft" state="frozen"/>`:'';
+  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rx}</sheetData><pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/></worksheet>`;
+}
+const STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="0.0"/></numFmts>
+<fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D9488"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F4F1"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFC8D2"/></left><right style="thin"><color rgb="FFBFC8D2"/></right><top style="thin"><color rgb="FFBFC8D2"/></top><bottom style="thin"><color rgb="FFBFC8D2"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="13">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="9" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="3" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
+function buildXlsx(){
+  const F=S.floors,sheets=[],devLabel=d=>(findModel(d.type,d.model)||{}).name||d.model;
+  const cableInfo=(c,f)=>{const a=f.devices.find(d=>d.id===c.from),b=f.devices.find(d=>d.id===c.to),p=cablePoly(c,f);if(!a||!b||!p)return null;
+    const sh=id=>{const v=f.devices.find(d=>d.id===id);return v&&v.type==='shaft'};
+    return{a,b,run:polyLen(p),climb:((sh(c.from)?0:1)+(sh(c.to)?0:1))*S.cfg.climb,rise:c.rise||0}};
+  // 1. Tổng quan
+  {const rows=[[X.title('Khảo sát lắp đặt — '+S.name)],[X.b('Ngày xuất: '+new Date().toLocaleDateString('vi-VN'))],[],
+    [X.b('Tham số tính toán')],[X.t('Hệ số suy hao Wi-Fi n'),X.n(S.cfg.pathN,5)],[X.t('Ngưỡng Wi-Fi đạt (dBm)'),X.n(S.cfg.thr,3)],[X.t('Ồn nền (dB)'),X.n(S.cfg.noise,3)],
+    [X.t('Leo tường mỗi đầu dây (m)'),X.n(S.cfg.climb,5)],[X.t('Dự phòng dây (%)'),X.n(S.cfg.slack,3)],[],[X.b('Tổng hợp theo tầng')],
+    ['Tầng','Cao tầng (m)','Camera','AP Wi-Fi','Loa','Đầu ghi / switch / amply','Trục','Tường','Cửa đi','Cửa sổ','Dây cáp (m)','Wi-Fi ≥ ngưỡng','Camera nhìn thấy','Loa nghe rõ'].map(X.h)];
+    const head=rows.length,cur=S.cur,warns=[];
+    F.forEach((f,i)=>{S.cur=i;const st=stats();S.cur=cur;const cnt=t=>f.devices.filter(d=>d.type===t).length,pc=v=>v==null?X.t('—'):X.n(v,6);
+      st.warn.forEach(w=>warns.push([X.t(f.name),X.t(w,12)]));
+      rows.push([X.t(f.name),X.n(f.height||3.6,5),X.n(cnt('cam')),X.n(cnt('ap')),X.n(cnt('spk')),X.n(cnt('nvr')),X.n(cnt('shaft')),X.n(f.walls.length),
+        X.n(f.openings.filter(o=>OPEN_TYPES[o.type].kind==='door').length),X.n(f.openings.filter(o=>OPEN_TYPES[o.type].kind==='window').length),
+        X.n(r1(f.cables.reduce((t,c)=>t+cableMeters(c,f),0)),4),pc(st.wifi),pc(st.cam),pc(st.spk)])});
+    const a=head+1,b=head+F.length,data=rows.slice(head);
+    const tot=[X.t('Tổng',9),X.t('',9)];for(let c=2;c<=10;c++){const L=colName(c),v=data.reduce((t,r)=>t+(r[c].v||0),0);tot.push(X.f(`SUM(${L}${a}:${L}${b})`,c===10?r1(v):v,c===10?11:10))}
+    rows.push(tot);
+    if(warns.length){rows.push([],[X.b('Cảnh báo')],[X.h('Tầng'),X.h('Nội dung')],...warns)}
+    rows.push([],[X.t('Phần trăm vùng phủ chỉ tính cho các "Phòng" đã vẽ; Wi-Fi là mô hình ước lượng, cần đo thực tế.',0)]);
+    sheets.push({name:'Tổng quan',rows,widths:[30,14,10,10,8,24,8,9,9,9,14,16,18,14],freeze:0})}
+  // 2. Báo giá
+  {const items=bom(),rows=[[X.title('Báo giá thiết bị — '+S.name)],[X.t('Đơn giá tham khảo, chưa gồm nhân công, phụ kiện, VAT. Sửa đơn giá trong cột E, thành tiền tự tính lại.',0)],
+      ['STT','Nhóm','Hạng mục','Số lượng','Đơn giá (đ)','Thành tiền (đ)'].map(X.h)];
+    items.forEach((r,i)=>{const n=rows.length+1,pr=priceOf(r);rows.push([X.n(i+1,2),X.t(TYPES[r.type].label),X.t(r.mod.name),X.n(r.qty),X.n(pr),X.f(`D${n}*E${n}`,pr*r.qty)])});
+    const last=rows.length,total=items.reduce((t,r)=>t+priceOf(r)*r.qty,0);
+    rows.push([X.t('',9),X.t('',9),X.t('Tổng cộng',9),X.t('',9),X.t('',9),X.f(last>3?`SUM(F4:F${last})`:'0',total,10)]);
+    sheets.push({name:'Báo giá',rows,widths:[6,24,42,11,16,18],freeze:3})}
+  // 3. Thiết bị
+  {const rows=[[X.title('Danh sách thiết bị')],[],['Tầng','Tên','Nhóm','Mẫu','X (m)','Y (m)','Hướng (°)','Góc nhìn (°)','Tầm xa (m)','Công suất phát (dBm)','Độ nhạy loa (dB@1m)','Mã trục','Nối dây'].map(X.h)];
+    F.forEach(f=>f.devices.forEach(d=>{
+      const out=f.cables.find(c=>c.from===d.id),to=out&&f.devices.find(v=>v.id===out.to),inn=f.cables.filter(c=>c.to===d.id).length;
+      rows.push([X.t(f.name),X.t(d.name),X.t(TYPES[d.type].label),X.t(devLabel(d)),X.n(r2(d.x),5),X.n(r2(d.y),5),
+        d.type==='cam'?X.n(Math.round(d.rot),3):X.t(''),d.type==='cam'?X.n(d.fov,3):X.t(''),d.type==='cam'?X.n(d.range,3):X.t(''),d.type==='ap'?X.n(d.tx,3):X.t(''),d.type==='spk'?X.n(d.spl,3):X.t(''),
+        X.t(d.key||''),X.t(isSource(d)?(to?'→ '+to.name:'chưa có dây'):d.type==='nvr'||d.type==='shaft'?inn+' dây':'')])}));
+    sheets.push({name:'Thiết bị',rows,widths:[12,12,22,34,9,9,10,12,11,14,16,9,16],freeze:3})}
+  // 4. Bảng dây
+  {const rows=[[X.title('Bảng đi dây')],[X.t(`Tổng = (đường đi + leo tường + đi trong trục) × (1 + dự phòng). Dự phòng ${S.cfg.slack}%, leo tường ${S.cfg.climb} m mỗi đầu nối thiết bị.`,0)],
+      ['Tầng','Từ','Đến','Loại dây','Kiểu','Liên tầng','Đường đi (m)','Leo tường (m)','Đi trong trục (m)','Dự phòng (%)','Tổng cần (m)'].map(X.h)];
+    let n=0;F.forEach(f=>f.cables.forEach(c=>{const i=cableInfo(c,f);if(!i)return;const r=rows.length+1,tot=(i.run+i.climb+i.rise)*(1+S.cfg.slack/100);n++;
+      rows.push([X.t(f.name),X.t(i.a.name),X.t(i.b.name),X.t(CABLE[c.type].name),X.t(c.auto?'Tự động':'Vẽ tay'),X.t(chainOf(c)!==c.id||c.rise?'Có':''),
+        X.n(r1(i.run),4),X.n(r1(i.climb),4),X.n(r1(i.rise),4),X.n(S.cfg.slack,3),X.f(`(G${r}+H${r}+I${r})*(1+J${r}/100)`,r1(tot),4)])}));
+    const last=rows.length,lenOf=t=>F.reduce((a,f)=>a+f.cables.filter(c=>c.type===t).reduce((u,c)=>u+cableMeters(c,f),0),0),rng=c=>`${c}4:${c}${Math.max(last,4)}`;
+    rows.push([],[X.t('Tổng cáp mạng Cat6 (m)',9),X.t('',9),X.t('',9),X.t('',9),X.t('',9),X.t('',9),X.t('',9),X.t('',9),X.t('',9),X.t('',9),X.f(`SUMIF(${rng('D')},"${CABLE.cat6.name}",${rng('K')})`,r1(lenOf('cat6')),11)]);
+    rows.push([X.t('Tổng dây loa (m)',9),...Array(9).fill(0).map(()=>X.t('',9)),X.f(`SUMIF(${rng('D')},"${CABLE.audio.name}",${rng('K')})`,r1(lenOf('audio')),11)]);
+    const l1=rows.length-1;
+    rows.push([X.t('Số cuộn Cat6 (305 m)',9),...Array(9).fill(0).map(()=>X.t('',9)),X.f(`ROUNDUP(K${l1}/305,0)`,Math.ceil(lenOf('cat6')/305),10)]);
+    rows.push([X.t('Số cuộn dây loa (100 m)',9),...Array(9).fill(0).map(()=>X.t('',9)),X.f(`ROUNDUP(K${l1+1}/100,0)`,Math.ceil(lenOf('audio')/100),10)]);
+    sheets.push({name:'Bảng dây',rows,widths:[12,14,14,18,12,11,14,14,16,13,14],freeze:3})}
+  // 5. Cửa
+  {const rows=[[X.title('Cửa đi và cửa sổ')],[],['Tầng','Loại','Nhóm','Trên tường','Rộng (m)','Vị trí tâm (m)','Trạng thái','Suy hao Wi-Fi (dB)','Camera nhìn xuyên','Đơn giá (đ)'].map(X.h)];
+    F.forEach(f=>f.openings.forEach(o=>{const T=OPEN_TYPES[o.type],w=f.walls.find(x=>x.id===o.wall),e=openEff(o);
+      rows.push([X.t(f.name),X.t(T.name),X.t(T.kind==='door'?'Cửa đi':'Cửa sổ'),X.t(w?`${MATERIALS[w.mat].name} · dài ${r1(wallLen(w))} m`:'?'),X.n(r2(o.w),5),X.n(r2(o.s),5),
+        X.t(T.see?'—':o.open?'Mở':'Đóng'),X.n(e.wifi,3),X.t(e.see?'Có':'Không'),X.n(T.price)])}));
+    sheets.push({name:'Cửa',rows,widths:[12,26,10,36,10,14,12,16,16,14],freeze:3})}
+  // 6. Tường
+  {const rows=[[X.title('Tường')],[],['Tầng','Vật liệu','Dài (m)','Suy hao Wi-Fi (dB)','Số cửa trên tường'].map(X.h)];
+    F.forEach(f=>f.walls.forEach(w=>rows.push([X.t(f.name),X.t(MATERIALS[w.mat].name),X.n(r2(wallLen(w)),5),X.n(MATERIALS[w.mat].wifi,3),X.n(f.openings.filter(o=>o.wall===w.id).length,3)])));
+    const last=rows.length;rows.push([X.t('Tổng chiều dài',9),X.t('',9),X.f(last>3?`SUM(C4:C${last})`:'0',r2(F.reduce((t,f)=>t+f.walls.reduce((u,w)=>u+wallLen(w),0),0)),11),X.t('',9),X.t('',9)]);
+    sheets.push({name:'Tường',rows,widths:[12,28,11,18,18],freeze:3})}
+  // 7. Phòng
+  {const rows=[[X.title('Phòng')],[],['Tầng','Tên phòng','Rộng (m)','Dài (m)','Diện tích (m²)'].map(X.h)];
+    F.forEach(f=>f.rooms.forEach(r=>{const n=rows.length+1;rows.push([X.t(f.name),X.t(r.name),X.n(r2(r.w),5),X.n(r2(r.h),5),X.f(`C${n}*D${n}`,r1(r.w*r.h),4)])}));
+    const last=rows.length;rows.push([X.t('Tổng diện tích',9),X.t('',9),X.t('',9),X.t('',9),X.f(last>3?`SUM(E4:E${last})`:'0',r1(F.reduce((t,f)=>t+f.rooms.reduce((u,r)=>u+r.w*r.h,0),0)),11)]);
+    sheets.push({name:'Phòng',rows,widths:[12,26,11,11,16],freeze:3})}
+  // header cho các hàng viết bằng chuỗi thuần → X.h (khi truyền chuỗi)
+  for(const sh of sheets)sh.rows=sh.rows.map(r=>r.map(c=>typeof c==='string'?X.h(c):c));
+  const enc=new TextEncoder(),u8=t=>enc.encode(t),hdr='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files=[
+    {name:'[Content_Types].xml',data:u8(hdr+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>')},
+    {name:'_rels/.rels',data:u8(hdr+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')},
+    {name:'xl/workbook.xml',data:u8(hdr+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>'+sheets.map((sh,i)=>`<sheet name="${xe(sh.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets><calcPr fullCalcOnLoad="1"/></workbook>')},
+    {name:'xl/_rels/workbook.xml.rels',data:u8(hdr+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`)},
+    {name:'xl/styles.xml',data:u8(STYLES)},
+    ...sheets.map((sh,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:u8(sheetXml(sh.rows,sh.widths,sh.freeze))}))
+  ];
+  return zipStore(files);
+}
+function exportXlsx(){try{dl(fname()+'.xlsx',buildXlsx());toast('Đã xuất file Excel')}catch(e){console.error(e);toast('Không xuất được Excel: '+e.message)}}
 function quote(){
   const rows=bom(),dlg=document.getElementById('dlg');
   const total=rows.reduce((s,r)=>s+priceOf(r)*r.qty,0);
@@ -1010,7 +1140,7 @@ function quote(){
     dl(fname()+'-bao-gia.csv',new Blob(['﻿'+lines.map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'}))};
 }
 bQuote.onclick=quote;
-bCables.onclick=cablesDialog;bAuto.onclick=()=>autoRoute();
+bCables.onclick=cablesDialog;bXlsx.onclick=exportXlsx;bAuto.onclick=()=>autoRoute();
 bClrAuto.onclick=()=>{const f=fl(),n=f.cables.filter(c=>c.auto).length;if(!n){toast('Không có dây tự động nào');return}pushUndo();f.cables.filter(c=>c.auto).forEach(c=>dropChain(chainOf(c)));changed();toast('Đã xoá '+n+' dây tự động')};
 
 /* ============ Dự án mẫu ============ */

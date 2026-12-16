@@ -59,6 +59,13 @@ Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tố
   - Camera: nhìn xuyên được qua lối đi, cửa kính, cửa sổ và cửa đang mở; cửa gỗ / cửa sắt đóng thì chặn.
 - Cửa (trừ lối đi) được đưa vào báo giá.
 
+## Xuất Excel
+- Nút **Excel** ở thanh trên xuất một file `.xlsx` gồm 7 trang: *Tổng quan* (tham số, tổng hợp theo tầng, % vùng phủ, cảnh báo), *Báo giá*, *Thiết bị*, *Bảng dây*, *Cửa*, *Tường*, *Phòng*.
+- File được dựng hoàn toàn trong trình duyệt, không dùng thư viện: `buildXlsx()` tạo các trang tính SpreadsheetML (chuỗi nội tuyến, 13 kiểu ô, cố định hàng tiêu đề) rồi `zipStore()` đóng gói ZIP không nén (tự tính CRC-32).
+- Thành tiền, tổng, tổng chiều dài dây, số cuộn cáp, diện tích phòng là **công thức Excel thật** (sửa đơn giá hoặc dự phòng thì tự tính lại); mỗi công thức có kèm giá trị đã tính sẵn nên xem trước vẫn đúng. Workbook đặt `fullCalcOnLoad`.
+- Đã kiểm tra bằng openpyxl (đọc được) và LibreOffice (tính lại 51 công thức, khớp giá trị đã lưu).
+- Tên file xuất ra (xlsx, json, png, csv) được bỏ dấu tiếng Việt vì một số trình duyệt bỏ qua tên có dấu và đặt là "download".
+
 ## Cách tính
 - **Vùng nhìn camera**: bắn 56 tia trong góc nhìn, mỗi tia dừng ở tường gần nhất (kính không chắn) hoặc ở tầm xa → ra một đa giác.
 - **Wi-Fi**: `RSSI = Tx − 40 − 10·n·log10(d) − Σ suy hao tường` (mỗi tường cắt đường thẳng từ AP tới điểm đo). Lấy AP mạnh nhất. Heatmap tính theo ô 8–18 px trong khung nhìn hiện tại.
@@ -69,7 +76,7 @@ Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tố
 ## Giới hạn hiện tại
 - Chỉ là ước lượng lý thuyết, cần đo thực tế (Wi-Fi) trước khi thi công.
 - Sóng Wi-Fi giữa các tầng chưa được tính; mỗi tầng tính độc lập.
-- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); dây vẽ tay chưa đi liên tầng, chưa nhập DXF / PDF, xuất Excel / DXF / PDF khung tên.
+- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); dây vẽ tay chưa đi liên tầng, chưa nhập DXF / PDF, chưa xuất DXF / PDF khung tên.
 - Đơn giá trong danh mục là số tham khảo, sửa được trong hộp thoại báo giá.
 
 ## Hướng mở rộng gợi ý
