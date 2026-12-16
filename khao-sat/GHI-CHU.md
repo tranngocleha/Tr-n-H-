@@ -18,15 +18,24 @@ Lưới CSS 4 hàng × 3 cột:
 Đơn vị là **mét**; chỉ đổi sang pixel khi vẽ (`w2s` / `s2w`, zoom `view.s` px/m).
 
 ```
-S = { name, floors:[{ name, height, walls[], rooms[], devices[], openings[], bg }], cur, cfg, prices }
+S = { name, floors:[{ name, height, walls[], rooms[], devices[], openings[], cables[], bg }], cur, cfg, prices }
 wall   = { id, x1,y1,x2,y2, mat }
 room   = { id, x,y,w,h, name }
 opening= { id, wall:<id tường>, type, s, w, swing, hinge, open }   // s = vị trí tâm (m từ đầu tường), w = bề rộng (m)
 bg     = { id:<id ảnh>, cx,cy, w, ar, rot, opacity, locked, invert }   // tâm ảnh (m), bề rộng thực (m), ar = cao/rộng
+cable  = { id, from:<id thiết bị>, to:<id đầu ghi/switch/amply>, type: cat6|audio, pts:[[x,y]…], auto }   // pts = các điểm gấp ở giữa
 device = { id, type: cam|ap|spk|nvr, model, x,y, name, rot?, fov?, range?, tx?, spl? }
 ```
 
 Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tối đa 100 bước).
+
+## Đi dây cáp
+- **Nối về đâu:** camera và AP về *switch PoE* (nếu không có thì về *đầu ghi*), loa về *amply*. Vai trò (`role`: nvr / switch / amp) và số cổng (`ports`) khai báo trong `CATALOG.nvr`. Mỗi thiết bị có tối đa một dây.
+- **Tự đi dây** (nút ở cột trái): chạy thuật toán A* trên lưới 0,25 m (tự thô hơn nếu mặt bằng quá lớn), mỗi dây thử 3 nút đích gần nhất rồi lấy tuyến rẻ nhất. Chi phí: mỗi bước = chiều dài, rẽ +0,5 m, cắt tường +10 m, đi qua ô cửa +1,5 m, đi dọc theo tường không phạt → dây ưu tiên chui qua cửa / lối đi và đi gọn theo các góc vuông. Dây vẽ tay không bị ghi đè.
+- **Vẽ tay (C):** bấm thiết bị nguồn → bấm các điểm gấp (giữ Shift để ép thẳng) → bấm nút đích. Nối sai loại (ví dụ loa → switch) bị từ chối.
+- **Chỉnh:** chọn dây rồi kéo các chấm tròn để dời điểm gấp (dây chuyển sang "vẽ tay"); nút "Dò lại đường tự động" đưa về tuyến tự động. Kéo thiết bị thì các dây tự động nối với nó tự dò lại.
+- **Chiều dài** = (đường đi + 2 × leo tường) × (1 + dự phòng); hai tham số nằm ở "Tham số tính toán" (mặc định 2,5 m và 10%). Nút "Bảng dây" liệt kê từng dây, tổng theo loại và xuất CSV; báo giá tự thêm cuộn Cat6 (305 m) và dây loa (100 m).
+- **Cảnh báo:** thiết bị chưa có dây, đầu ghi / switch nhận nhiều dây hơn số cổng, dây xuyên tường không qua cửa.
 
 ## Ảnh nền
 - Mỗi tầng có tối đa một ảnh nền (ảnh chụp hoặc bản vẽ mặt bằng, PNG/JPG). Thêm bằng nút "Thêm ảnh nền…" hoặc kéo thả file vào khung vẽ.
@@ -56,11 +65,11 @@ Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tố
 ## Giới hạn hiện tại
 - Chỉ là ước lượng lý thuyết, cần đo thực tế (Wi-Fi) trước khi thi công.
 - Sóng Wi-Fi giữa các tầng chưa được tính; mỗi tầng tính độc lập.
-- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); chưa có đi dây, nhập DXF / PDF, xuất Excel / DXF / PDF khung tên.
+- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); dây cáp chưa đi giữa các tầng (mỗi tầng cần đầu ghi / switch / amply riêng, chưa có trục kỹ thuật), chưa nhập DXF / PDF, xuất Excel / DXF / PDF khung tên.
 - Đơn giá trong danh mục là số tham khảo, sửa được trong hộp thoại báo giá.
 
 ## Hướng mở rộng gợi ý
-1. Đi dây tự động bám tường, tính chiều dài cáp và dung lượng lưu trữ theo độ phân giải.
+1. Trục kỹ thuật nối dây giữa các tầng; tính dung lượng lưu trữ theo độ phân giải và công suất PoE của switch.
 2. Ráp nhiều tầng cùng mốc (căn ảnh nền các tầng chồng nhau), tính sóng Wi-Fi xuyên sàn.
 3. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
 4. Chuẩn DORI (px/m) cho vùng nhận diện camera.
