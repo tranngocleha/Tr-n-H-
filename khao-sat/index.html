@@ -174,13 +174,15 @@ const CATALOG = {
     {id:'sw8',  name:'Switch PoE 8 cổng',role:'switch',ports:8,price:1400000},
     {id:'sw16', name:'Switch PoE 16 cổng',role:'switch',ports:16,price:2400000},
     {id:'amp120',name:'Amply truyền thanh 120 W',role:'amp',ports:6,price:1800000}
-  ]
+  ],
+  shaft:[{id:'shaft',name:'Trục kỹ thuật (nối các tầng)',price:0}]
 };
 const TYPES = {
   cam:{label:'Camera',tag:'CAM',color:'#fb7185'},
   ap:{label:'Wi-Fi',tag:'AP',color:'#38bdf8'},
   spk:{label:'Loa',tag:'LOA',color:'#fbbf24'},
-  nvr:{label:'Đầu ghi · Switch · Amply',tag:'TB',color:'#a78bfa'}
+  nvr:{label:'Đầu ghi · Switch · Amply',tag:'TB',color:'#a78bfa'},
+  shaft:{label:'Trục kỹ thuật',tag:'TK',color:'#34d399'}
 };
 const findModel=(t,id)=>CATALOG[t].find(m=>m.id===id)||CATALOG[t][0];
 TYPES.open={label:'Cửa',tag:'C',color:'#d9a066'};
@@ -249,7 +251,7 @@ function visionPoly(d){
 }
 const wallLen=w=>Math.hypot(w.x2-w.x1,w.y2-w.y1);
 const along=(w,len,s)=>[w.x1+(w.x2-w.x1)*s/len,w.y1+(w.y2-w.y1)*s/len];
-function openingAt(w,u){const s=u*wallLen(w);return fl().openings.find(o=>o.wall===w.id&&Math.abs(s-o.s)<=o.w/2)||null}
+function openingAt(w,u,f=fl()){const s=u*wallLen(w);return f.openings.find(o=>o.wall===w.id&&Math.abs(s-o.s)<=o.w/2)||null}
 function fitsOpening(w,s,wd,ignoreId){
   if(!w)return false;const len=wallLen(w);
   if(wd>len+1e-6||s-wd/2<-1e-6||s+wd/2>len+1e-6)return false;
@@ -295,6 +297,7 @@ function addDevice(type,model,x,y){
   const m=findModel(type,model),f=fl(),tag=type==='nvr'?({nvr:'NVR',switch:'SW',amp:'AMP'}[m.role]||'TB'):TYPES[type].tag;
   const n=f.devices.filter(d=>d.type===type&&(type!=='nvr'||d.name.startsWith(tag+' '))).length+1;
   const d={id:uid++,type,model:m.id,x,y,name:tag+' '+String(n).padStart(2,'0'),rot:type==='cam'?90:0};
+  if(type==='shaft'){const used=new Set(f.devices.filter(v=>v.type==='shaft').map(v=>v.key));let k=1;while(used.has('T'+k))k++;d.key='T'+k;d.name='TK '+d.key}
   if(type==='cam'){d.fov=m.fov;d.range=m.range}
   if(type==='ap'){d.tx=m.tx}
   if(type==='spk'){d.spl=m.spl}
@@ -328,15 +331,20 @@ const cableType=d=>d.type==='spk'?'audio':'cat6';
 function cablePoly(c,f=fl()){const a=f.devices.find(d=>d.id===c.from),b=f.devices.find(d=>d.id===c.to);return a&&b?[[a.x,a.y],...c.pts,[b.x,b.y]]:null}
 const polyLen=p=>{let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L};
 // chiều dài cần mua = (đường đi + leo tường 2 đầu) × (1 + dự phòng)
-function cableMeters(c,f=fl()){const p=cablePoly(c,f);return p?(polyLen(p)+2*S.cfg.climb)*(1+S.cfg.slack/100):0}
-function targetsFor(d){const nd=fl().devices.filter(x=>x.type==='nvr');
+// leo tường chỉ tính ở đầu nối thiết bị (đầu vào trục không tính); rise = đoạn đi dọc trục giữa các tầng
+function cableMeters(c,f=fl()){const p=cablePoly(c,f);if(!p)return 0;const sh=id=>{const v=f.devices.find(d=>d.id===id);return v&&v.type==='shaft'};
+  return(polyLen(p)+((sh(c.from)?0:1)+(sh(c.to)?0:1))*S.cfg.climb+(c.rise||0))*(1+S.cfg.slack/100)}
+const chainOf=c=>c.chain??c.id;
+function dropChain(id){for(const f of S.floors)f.cables=f.cables.filter(c=>chainOf(c)!==id)}
+function riseBetween(a,b){let r=0;for(let i=Math.min(a,b);i<Math.max(a,b);i++)r+=S.floors[i].height||3.6;return r}
+function targetsFor(d,f=fl()){const nd=f.devices.filter(x=>x.type==='nvr');
   if(d.type==='spk')return nd.filter(x=>roleOf(x)==='amp');
   const sw=nd.filter(x=>roleOf(x)==='switch');return sw.length?sw:nd.filter(x=>roleOf(x)==='nvr')}
 const isSource=d=>d.type==='cam'||d.type==='ap'||d.type==='spk';
 function canLink(a,b){if(!isSource(a)||b.type!=='nvr')return false;const r=roleOf(b);return a.type==='spk'?r==='amp':(r==='switch'||r==='nvr')}
 // lưới điểm 0,25 m; cạnh cắt tường bị phạt nặng, cạnh đi qua ô cửa phạt nhẹ, dọc theo tường thì không phạt
-function routerBuild(){
-  const f=fl();let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+function routerBuild(f=fl()){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   const add=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
   f.walls.forEach(w=>{add(w.x1,w.y1);add(w.x2,w.y2)});f.devices.forEach(d=>add(d.x,d.y));
   if(x0>x1)return null;
@@ -349,8 +357,8 @@ function routerBuild(){
     const bj0=Math.max(0,Math.floor(Math.min(w.y1,w.y2)/g)-j0-1),bj1=Math.min(NY-1,Math.ceil(Math.max(w.y1,w.y2)/g)-j0+1);
     for(let j=bj0;j<=bj1;j++)for(let i=bi0;i<=bi1;i++){
       const px=(i+i0)*g,py=(j+j0)*g,k=j*NX+i;
-      if(i<NX-1){const h=segHit(px,py,px+g,py,w.x1,w.y1,w.x2,w.y2);if(h&&h.t>1e-9)H[k]=Math.max(H[k],openingAt(w,h.u)?1.5:10)}
-      if(j<NY-1){const h=segHit(px,py,px,py+g,w.x1,w.y1,w.x2,w.y2);if(h&&h.t>1e-9)V[k]=Math.max(V[k],openingAt(w,h.u)?1.5:10)}
+      if(i<NX-1){const h=segHit(px,py,px+g,py,w.x1,w.y1,w.x2,w.y2);if(h&&h.t>1e-9)H[k]=Math.max(H[k],openingAt(w,h.u,f)?1.5:10)}
+      if(j<NY-1){const h=segHit(px,py,px,py+g,w.x1,w.y1,w.x2,w.y2);if(h&&h.t>1e-9)V[k]=Math.max(V[k],openingAt(w,h.u,f)?1.5:10)}
     }
   }
   return{g,i0,j0,NX,NY,H,V};
@@ -389,18 +397,34 @@ function bestRoute(R,d,nodes){
   for(const n of cand){const r=routeAB(R,d.x,d.y,n.x,n.y);if(r&&(!best||r.cost<best.cost))best={node:n,cost:r.cost,pts:cleanPath(d,n,r.P)}}
   return best;
 }
+// dây từ tầng F sang đầu ghi / switch / amply ở tầng khác: thiết bị → trục (tầng F) → dọc trục → trục → nút đích (tầng G)
+function crossRoute(F,d,routers){
+  const fi=S.floors.indexOf(F);let best=null;
+  S.floors.forEach((G,gi)=>{if(gi===fi)return;const nodes=targetsFor(d,G);if(!nodes.length)return;
+    for(const sF of F.devices.filter(x=>x.type==='shaft')){
+      const sG=G.devices.find(x=>x.type==='shaft'&&x.key===sF.key),RF=routers(fi),RG=routers(gi);if(!sG||!RF||!RG)continue;
+      const r1=routeAB(RF,d.x,d.y,sF.x,sF.y),r2=r1&&bestRoute(RG,sG,nodes);if(!r2)continue;
+      const rise=riseBetween(fi,gi),cost=r1.cost+r2.cost+rise;
+      if(!best||cost<best.cost)best={sF,sG,G,node:r2.node,pts1:cleanPath(d,sF,r1.P),pts2:r2.pts,rise,cost}}});
+  return best;
+}
 function autoRoute(quiet){
-  const f=fl(),R=routerBuild(),src=f.devices.filter(isSource);
-  if(!R||!src.length){if(!quiet)toast('Chưa có camera / AP / loa để đi dây');return}
-  pushUndo();let n=0,miss=0;
+  const F=fl(),fi=S.cur,cache={},routers=i=>i in cache?cache[i]:(cache[i]=routerBuild(S.floors[i])),src=F.devices.filter(isSource);
+  if(!routers(fi)||!src.length){if(!quiet)toast('Chưa có camera / AP / loa để đi dây');return}
+  pushUndo();let n=0,x=0,miss=0;
   for(const d of src){
-    const old=f.cables.find(c=>c.from===d.id);if(old&&!old.auto)continue;
-    const nodes=targetsFor(d),r=nodes.length&&bestRoute(R,d,nodes);if(!r){miss++;continue}
-    if(old)f.cables.splice(f.cables.indexOf(old),1);
-    f.cables.push({id:uid++,from:d.id,to:r.node.id,type:cableType(d),pts:r.pts,auto:true});n++;
+    const old=F.cables.find(c=>c.from===d.id);if(old&&!old.auto)continue;
+    const nodes=targetsFor(d,F),type=cableType(d);let made=false;
+    if(nodes.length){const r=bestRoute(routers(fi),d,nodes);
+      if(r){if(old)dropChain(chainOf(old));const id=uid++;F.cables.push({id,chain:id,from:d.id,to:r.node.id,type,pts:r.pts,auto:true});made=true}}
+    else{const r=crossRoute(F,d,routers);
+      if(r){if(old)dropChain(chainOf(old));const ch=uid++;
+        F.cables.push({id:uid++,chain:ch,from:d.id,to:r.sF.id,type,pts:r.pts1,auto:true});
+        r.G.cables.push({id:uid++,chain:ch,from:r.sG.id,to:r.node.id,type,pts:r.pts2,auto:true,rise:r.rise});made=true;x++}}
+    if(made)n++;else miss++;
   }
   if(!n)undoS.pop();updBtns();changed();
-  if(!quiet)toast(n?`Đã đi dây cho ${n} thiết bị`+(miss?` · ${miss} thiết bị thiếu đầu ghi / switch / amply`:''):'Không có dây nào được tạo — cần đặt đầu ghi / switch / amply');
+  if(!quiet)toast(n?`Đã đi dây cho ${n} thiết bị`+(x?` (${x} dây đi qua trục kỹ thuật)`:'')+(miss?` · ${miss} thiết bị chưa nối được (thiếu đầu ghi / switch / amply hoặc trục cùng mã)`:''):'Không có dây nào được tạo — cần đặt đầu ghi / switch / amply, hoặc trục kỹ thuật cùng mã ở tầng có thiết bị đó');
 }
 function rerouteCable(c,R=routerBuild()){
   const f=fl(),a=f.devices.find(d=>d.id===c.from),b=f.devices.find(d=>d.id===c.to);if(!R||!a||!b)return;
@@ -537,7 +561,7 @@ function glyph(type,x,y,r,name,selected){
   ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=css('--panel');ctx.fill();
   ctx.lineWidth=selected?3:2;ctx.strokeStyle=selected?css('--accent'):col;ctx.stroke();
   ctx.fillStyle=col;ctx.font='bold '+(r*.8)+'px '+css('--font');ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(type==='cam'?'◉':type==='ap'?'≋':type==='spk'?'♪':'▦',x,y+1);ctx.textBaseline='alphabetic';
+  ctx.fillText(type==='cam'?'◉':type==='ap'?'≋':type==='spk'?'♪':type==='shaft'?'⇅':'▦',x,y+1);ctx.textBaseline='alphabetic';
   if(name&&layers.labels){ctx.font='10px '+css('--mono');ctx.fillStyle=css('--text');ctx.fillText(name,x,y+r+13)}
 }
 function drawDevices(){
@@ -626,11 +650,18 @@ function stats(){
     if(nvr&&ch<camAll)o.warn.push(`Đầu ghi chỉ ${ch} kênh nhưng có ${camAll} camera.`)}
   {const src=f.devices.filter(isSource),loose=src.filter(d=>!f.cables.some(c=>c.from===d.id)).length;
     if(src.length&&loose)o.warn.push(`${loose} thiết bị chưa có dây — bấm "Tự đi dây" hoặc dùng công cụ Đi dây (C).`);
+    if(src.length&&!f.devices.some(d=>d.type==='nvr')&&!f.devices.some(d=>d.type==='shaft'))o.warn.push('Tầng này chưa có đầu ghi / switch / amply — đặt thêm, hoặc đặt Trục kỹ thuật để nối dây về tầng khác.');
     for(const n of f.devices.filter(d=>d.type==='nvr')){const k=f.cables.filter(c=>c.to===n.id).length,cap=(findModel('nvr',n.model)||{}).ports||0;
       if(k>cap)o.warn.push(`${n.name} nhận ${k} dây nhưng chỉ có ${cap} cổng.`)}
     const cuts=f.cables.filter(c=>{const pl=cablePoly(c);if(!pl)return false;for(let i=1;i<pl.length;i++)for(const w of f.walls){
       const h=segHit(pl[i-1][0],pl[i-1][1],pl[i][0],pl[i][1],w.x1,w.y1,w.x2,w.y2);if(h&&h.t>1e-9&&h.t<1-1e-9&&!openingAt(w,h.u))return true}return false}).length;
     if(cuts)o.warn.push(`${cuts} dây đang xuyên qua tường (không qua cửa) — cần khoan tường hoặc đổi tuyến.`)}
+  {const keys={};S.floors.forEach(x=>x.devices.filter(d=>d.type==='shaft').forEach(d=>(keys[d.key]=keys[d.key]||[]).push(d)));
+    for(const[k,l]of Object.entries(keys))if(l.length>1&&l.some(d=>Math.hypot(d.x-l[0].x,d.y-l[0].y)>.5))o.warn.push(`Trục ${k} lệch vị trí giữa các tầng — nên đặt thẳng hàng.`);
+    const len={};S.floors.forEach(x=>x.cables.forEach(c=>{if(c.type!=='cat6')return;const p=cablePoly(c,x);if(!p)return;const sh=id=>{const v=x.devices.find(d=>d.id===id);return v&&v.type==='shaft'};
+      len[chainOf(c)]=(len[chainOf(c)]||0)+polyLen(p)+((sh(c.from)?0:1)+(sh(c.to)?0:1))*S.cfg.climb+(c.rise||0)}));
+    const long=Object.values(len).filter(v=>v>90).length;
+    if(long)o.warn.push(`${long} dây Cat6 dài hơn 90 m — vượt giới hạn Ethernet, cần thêm switch trung gian.`)}
   return o;
 }
 const pct=v=>v==null?'—':Math.round(v*100)+'%';
@@ -665,6 +696,7 @@ function renderProps(){
       if(o.type==='cam')h+=field('Hướng (°)','rot',Math.round(o.rot),'number',5)+field('Góc nhìn (°)','fov',o.fov,'number',5)+field('Tầm xa (m)','range',o.range,'number',1);
       if(o.type==='ap')h+=field('Công suất phát (dBm)','tx',o.tx,'number',1);
       if(o.type==='spk')h+=field('Độ nhạy dB @1 m','spl',o.spl,'number',1)+`<div class="lbl" style="text-transform:none;letter-spacing:0">Nghe rõ trong bán kính ≈ ${speakerRadius(o).toFixed(1)} m</div>`;
+      if(o.type==='shaft')h+=field('Mã trục (cùng mã = nối các tầng)','key',o.key,'text')+`<button class="btn" id="shaftCopy" style="margin:2px 0 8px">Nhân trục sang các tầng khác</button>`;
     }else if(sel.kind==='wall'){
       h+=`<div class="field"><label>Vật liệu</label><select data-k="mat">${Object.entries(MATERIALS).map(([k,m])=>`<option value="${k}" ${k===o.mat?'selected':''}>${m.name}</option>`).join('')}</select></div>`;
       h+=stat('Chiều dài',Math.hypot(o.x2-o.x1,o.y2-o.y1).toFixed(2)+' m')+stat('Suy hao Wi-Fi',MATERIALS[o.mat].wifi+' dB');
@@ -677,9 +709,10 @@ function renderProps(){
       h+=stat('Suy hao Wi-Fi',eff.wifi+' dB')+stat('Camera nhìn xuyên',eff.see?'Có':'Không');
     }else if(sel.kind==='cable'){
       const a=f.devices.find(d=>d.id===o.from),b=f.devices.find(d=>d.id===o.to),pl=cablePoly(o),base=pl?polyLen(pl):0;
+      const chm=S.floors.flatMap(x=>x.cables.filter(k=>chainOf(k)===chainOf(o)).map(k=>cableMeters(k,x)));
       h+=stat('Từ → Đến',`${esc(a?a.name:'?')} → ${esc(b?b.name:'?')}`);
       h+=`<div class="field"><label>Loại dây</label><select data-k="type">${Object.entries(CABLE).map(([k,t])=>`<option value="${k}" ${k===o.type?'selected':''}>${t.name}</option>`).join('')}</select></div>`;
-      h+=stat('Đường đi',base.toFixed(1)+' m')+stat('Leo tường 2 đầu',(2*S.cfg.climb).toFixed(1)+' m')+stat('Dự phòng',S.cfg.slack+'%')+stat('Tổng cần',cableMeters(o).toFixed(1)+' m')+stat('Kiểu',o.auto?'Tự động':'Vẽ tay');
+      h+=stat('Đường đi',base.toFixed(1)+' m')+stat('Leo tường',(((a&&a.type==='shaft')?0:1)+((b&&b.type==='shaft')?0:1))*S.cfg.climb+' m')+(o.rise?stat('Đi trong trục',o.rise.toFixed(1)+' m'):'')+stat('Dự phòng',S.cfg.slack+'%')+stat('Tổng cần',cableMeters(o).toFixed(1)+' m')+stat('Kiểu',o.auto?'Tự động':'Vẽ tay')+(chm.length>1?stat('Cả chuỗi liên tầng',chm.reduce((x,y)=>x+y,0).toFixed(1)+' m'):'');
       h+=`<button class="btn" id="cabRe" style="margin-top:6px">Dò lại đường tự động</button><div class="lbl" style="text-transform:none;letter-spacing:0;margin-top:6px">Kéo các chấm tròn để chỉnh điểm gấp (dây chuyển sang "vẽ tay").</div>`;
     }else if(sel.kind==='room'){
       h+=field('Tên phòng','name',o.name,'text')+stat('Kích thước',`${o.w.toFixed(2)} × ${o.h.toFixed(2)} m`)+stat('Diện tích',(o.w*o.h).toFixed(1)+' m²');
@@ -712,6 +745,7 @@ function renderProps(){
         else if(k==='w'||k==='s'){if(!(k==='w'?v>=.3:true)||!fitsOpening(wl,k==='s'?v:o.s,k==='w'?v:o.w,o.id))return bad()}
       }
       pushUndo();o[k]=v;
+      if(k==='key'&&o.type==='shaft'){o.key=String(v).trim()||o.key;o.name='TK '+o.key}
       if(k==='model'&&sel.kind==='dev'){const m=findModel(o.type,v);if(o.type==='cam'){o.fov=m.fov;o.range=m.range}if(o.type==='ap')o.tx=m.tx;if(o.type==='spk')o.spl=m.spl}
       changed()};
   });
@@ -724,6 +758,9 @@ function renderProps(){
   if(q('bgAdd'))q('bgAdd').onclick=()=>imgFile.click();
   if(q('bgScale'))q('bgScale').onclick=()=>setTool('scale');
   if(q('bgMove'))q('bgMove').onclick=()=>setTool('bg');
+  if(q('shaftCopy'))q('shaftCopy').onclick=()=>{const d=o;let n=0;pushUndo();
+    S.floors.forEach((g,i)=>{if(i!==S.cur&&!g.devices.some(v=>v.type==='shaft'&&v.key===d.key)){g.devices.push({id:uid++,type:'shaft',model:d.model,x:d.x,y:d.y,name:d.name,key:d.key,rot:0});n++}});
+    if(!n)undoS.pop();updBtns();changed();toast(n?`Đã nhân trục ${d.key} sang ${n} tầng`:'Các tầng khác đã có trục mã '+d.key)};
   if(q('cabRe'))q('cabRe').onclick=()=>{pushUndo();rerouteCable(o);changed()};
   if(q('bgDel'))q('bgDel').onclick=()=>{pushUndo();f.bg=null;imgDirty=true;changed()};
   p.querySelectorAll('[data-c]').forEach(e=>e.onchange=()=>{pushUndo();S.cfg[e.dataset.c]=parseFloat(e.value);changed()});
@@ -739,7 +776,7 @@ const cfgField=(l,k,v)=>`<div class="field"><label>${l}</label><input data-c="${
 function changed(reprops=true){draw();autosave();if(reprops)renderProps()}
 function delSel(){if(!sel)return;pushUndo();const f=fl();
   f.devices=f.devices.filter(d=>d.id!==sel.id);f.walls=f.walls.filter(d=>d.id!==sel.id);f.rooms=f.rooms.filter(d=>d.id!==sel.id);f.openings=f.openings.filter(d=>d.id!==sel.id&&d.wall!==sel.id);
-  f.cables=f.cables.filter(c=>c.id!==sel.id&&c.from!==sel.id&&c.to!==sel.id);sel=null;changed()}
+  f.cables.filter(c=>c.id===sel.id||c.from===sel.id||c.to===sel.id).forEach(c=>dropChain(chainOf(c)));sel=null;changed()}
 function updStatus(){
   const f=fl();stObj.textContent=(f.walls.length+f.rooms.length+f.devices.length)+' đối tượng';stZoom.textContent=Math.round(view.s/48*100)+'%';
 }
@@ -946,7 +983,7 @@ projName.onchange=()=>{S.name=projName.value;autosave()};
 
 function bom(){
   const m=new Map();
-  for(const f of S.floors)for(const d of f.devices){const mod=findModel(d.type,d.model),k=d.type+'|'+mod.id;
+  for(const f of S.floors)for(const d of f.devices){if(d.type==='shaft')continue;const mod=findModel(d.type,d.model),k=d.type+'|'+mod.id;
     if(!m.has(k))m.set(k,{type:d.type,mod,qty:0});m.get(k).qty++}
   for(const f of S.floors)for(const o of f.openings){const t=OPEN_TYPES[o.type];if(!t.price)continue;const k='open|'+o.type;
     if(!m.has(k))m.set(k,{type:'open',mod:{id:'op_'+o.type,name:t.name,price:t.price},qty:0});m.get(k).qty++}
@@ -974,7 +1011,7 @@ function quote(){
 }
 bQuote.onclick=quote;
 bCables.onclick=cablesDialog;bAuto.onclick=()=>autoRoute();
-bClrAuto.onclick=()=>{const f=fl(),n=f.cables.filter(c=>c.auto).length;if(!n){toast('Không có dây tự động nào');return}pushUndo();f.cables=f.cables.filter(c=>!c.auto);changed();toast('Đã xoá '+n+' dây tự động')};
+bClrAuto.onclick=()=>{const f=fl(),n=f.cables.filter(c=>c.auto).length;if(!n){toast('Không có dây tự động nào');return}pushUndo();f.cables.filter(c=>c.auto).forEach(c=>dropChain(chainOf(c)));changed();toast('Đã xoá '+n+' dây tự động')};
 
 /* ============ Dự án mẫu ============ */
 function demo(){
@@ -994,8 +1031,14 @@ function demo(){
   addDevice('ap','ap_ceil',4,3);addDevice('ap','ap_mesh',10,3);
   addDevice('spk','spk_ceil',2,1.5);addDevice('spk','spk_ceil',6,1.5);addDevice('spk','spk_box',4,4.5);
   addDevice('nvr','amp120',9,5.5);addDevice('nvr','nvr8',10,5.5);addDevice('nvr','sw8',10.75,5.5);
+  addDevice('shaft','shaft',11,3);
   autoRoute(true);
-  S.floors.push(newFloor('Tầng 2'));
+  S.floors.push(newFloor('Tầng 2'));S.cur=1;const f2=fl();
+  box(0,0,12,6,'brick20');addWall(6,0,6,6,'drywall');addOpening(wl(6,0,6,6).id,'door_wood',3);
+  f2.rooms.push({id:uid++,x:0,y:0,w:6,h:6,name:'Phòng 1'},{id:uid++,x:6,y:0,w:6,h:6,name:'Phòng 2'});
+  addOpening(wl(0,0,12,0).id,'win',3);
+  addDevice('cam','cam_dome2',.5,.5);addDevice('ap','ap_ceil',3,3);addDevice('spk','spk_ceil',9,3);addDevice('shaft','shaft',11,3);
+  autoRoute(true);S.cur=0;
   sel=null;afterLoad();fit();
 }
 bDemo.onclick=()=>{if(S.floors.some(f=>f.walls.length||f.devices.length)&&!confirm('Thay dự án hiện tại bằng dự án mẫu?'))return;pushUndo();demo()};

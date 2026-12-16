@@ -23,8 +23,8 @@ wall   = { id, x1,y1,x2,y2, mat }
 room   = { id, x,y,w,h, name }
 opening= { id, wall:<id tường>, type, s, w, swing, hinge, open }   // s = vị trí tâm (m từ đầu tường), w = bề rộng (m)
 bg     = { id:<id ảnh>, cx,cy, w, ar, rot, opacity, locked, invert }   // tâm ảnh (m), bề rộng thực (m), ar = cao/rộng
-cable  = { id, from:<id thiết bị>, to:<id đầu ghi/switch/amply>, type: cat6|audio, pts:[[x,y]…], auto }   // pts = các điểm gấp ở giữa
-device = { id, type: cam|ap|spk|nvr, model, x,y, name, rot?, fov?, range?, tx?, spl? }
+cable  = { id, chain, from:<id thiết bị>, to:<id đầu ghi/switch/amply/trục>, type: cat6|audio, pts:[[x,y]…], auto, rise? }   // pts = các điểm gấp ở giữa; chain nối các đoạn của một dây liên tầng
+device = { id, type: cam|ap|spk|nvr|shaft, model, x,y, name, rot?, fov?, range?, tx?, spl?, key? }   // key = mã trục (chỉ loại shaft)
 ```
 
 Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tối đa 100 bước).
@@ -35,7 +35,11 @@ Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tố
 - **Vẽ tay (C):** bấm thiết bị nguồn → bấm các điểm gấp (giữ Shift để ép thẳng) → bấm nút đích. Nối sai loại (ví dụ loa → switch) bị từ chối.
 - **Chỉnh:** chọn dây rồi kéo các chấm tròn để dời điểm gấp (dây chuyển sang "vẽ tay"); nút "Dò lại đường tự động" đưa về tuyến tự động. Kéo thiết bị thì các dây tự động nối với nó tự dò lại.
 - **Chiều dài** = (đường đi + 2 × leo tường) × (1 + dự phòng); hai tham số nằm ở "Tham số tính toán" (mặc định 2,5 m và 10%). Nút "Bảng dây" liệt kê từng dây, tổng theo loại và xuất CSV; báo giá tự thêm cuộn Cat6 (305 m) và dây loa (100 m).
-- **Cảnh báo:** thiết bị chưa có dây, đầu ghi / switch nhận nhiều dây hơn số cổng, dây xuyên tường không qua cửa.
+- **Trục kỹ thuật (liên tầng):** đặt thiết bị "Trục kỹ thuật" ở mỗi tầng; các trục **cùng mã** (T1, T2…) được coi là một trục xuyên các tầng. Nút "Nhân trục sang các tầng khác" ở bảng thuộc tính copy trục đúng toạ độ sang mọi tầng còn thiếu.
+  - Thiết bị ở tầng **không có** đầu ghi / switch / amply sẽ được tự đi dây: thiết bị → trục (tầng của nó) → dọc trục → trục (tầng đích) → nút đích. Thuật toán thử mọi tầng có nút đích phù hợp và mọi trục chung mã, lấy tổng chi phí nhỏ nhất (đường ngang hai tầng + chiều cao đi trong trục).
+  - Mỗi dây liên tầng là **một chuỗi các đoạn**, mỗi đoạn nằm trên tầng của nó (cùng `chain`); đoạn tầng đích mang `rise` = tổng chiều cao các tầng giữa hai tầng (`height` của tầng, mặc định 3,6 m). Xoá một đoạn, thiết bị đầu / cuối hoặc trục thì cả chuỗi bị xoá.
+  - Leo tường chỉ tính ở đầu nối vào thiết bị, không tính ở đầu vào trục. Chỉ tự động; chưa vẽ tay dây liên tầng.
+- **Cảnh báo:** thiết bị chưa có dây, tầng không có nút đích và không có trục, trục cùng mã lệch vị trí > 0,5 m giữa các tầng, dây Cat6 cả chuỗi dài hơn 90 m, đầu ghi / switch nhận nhiều dây hơn số cổng, dây xuyên tường không qua cửa.
 
 ## Ảnh nền
 - Mỗi tầng có tối đa một ảnh nền (ảnh chụp hoặc bản vẽ mặt bằng, PNG/JPG). Thêm bằng nút "Thêm ảnh nền…" hoặc kéo thả file vào khung vẽ.
@@ -65,11 +69,11 @@ Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tố
 ## Giới hạn hiện tại
 - Chỉ là ước lượng lý thuyết, cần đo thực tế (Wi-Fi) trước khi thi công.
 - Sóng Wi-Fi giữa các tầng chưa được tính; mỗi tầng tính độc lập.
-- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); dây cáp chưa đi giữa các tầng (mỗi tầng cần đầu ghi / switch / amply riêng, chưa có trục kỹ thuật), chưa nhập DXF / PDF, xuất Excel / DXF / PDF khung tên.
+- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); dây vẽ tay chưa đi liên tầng, chưa nhập DXF / PDF, xuất Excel / DXF / PDF khung tên.
 - Đơn giá trong danh mục là số tham khảo, sửa được trong hộp thoại báo giá.
 
 ## Hướng mở rộng gợi ý
-1. Trục kỹ thuật nối dây giữa các tầng; tính dung lượng lưu trữ theo độ phân giải và công suất PoE của switch.
+1. Tính dung lượng lưu trữ theo độ phân giải và công suất PoE của switch.
 2. Ráp nhiều tầng cùng mốc (căn ảnh nền các tầng chồng nhau), tính sóng Wi-Fi xuyên sàn.
 3. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
 4. Chuẩn DORI (px/m) cho vùng nhận diện camera.
