@@ -18,14 +18,23 @@ Lưới CSS 4 hàng × 3 cột:
 Đơn vị là **mét**; chỉ đổi sang pixel khi vẽ (`w2s` / `s2w`, zoom `view.s` px/m).
 
 ```
-S = { name, floors:[{ name, height, walls[], rooms[], devices[], openings[] }], cur, cfg, prices }
+S = { name, floors:[{ name, height, walls[], rooms[], devices[], openings[], bg }], cur, cfg, prices }
 wall   = { id, x1,y1,x2,y2, mat }
 room   = { id, x,y,w,h, name }
 opening= { id, wall:<id tường>, type, s, w, swing, hinge, open }   // s = vị trí tâm (m từ đầu tường), w = bề rộng (m)
+bg     = { id:<id ảnh>, cx,cy, w, ar, rot, opacity, locked, invert }   // tâm ảnh (m), bề rộng thực (m), ar = cao/rộng
 device = { id, type: cam|ap|spk|nvr, model, x,y, name, rot?, fov?, range?, tx?, spl? }
 ```
 
 Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tối đa 100 bước).
+
+## Ảnh nền
+- Mỗi tầng có tối đa một ảnh nền (ảnh chụp hoặc bản vẽ mặt bằng, PNG/JPG). Thêm bằng nút "Thêm ảnh nền…" hoặc kéo thả file vào khung vẽ.
+- Ảnh được thu nhỏ về tối đa 2400 px, nén JPEG khi nạp để nhẹ khi lưu. PDF chưa được hỗ trợ (hãy xuất trang PDF thành ảnh trước).
+- **Chỉnh tỉ lệ (K):** bấm 2 điểm trên ảnh có khoảng cách đã biết (ví dụ chiều dài một bức tường), nhập khoảng cách thật. Ảnh co giãn quanh điểm đầu; tường / thiết bị đã vẽ không bị đổi.
+- **Căn / dời (B):** kéo để di chuyển ảnh. Bảng thuộc tính có độ mờ, bề rộng thực, xoay (°), đảo màu, khoá vị trí, xoá ảnh.
+- Dữ liệu ảnh nằm trong sổ `IMGS` (id → data URL), không nằm trong `S`, nên các bước hoàn tác không phải sao chép ảnh. File `.json` lưu thêm khoá `images`; tự lưu trong trình duyệt dùng khoá `khaosat:img` riêng (quá dung lượng thì báo và nhắc dùng "Lưu .json").
+- Ảnh có trong PNG xuất ra; "Đảo màu" dùng `ctx.filter`, trình duyệt không hỗ trợ (Safari cũ) sẽ bỏ qua.
 
 ## Cửa đi và cửa sổ
 - Cửa gắn vào một **bức tường** (theo id) nên di chuyển / xoá tường thì cửa đi theo / bị xoá theo. Dữ liệu cũ chưa có `openings` vẫn mở được.
@@ -47,11 +56,11 @@ Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tố
 ## Giới hạn hiện tại
 - Chỉ là ước lượng lý thuyết, cần đo thực tế (Wi-Fi) trước khi thi công.
 - Sóng Wi-Fi giữa các tầng chưa được tính; mỗi tầng tính độc lập.
-- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); chưa có đi dây, nhập ảnh nền / DXF, xuất Excel / DXF / PDF khung tên.
+- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); chưa có đi dây, nhập DXF / PDF, xuất Excel / DXF / PDF khung tên.
 - Đơn giá trong danh mục là số tham khảo, sửa được trong hộp thoại báo giá.
 
 ## Hướng mở rộng gợi ý
-1. Ảnh nền + hiệu chỉnh tỉ lệ để vẽ đè lên bản vẽ có sẵn.
-2. Đi dây tự động bám tường, tính chiều dài cáp và dung lượng lưu trữ theo độ phân giải.
+1. Đi dây tự động bám tường, tính chiều dài cáp và dung lượng lưu trữ theo độ phân giải.
+2. Ráp nhiều tầng cùng mốc (căn ảnh nền các tầng chồng nhau), tính sóng Wi-Fi xuyên sàn.
 3. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
 4. Chuẩn DORI (px/m) cho vùng nhận diện camera.

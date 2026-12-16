@@ -106,6 +106,9 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
     <h4>Vật liệu tường mới</h4>
     <div class="field" style="grid-template-columns:1fr"><select id="matSel"></select></div>
     <div class="lbl" id="matInfo" style="text-transform:none;letter-spacing:0"></div>
+    <h4>Ảnh nền</h4>
+    <button class="btn" id="bBg" style="width:100%;justify-content:center">Thêm ảnh nền…</button>
+    <input type="file" id="imgFile" accept="image/*" hidden>
   </aside>
 
   <div id="sub">
@@ -125,11 +128,12 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
     <span id="stPos">x 0.00 m · y 0.00 m</span>
     <span id="stZoom">100%</span>
     <span class="sp"></span>
-    <span>V chọn · H kéo · W tường · R phòng · D cửa đi · N cửa sổ · M đo · Del xoá · Space+kéo = pan</span>
+    <span>V chọn · H kéo · W tường · R phòng · D cửa đi · N cửa sổ · M đo · B căn ảnh nền · K tỉ lệ · Del xoá</span>
   </footer>
 </div>
 <div id="toast"></div>
 <dialog id="dlg"></dialog>
+<dialog id="dlg2" style="width:min(420px,94vw)"></dialog>
 
 <script>
 'use strict';
@@ -187,16 +191,20 @@ const openEff=o=>{const t=OPEN_TYPES[o.type];return{wifi:o.open?0:t.wifi,see:!!o
 
 /* ============ Trạng thái ============ */
 let uid=1;
-const newFloor=n=>({name:n,height:3.6,walls:[],rooms:[],devices:[],openings:[]});
+const newFloor=n=>({name:n,height:3.6,walls:[],rooms:[],devices:[],openings:[],bg:null});
 let S=freshState();
 function freshState(){return{name:'Dự án mới',floors:[newFloor('Tầng 1')],cur:0,
   cfg:{pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14},
   prices:{}}}
 let tool='select', placeType=null, placeModel=null, mat='brick20', openType='door_wood';
 let sel=null;            // {kind,id}
-let drag=null, tmpWall=null, tmpRoom=null, tmpMeasure=null, hover=null;
+let drag=null, tmpWall=null, tmpRoom=null, tmpMeasure=null, tmpScale=null, hover=null;
 let view={s:48,ox:60,oy:60};
-let layers={cam:true,wifi:false,audio:false,labels:true,grid:true};
+let layers={cam:true,wifi:false,audio:false,labels:true,grid:true,bg:true};
+// ảnh nền: dữ liệu ảnh nằm ngoài S (để hoàn tác nhẹ), S chỉ giữ id + vị trí
+const IMGS={};let imgDirty=false;
+function regImg(id,src){const el=new Image();el.onload=()=>draw();el.src=src;IMGS[id]={src,el}}
+const usedImgs=()=>{const o={};for(const f of S.floors)if(f.bg&&IMGS[f.bg.id])o[f.bg.id]=IMGS[f.bg.id].src;return o};
 const undoS=[],redoS=[];
 const fl=()=>S.floors[S.cur];
 const byId=id=>{const f=fl();return f.devices.find(d=>d.id===id)||f.walls.find(d=>d.id===id)||f.rooms.find(d=>d.id===id)||f.openings.find(d=>d.id===id)};
@@ -258,11 +266,15 @@ function pushUndo(){undoS.push(JSON.stringify(S));if(undoS.length>100)undoS.shif
 function undo(){if(!undoS.length)return;redoS.push(JSON.stringify(S));S=JSON.parse(undoS.pop());sel=null;afterLoad(false)}
 function redo(){if(!redoS.length)return;undoS.push(JSON.stringify(S));S=JSON.parse(redoS.pop());sel=null;afterLoad(false)}
 function updBtns(){bUndo.disabled=!undoS.length;bRedo.disabled=!redoS.length}
-let saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('khaosat:v1',JSON.stringify(S))}catch(e){}},300)}
+let saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>{
+  try{localStorage.setItem('khaosat:v1',JSON.stringify(S))}catch(e){}
+  if(imgDirty){imgDirty=false;try{localStorage.setItem('khaosat:img',JSON.stringify(usedImgs()))}
+    catch(e){toast('Ảnh nền quá lớn để tự lưu trong trình duyệt — hãy dùng "Lưu .json"')}}
+},300)}
 function afterLoad(resetHistory=true){
   S.cfg=Object.assign({pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14},S.cfg||{});S.prices=S.prices||{};
   S.cur=Math.min(S.cur||0,S.floors.length-1);
-  S.floors.forEach(f=>{f.openings=f.openings||[]});
+  S.floors.forEach(f=>{f.openings=f.openings||[];f.bg=f.bg||null});
   uid=1+Math.max(0,...S.floors.flatMap(f=>[...f.walls,...f.rooms,...f.devices,...f.openings].map(o=>o.id||0)));
   if(resetHistory){undoS.length=0;redoS.length=0}
   projName.value=S.name;renderTabs();renderProps();updBtns();draw();autosave();
@@ -277,6 +289,29 @@ function addDevice(type,model,x,y){
   if(type==='ap'){d.tx=m.tx}
   if(type==='spk'){d.spl=m.spl}
   f.devices.push(d);return d;
+}
+function readImage(file,cb){ // thu nhỏ về tối đa 2400 px, nén JPEG để nhẹ khi lưu
+  if(!file||!file.type.startsWith('image/')){toast('Chỉ hỗ trợ file ảnh (PNG, JPG…)');return}
+  const r=new FileReader();r.onerror=()=>toast('Không đọc được ảnh');
+  r.onload=()=>{const im=new Image();im.onerror=()=>toast('Không đọc được ảnh');
+    im.onload=()=>{const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+      const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+      cb(c.toDataURL('image/jpeg',.85),c.width,c.height)};
+    im.src=r.result};
+  r.readAsDataURL(file);
+}
+function addBgFile(file){readImage(file,(src,w,h)=>{
+  pushUndo();const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);regImg(id,src);imgDirty=true;
+  const[cx,cy]=s2w(W/2,H/2);
+  fl().bg={id,cx,cy,w:Math.max(1,W*.7/view.s),ar:h/w,rot:0,opacity:.6,locked:false,invert:false};
+  changed();toast('Đã thêm ảnh nền — dùng "Tỉ lệ" (K) để chỉnh đúng kích thước thật')})}
+function askNumber(title,label,def,cb){
+  const d=document.getElementById('dlg2');
+  d.innerHTML=`<h3 style="margin:0 0 10px">${title}</h3><div class="field" style="grid-template-columns:1fr 110px"><label>${label}</label><input id="qNum" type="number" step="0.01" min="0.01" value="${def}"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="qNo">Huỷ</button><button class="btn pri" id="qYes">Áp dụng</button></div>`;
+  d.showModal();const inp=d.querySelector('#qNum');inp.select();
+  const ok=()=>{const v=parseFloat(inp.value);if(!(v>0)){inp.focus();return}d.close();cb(v)};
+  d.querySelector('#qYes').onclick=ok;d.querySelector('#qNo').onclick=()=>d.close();inp.onkeydown=e=>{if(e.key==='Enter')ok()};
 }
 function addWall(x1,y1,x2,y2,m){if(x1===x2&&y1===y2)return;fl().walls.push({id:uid++,x1,y1,x2,y2,mat:m})}
 function addOpening(wallId,type,s){const o={id:uid++,wall:wallId,type,s,w:OPEN_TYPES[type].w,swing:1,hinge:0,open:0};fl().openings.push(o);return o}
@@ -304,6 +339,7 @@ function render(){
   ctx.fillStyle=css('--cv');ctx.fillRect(0,0,W,H);
   const f=fl();
   if(layers.grid)drawGrid();
+  drawBg();
   if(layers.wifi)drawHeat();
   if(layers.audio)drawAudio();
   // phòng
@@ -328,6 +364,10 @@ function render(){
   if(tmpMeasure){const[a,b]=w2s(tmpMeasure.x1,tmpMeasure.y1),[c,d]=w2s(tmpMeasure.x2,tmpMeasure.y2);
     ctx.strokeStyle='#4ade80';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();
     label(Math.hypot(tmpMeasure.x2-tmpMeasure.x1,tmpMeasure.y2-tmpMeasure.y1).toFixed(2)+' m',(a+c)/2,(b+d)/2-10)}
+  if(tmpScale){const[a,b]=w2s(tmpScale.x1,tmpScale.y1),[c,d]=w2s(tmpScale.x2,tmpScale.y2);
+    ctx.strokeStyle='#fbbf24';ctx.fillStyle='#fbbf24';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([]);
+    for(const[x,y]of[[a,b],[c,d]]){ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill()}
+    label(Math.hypot(tmpScale.x2-tmpScale.x1,tmpScale.y2-tmpScale.y1).toFixed(2)+' m (đang đo)',(a+c)/2,(b+d)/2-10)}
   drawDevices();
   if(placeType&&hover&&hover.pos){const[x,y]=w2s(...hover.pos);ctx.globalAlpha=.5;glyph(placeType,x,y,14,'');ctx.globalAlpha=1}
   if(tool==='opening'&&hover&&hover.open)drawOpening(hover.open,true);
@@ -385,6 +425,14 @@ function drawDevices(){
     if(s&&d.type==='cam'){const[hx,hy]=rotHandle(d);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(hx,hy);ctx.strokeStyle=css('--accent');ctx.lineWidth=1;ctx.stroke();
       ctx.beginPath();ctx.arc(hx,hy,6,0,7);ctx.fillStyle=css('--accent');ctx.fill()}
   }
+}
+function drawBg(){
+  const b=fl().bg;if(!b||!layers.bg)return;const im=IMGS[b.id];if(!im||!im.el.naturalWidth)return;
+  const pw=b.w*view.s,ph=pw*b.ar,[cx,cy]=w2s(b.cx,b.cy);
+  ctx.save();ctx.globalAlpha=b.opacity;if(b.invert)ctx.filter='invert(1) hue-rotate(180deg)';
+  ctx.translate(cx,cy);ctx.rotate(b.rot*Math.PI/180);ctx.drawImage(im.el,-pw/2,-ph/2,pw,ph);ctx.restore();
+  if(tool==='bg'||tool==='scale'){ctx.save();ctx.translate(cx,cy);ctx.rotate(b.rot*Math.PI/180);ctx.strokeStyle=css('--accent');
+    ctx.lineWidth=1.5;ctx.setLineDash([8,5]);ctx.strokeRect(-pw/2,-ph/2,pw,ph);ctx.restore()}
 }
 const rotHandle=d=>{const a=d.rot*Math.PI/180,[x,y]=w2s(d.x,d.y);return[x+Math.cos(a)*44,y+Math.sin(a)*44]};
 
@@ -503,6 +551,14 @@ function renderProps(){
     h+=`<button class="btn" id="delBtn" style="margin-top:8px;color:var(--danger)">Xoá (Del)</button>`;
   }else{
     h+=`<h4>Tầng</h4>`+field('Tên tầng','fname',f.name,'text');
+    h+=`<h4>Ảnh nền</h4>`;
+    if(!f.bg)h+=`<div class="lbl" style="text-transform:none;letter-spacing:0;margin-bottom:6px">Thêm ảnh chụp / bản vẽ mặt bằng (PNG, JPG) để vẽ đè lên. Có thể kéo thả file ảnh vào khung vẽ.</div><button class="btn pri" id="bgAdd">Thêm ảnh nền…</button>`;
+    else{const b=f.bg,yn=(k,v)=>`<select data-bg="${k}"><option value="0" ${v?'':'selected'}>Không</option><option value="1" ${v?'selected':''}>Có</option></select>`;
+      h+=`<div class="field"><label>Độ mờ</label><input data-bg="opacity" type="range" min="5" max="100" value="${Math.round(b.opacity*100)}"></div>`;
+      h+=`<div class="field"><label>Rộng thực (m)</label><input data-bg="w" type="number" min="0.1" step="0.1" value="${b.w.toFixed(2)}"></div>`;
+      h+=`<div class="field"><label>Xoay (°)</label><input data-bg="rot" type="number" step="0.5" value="${b.rot}"></div>`;
+      h+=`<div class="field"><label>Đảo màu</label>${yn('invert',b.invert)}</div><div class="field"><label>Khoá vị trí</label>${yn('locked',b.locked)}</div>`;
+      h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><button class="btn pri" id="bgScale">Chỉnh tỉ lệ (K)</button><button class="btn" id="bgMove">Căn / dời (B)</button><button class="btn" id="bgAdd">Đổi ảnh…</button><button class="btn" id="bgDel" style="color:var(--danger)">Xoá ảnh</button></div>`}
     h+=`<h4>Tham số tính toán</h4>`;
     h+=`<div class="field"><label>Môi trường Wi-Fi</label><select data-c="pathN">${[[2,'Trống / ngoài trời'],[2.2,'Nhà ở, văn phòng'],[2.5,'Nhiều đồ, đông người'],[2.8,'Kho, xưởng kim loại']].map(([v,t])=>`<option value="${v}" ${+S.cfg.pathN===v?'selected':''}>n=${v} · ${t}</option>`).join('')}</select></div>`;
     h+=cfgField('Ngưỡng Wi-Fi đạt (dBm)','thr',S.cfg.thr)+cfgField('Ồn nền (dB)','noise',S.cfg.noise);
@@ -523,6 +579,16 @@ function renderProps(){
       if(k==='model'&&sel.kind==='dev'){const m=findModel(o.type,v);if(o.type==='cam'){o.fov=m.fov;o.range=m.range}if(o.type==='ap')o.tx=m.tx;if(o.type==='spk')o.spl=m.spl}
       changed()};
   });
+  p.querySelectorAll('[data-bg]').forEach(e=>{const k=e.dataset.bg,b=f.bg;if(!b)return;
+    if(e.type==='range'){e.oninput=()=>{if(!e._u){pushUndo();e._u=1}b.opacity=e.value/100;draw()};e.onchange=()=>{e._u=0;autosave()};return}
+    e.onchange=()=>{let v=e.type==='number'?parseFloat(e.value):e.value;
+      if(e.type==='number'&&(isNaN(v)||(k==='w'&&v<=0))){renderProps();return}
+      if(k==='invert'||k==='locked')v=v==='1';pushUndo();b[k]=v;changed()}});
+  const q=id=>p.querySelector('#'+id);
+  if(q('bgAdd'))q('bgAdd').onclick=()=>imgFile.click();
+  if(q('bgScale'))q('bgScale').onclick=()=>setTool('scale');
+  if(q('bgMove'))q('bgMove').onclick=()=>setTool('bg');
+  if(q('bgDel'))q('bgDel').onclick=()=>{pushUndo();f.bg=null;imgDirty=true;changed()};
   p.querySelectorAll('[data-c]').forEach(e=>e.onchange=()=>{pushUndo();S.cfg[e.dataset.c]=parseFloat(e.value);changed()});
   const fn=p.querySelector('[data-f]');if(fn)fn.onchange=()=>{pushUndo();f.name=fn.value;renderTabs();changed(false)};
   const db=document.getElementById('delBtn');if(db)db.onclick=delSel;
@@ -548,9 +614,11 @@ const ICONS={
   room:'<rect x="4" y="6" width="16" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>',
   door:'<path d="M5 20V4h4M5 20h14M5 20A15 15 0 0 1 19 6" fill="none" stroke="currentColor" stroke-width="1.8"/>',
   window:'<path d="M3 12h18M3 9h18M3 15h18" stroke="currentColor" stroke-width="1.6"/><path d="M3 7v10M21 7v10" stroke="currentColor" stroke-width="2"/>',
+  bg:'<rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4 18l5-5 3 3 3-4 5 6" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+  scale:'<path d="M3 12h18M3 8v8M21 8v8M7 12l2-2M7 12l2 2M17 12l-2-2M17 12l-2 2" fill="none" stroke="currentColor" stroke-width="1.6"/>',
   measure:'<path d="M3 17L17 3l4 4L7 21z M7 13l2 2M10 10l2 2M13 7l2 2" fill="none" stroke="currentColor" stroke-width="1.6"/>'
 };
-const TOOLS=[['select','Chọn','V'],['pan','Kéo','H'],['wall','Tường','W'],['room','Phòng','R'],['door','Cửa đi','D'],['window','Cửa sổ','N'],['measure','Đo','M']];
+const TOOLS=[['select','Chọn','V'],['pan','Kéo','H'],['wall','Tường','W'],['room','Phòng','R'],['door','Cửa đi','D'],['window','Cửa sổ','N'],['measure','Đo','M'],['bg','Căn nền','B'],['scale','Tỉ lệ','K']];
 function renderTools(){
   document.getElementById('tools').innerHTML=TOOLS.map(([k,n,key])=>`<button class="tool ${toolOn(k)?'on':''}" data-t="${k}" title="${n} (${key})"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${n}<span class="k">${key}</span></button>`).join('');
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
@@ -567,14 +635,16 @@ function renderTools(){
     if(placeType===t&&placeModel===m){setTool('select');return}placeType=t;placeModel=m;tool='place';renderTools();cv.style.cursor='crosshair'});
 }
 const toolOn=k=>tool==='opening'?(k==='door'||k==='window')&&OPEN_TYPES[openType].kind===k:tool===k&&!placeType;
-function setTool(t){placeType=null;placeModel=null;tmpWall=null;tmpRoom=null;tmpMeasure=null;hover=null;
+function setTool(t){placeType=null;placeModel=null;tmpWall=null;tmpRoom=null;tmpMeasure=null;tmpScale=null;hover=null;
+  if(t==='scale')toast('Bấm 2 điểm trên ảnh có khoảng cách đã biết (vd. chiều dài một bức tường)');
+  if(t==='bg')toast('Kéo để di chuyển ảnh nền');
   if(t==='door'||t==='window'){tool='opening';if(OPEN_TYPES[openType].kind!==t)openType=t==='door'?'door_wood':'win'}else tool=t;
   renderTools();
   cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';draw()}
 function renderTabs(){
   floorTabs.innerHTML=S.floors.map((f,i)=>`<button class="tab ${i===S.cur?'on':''}" data-f="${i}">${esc(f.name)}</button>`).join('');
   floorTabs.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.cur=+b.dataset.f;sel=null;renderTabs();renderProps();draw();autosave()});
-  const L=[['cam','Camera'],['wifi','Wi-Fi'],['audio','Âm thanh'],['labels','Nhãn'],['grid','Lưới']];
+  const L=[['cam','Camera'],['wifi','Wi-Fi'],['audio','Âm thanh'],['labels','Nhãn'],['grid','Lưới'],['bg','Ảnh nền']];
   layers_el().innerHTML=L.map(([k,n])=>`<label class="chk ${layers[k]?'on':''}"><input type="checkbox" data-l="${k}" ${layers[k]?'checked':''}>${n}</label>`).join('');
   layers_el().querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{layers[i.dataset.l]=i.checked;renderTabs();draw()});
 }
@@ -608,6 +678,17 @@ cv.addEventListener('pointerdown',e=>{
     if(!g){toast('Bấm gần một bức tường để đặt cửa');return}
     if(!g.ok){toast('Không đủ chỗ hoặc trùng cửa khác');return}
     pushUndo();const n=addOpening(g.wall,openType,g.s);sel={kind:'open',id:n.id};hover=null;changed();return}
+  if(tool==='bg'){const b=fl().bg;
+    if(!b){toast('Chưa có ảnh nền — bấm "Thêm ảnh nền…"');return}
+    if(b.locked){toast('Ảnh nền đang khoá — mở khoá ở bảng thuộc tính');return}
+    pushUndo();drag={kind:'bgmove',sx:wx,sy:wy,cx:b.cx,cy:b.cy};return}
+  if(tool==='scale'){const b=fl().bg;
+    if(!b){toast('Chưa có ảnh nền — bấm "Thêm ảnh nền…"');return}
+    if(!tmpScale){tmpScale={x1:wx,y1:wy,x2:wx,y2:wy}}
+    else{const t=tmpScale;t.x2=wx;t.y2=wy;tmpScale=null;const m=Math.hypot(t.x2-t.x1,t.y2-t.y1);
+      if(m>=.05)askNumber('Hiệu chỉnh tỉ lệ ảnh nền','Khoảng cách thật giữa 2 điểm (m)',m.toFixed(2),v=>{
+        const k=v/m;pushUndo();b.w*=k;b.cx=t.x1+(b.cx-t.x1)*k;b.cy=t.y1+(b.cy-t.y1)*k;changed();toast('Đã chỉnh tỉ lệ ×'+k.toFixed(3))})}
+    draw();return}
   if(tool==='wall'){
     if(!tmpWall){tmpWall={x1:X,y1:Y,x2:X,y2:Y}}
     else{pushUndo();addWall(tmpWall.x1,tmpWall.y1,tmpWall.x2,tmpWall.y2,mat);tmpWall={x1:tmpWall.x2,y1:tmpWall.y2,x2:tmpWall.x2,y2:tmpWall.y2};changed()}
@@ -633,6 +714,8 @@ cv.addEventListener('pointermove',e=>{
   if(tmpWall){if(e.shiftKey){if(Math.abs(X-tmpWall.x1)>Math.abs(Y-tmpWall.y1))Y=tmpWall.y1;else X=tmpWall.x1}tmpWall.x2=X;tmpWall.y2=Y;draw()}
   if(tmpRoom){tmpRoom.x2=X;tmpRoom.y2=Y;draw()}
   if(tmpMeasure){tmpMeasure.x2=X;tmpMeasure.y2=Y;draw()}
+  if(tmpScale){tmpScale.x2=wx;tmpScale.y2=wy;draw()}
+  if(drag&&drag.kind==='bgmove'){const b=fl().bg;if(b){b.cx=drag.cx+wx-drag.sx;b.cy=drag.cy+wy-drag.sy;draw()}return}
   if(drag){
     const o=byId(drag.id);if(!o){drag=null;return}
     if(drag.kind==='dev'){o.x=snap(wx+drag.dx);o.y=snap(wy+drag.dy)}
@@ -671,7 +754,7 @@ addEventListener('keydown',e=>{
   if(k==='escape'){tmpWall=null;tmpRoom=null;setTool('select')}
   else if(k==='delete'||k==='backspace')delSel();
   else if(k==='v')setTool('select');else if(k==='h')setTool('pan');else if(k==='w')setTool('wall');
-  else if(k==='r')setTool('room');else if(k==='d')setTool('door');else if(k==='n')setTool('window');else if(k==='m')setTool('measure');else if(k==='f')fit();
+  else if(k==='r')setTool('room');else if(k==='b')setTool('bg');else if(k==='k')setTool('scale');else if(k==='d')setTool('door');else if(k==='n')setTool('window');else if(k==='m')setTool('measure');else if(k==='f')fit();
 });
 addEventListener('keyup',e=>{if(e.key===' ')spaceDown=false});
 
@@ -679,6 +762,7 @@ addEventListener('keyup',e=>{if(e.key===' ')spaceDown=false});
 function fit(){
   const f=fl(),xs=[],ys=[];
   f.walls.forEach(w=>{xs.push(w.x1,w.x2);ys.push(w.y1,w.y2)});f.devices.forEach(d=>{xs.push(d.x);ys.push(d.y)});f.rooms.forEach(r=>{xs.push(r.x,r.x+r.w);ys.push(r.y,r.y+r.h)});
+  if(f.bg){const h=f.bg.w*f.bg.ar;xs.push(f.bg.cx-f.bg.w/2,f.bg.cx+f.bg.w/2);ys.push(f.bg.cy-h/2,f.bg.cy+h/2)}
   if(!xs.length){view={s:48,ox:60,oy:60};draw();return}
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pad=60;
   view.s=Math.max(8,Math.min(120,Math.min((W-pad*2)/Math.max(1,x1-x0),(H-pad*2)/Math.max(1,y1-y0))));
@@ -686,15 +770,21 @@ function fit(){
 }
 function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const fname=()=>(S.name||'du-an').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'du-an';
-function saveFile(){dl(fname()+'.json',new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));toast('Đã lưu file dự án')}
+function saveFile(){dl(fname()+'.json',new Blob([JSON.stringify({...S,images:usedImgs()},null,1)],{type:'application/json'}));toast('Đã lưu file dự án')}
 bSave.onclick=saveFile;
 bOpen.onclick=()=>file.click();
 file.onchange=async()=>{const f=file.files[0];if(!f)return;
-  try{const j=JSON.parse(await f.text());if(!Array.isArray(j.floors))throw 0;pushUndo();S=j;sel=null;afterLoad(false);fit();toast('Đã mở '+f.name)}catch(e){toast('File không hợp lệ')}file.value=''};
+  try{const j=JSON.parse(await f.text());if(!Array.isArray(j.floors))throw 0;
+    if(j.images){for(const[id,src]of Object.entries(j.images))regImg(id,src);delete j.images;imgDirty=true}
+    pushUndo();S=j;sel=null;afterLoad(false);fit();toast('Đã mở '+f.name)}catch(e){toast('File không hợp lệ')}file.value=''};
 bPng.onclick=()=>cv.toBlob(b=>{dl(fname()+'-'+fl().name+'.png',b);toast('Đã xuất PNG')});
 bNew.onclick=()=>{if(!confirm('Tạo dự án mới? Dự án hiện tại sẽ bị thay (có thể Hoàn tác).'))return;pushUndo();S=freshState();sel=null;afterLoad(false);fit()};
 bUndo.onclick=undo;bRedo.onclick=redo;bFit.onclick=fit;
 bTheme.onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='light'?'':'light';localStorage.setItem('khaosat:theme',d.dataset.theme||'');draw()};
+bBg.onclick=()=>imgFile.click();
+imgFile.onchange=()=>{const f=imgFile.files[0];imgFile.value='';if(f)addBgFile(f)};
+stage.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+stage.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f){e.preventDefault();addBgFile(f)}});
 projName.onchange=()=>{S.name=projName.value;autosave()};
 
 function bom(){
@@ -751,6 +841,7 @@ bDemo.onclick=()=>{if(S.floors.some(f=>f.walls.length||f.devices.length)&&!confi
 try{const t=localStorage.getItem('khaosat:theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 let loaded=false;
 try{const raw=localStorage.getItem('khaosat:v1');if(raw){const j=JSON.parse(raw);if(Array.isArray(j.floors)&&j.floors.length){S=j;loaded=true}}}catch(e){}
+try{const im=JSON.parse(localStorage.getItem('khaosat:img')||'{}');for(const[id,src]of Object.entries(im))regImg(id,src)}catch(e){}
 renderTools();renderTabs();
 resize();
 if(loaded){afterLoad();fit()}else demo();
