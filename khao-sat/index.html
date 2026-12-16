@@ -69,6 +69,9 @@ footer{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 12px;
 #toast.on{opacity:1}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(720px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
+.pf{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--dim)}
+.pf input,.pf select{width:118px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px;color:var(--text)}
+#dlg3 table{font-size:12px}#dlg3 h4{margin:14px 0 2px}
 table{width:100%;border-collapse:collapse;margin:10px 0}
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
 td.n,th.n{text-align:right;font-family:var(--mono)}
@@ -111,6 +114,8 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
     <h4>Dây cáp</h4>
     <button class="btn pri" id="bAuto" style="width:100%;justify-content:center;margin-bottom:6px">Tự đi dây</button>
     <button class="btn" id="bClrAuto" style="width:100%;justify-content:center">Xoá dây tự động</button>
+    <h4>Phân tích</h4>
+    <button class="btn" id="bStore" style="width:100%;justify-content:center">Lưu trữ &amp; PoE…</button>
     <h4>Ảnh nền</h4>
     <button class="btn" id="bBg" style="width:100%;justify-content:center">Thêm ảnh nền…</button>
     <input type="file" id="imgFile" accept="image/*" hidden>
@@ -139,6 +144,7 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
 <div id="toast"></div>
 <dialog id="dlg"></dialog>
 <dialog id="dlg2" style="width:min(420px,94vw)"></dialog>
+<dialog id="dlg3" style="width:min(1000px,96vw);max-height:90vh;overflow:auto"></dialog>
 
 <script>
 'use strict';
@@ -154,15 +160,16 @@ const MATERIALS = {
 };
 const CATALOG = {
   cam:[
-    {id:'cam_dome2',name:'Dome 2MP',fov:105,range:15,price:650000},
-    {id:'cam_bul4', name:'Thân 4MP',fov:80, range:30,price:1200000},
-    {id:'cam_turret4',name:'Turret 4MP',fov:95,range:25,price:1100000},
-    {id:'cam_ptz',  name:'PTZ 4MP zoom 25x',fov:60,range:50,price:4500000}
+    {id:'cam_dome2',name:'Dome 2MP',fov:105,range:15,res:'2MP',powerW:4,price:650000},
+    {id:'cam_bul4', name:'Thân 4MP',fov:80, range:30,res:'4MP',powerW:6,price:1200000},
+    {id:'cam_turret4',name:'Turret 4MP',fov:95,range:25,res:'4MP',powerW:5,price:1100000},
+    {id:'cam_ptz',  name:'PTZ 4MP zoom 25x',fov:60,range:50,res:'4MP',powerW:25,price:4500000},
+    {id:'cam_bul8', name:'Thân 8MP (4K)',fov:80,range:35,res:'8MP',powerW:8,price:2200000}
   ],
   ap:[
-    {id:'ap_ceil',name:'AP Wi-Fi 6 gắn trần',tx:20,price:1800000},
-    {id:'ap_out', name:'AP ngoài trời',tx:23,price:2800000},
-    {id:'ap_mesh',name:'Mesh node',tx:18,price:1500000}
+    {id:'ap_ceil',name:'AP Wi-Fi 6 gắn trần',tx:20,powerW:15,price:1800000},
+    {id:'ap_out', name:'AP ngoài trời',tx:23,powerW:25,price:2800000},
+    {id:'ap_mesh',name:'Mesh node',tx:18,powerW:12,price:1500000}
   ],
   spk:[
     {id:'spk_ceil',name:'Loa âm trần 6W',spl:86,price:250000},
@@ -170,10 +177,12 @@ const CATALOG = {
     {id:'spk_horn',name:'Loa nén 30W',spl:100,price:600000}
   ],
   nvr:[
-    {id:'nvr8', name:'Đầu ghi NVR 8 kênh',role:'nvr',ports:8,price:2200000},
-    {id:'nvr16',name:'Đầu ghi NVR 16 kênh',role:'nvr',ports:16,price:3600000},
-    {id:'sw8',  name:'Switch PoE 8 cổng',role:'switch',ports:8,price:1400000},
-    {id:'sw16', name:'Switch PoE 16 cổng',role:'switch',ports:16,price:2400000},
+    {id:'nvr8', name:'Đầu ghi NVR 8 kênh',role:'nvr',ports:8,bays:1,maxTB:16,inMbps:80,budget:100,poe:'at',price:2200000},
+    {id:'nvr16',name:'Đầu ghi NVR 16 kênh',role:'nvr',ports:16,bays:2,maxTB:16,inMbps:160,budget:200,poe:'at',price:3600000},
+    {id:'nvr32',name:'Đầu ghi NVR 32 kênh',role:'nvr',ports:32,bays:4,maxTB:16,inMbps:320,budget:300,poe:'at',price:6500000},
+    {id:'sw8',  name:'Switch PoE 8 cổng',role:'switch',ports:8,budget:120,poe:'at',price:1400000},
+    {id:'sw16', name:'Switch PoE 16 cổng',role:'switch',ports:16,budget:230,poe:'at',price:2400000},
+    {id:'sw24', name:'Switch PoE 24 cổng',role:'switch',ports:24,budget:370,poe:'at',price:3600000},
     {id:'amp120',name:'Amply truyền thanh 120 W',role:'amp',ports:6,price:1800000}
   ],
   shaft:[{id:'shaft',name:'Trục kỹ thuật (nối các tầng)',price:0}]
@@ -188,6 +197,7 @@ const TYPES = {
 const findModel=(t,id)=>CATALOG[t].find(m=>m.id===id)||CATALOG[t][0];
 TYPES.open={label:'Cửa',tag:'C',color:'#d9a066'};
 TYPES.cable={label:'Dây cáp',tag:'D',color:'#60a5fa'};
+TYPES.hdd={label:'Lưu trữ',tag:'HDD',color:'#94a3b8'};
 const roleOf=d=>(findModel('nvr',d.model)||{}).role;
 const CABLE={cat6:{name:'Cáp mạng Cat6',color:'#60a5fa'},audio:{name:'Dây loa',color:'#fbbf24'}};
 // wifi: suy hao dB khi cửa đóng · see: camera nhìn xuyên qua được · w: bề rộng mặc định (m)
@@ -206,7 +216,7 @@ let uid=1;
 const newFloor=n=>({name:n,height:3.6,walls:[],rooms:[],devices:[],openings:[],cables:[],bg:null});
 let S=freshState();
 function freshState(){return{name:'Dự án mới',floors:[newFloor('Tầng 1')],cur:0,
-  cfg:{pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14,climb:2.5,slack:10},
+  cfg:{pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14,climb:2.5,slack:10,days:30,hours:24,fps:15,codec:'h265',rec:'cont',reserve:15,hddTB:8},
   prices:{}}}
 let tool='select', placeType=null, placeModel=null, mat='brick20', openType='door_wood';
 let sel=null;            // {kind,id}
@@ -284,7 +294,7 @@ let saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>{
     catch(e){toast('Ảnh nền quá lớn để tự lưu trong trình duyệt — hãy dùng "Lưu .json"')}}
 },300)}
 function afterLoad(resetHistory=true){
-  S.cfg=Object.assign({pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14,climb:2.5,slack:10},S.cfg||{});S.prices=S.prices||{};
+  S.cfg=Object.assign({pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14,climb:2.5,slack:10,days:30,hours:24,fps:15,codec:'h265',rec:'cont',reserve:15,hddTB:8},S.cfg||{});S.prices=S.prices||{};
   S.cur=Math.min(S.cur||0,S.floors.length-1);
   S.floors.forEach(f=>{f.openings=f.openings||[];f.cables=f.cables||[];f.bg=f.bg||null});
   uid=1+Math.max(0,...S.floors.flatMap(f=>[...f.walls,...f.rooms,...f.devices,...f.openings,...f.cables].map(o=>o.id||0)));
@@ -635,6 +645,58 @@ function drawOpening(o,ghost){
 /* ============ Thống kê ============ */
 function sampleRooms(step=.5){
   const pts=[];for(const r of fl().rooms)for(let x=r.x+step/2;x<r.x+r.w;x+=step)for(let y=r.y+step/2;y<r.y+r.h;y+=step)pts.push([x,y]);return pts}
+/* ============ Lưu trữ ghi hình & PoE ============ */
+// bitrate ước tính ở H.264, 25 fps (Mbps). H.265 ≈ 0,55 lần; FPS tỉ lệ thuận.
+const RES_MBPS={'2MP':4,'4MP':8,'5MP':10,'8MP':16};
+const CODEC={h265:{n:'H.265',k:.55},h264:{n:'H.264',k:1}};
+const REC={cont:{n:'Liên tục 24/24',duty:1},motion:{n:'Theo chuyển động (~35%)',duty:.35}};
+const POE_NAME={af:'802.3af (15,4 W)',at:'802.3at PoE+ (30 W)',bt:'802.3bt (60 W)'};
+const POE_RANK={af:1,at:2,bt:3};
+const poeStd=w=>w<=12.95?'af':w<=25.5?'at':'bt';
+const poeW=d=>(findModel(d.type,d.model)||{}).powerW||0;
+function camSpec(d){const m=findModel('cam',d.model),c=S.cfg;
+  return{res:d.res||m.res||'4MP',fps:d.fps||c.fps,codec:CODEC[d.codec]?d.codec:(CODEC[c.codec]?c.codec:'h265'),rec:REC[d.rec]?d.rec:(REC[c.rec]?c.rec:'cont')}}
+const camMbps=d=>{const s=camSpec(d);return(RES_MBPS[s.res]||8)*CODEC[s.codec].k*s.fps/25};
+const camGBday=d=>camMbps(d)/8*3600*S.cfg.hours/1024*REC[camSpec(d).rec].duty;
+const nvrLabel=(f,d)=>f.name+' · '+d.name;
+// gán camera vào đầu ghi: chọn tay trước, còn lại chọn đầu ghi gần nhất còn kênh trống
+function allocRecording(){
+  const nv=[],cams=[];
+  S.floors.forEach((f,fi)=>f.devices.forEach(d=>{
+    if(d.type==='nvr'&&roleOf(d)==='nvr')nv.push({d,f,fi,cap:findModel('nvr',d.model).ports,cams:[]});
+    if(d.type==='cam')cams.push({d,f,fi})}));
+  const rest=[],un=[];
+  for(const c of cams){const t=c.d.nvr&&nv.find(n=>n.d.id===c.d.nvr);if(t)t.cams.push(c);else rest.push(c)}
+  for(const c of rest){let best=null,bc=1e18;
+    for(const n of nv){if(n.cams.length>=n.cap)continue;const cost=Math.abs(n.fi-c.fi)*1000+Math.hypot(n.d.x-c.d.x,n.d.y-c.d.y);if(cost<bc){bc=cost;best=n}}
+    if(best)best.cams.push(c);else un.push(c)}
+  return{nv,un};
+}
+function storageCalc(){
+  const{nv,un}=allocRecording(),c=S.cfg;
+  const row=(x,n)=>({d:x.d,fl:x.f.name,s:camSpec(x.d),mb:camMbps(x.d),gb:camGBday(x.d),nv:n?nvrLabel(n.f,n.d):null});
+  const nvs=nv.map(n=>{const rows=n.cams.map(x=>row(x,n)),m=findModel('nvr',n.d.model),mb=rows.reduce((t,r)=>t+r.mb,0),gb=rows.reduce((t,r)=>t+r.gb,0),
+    tb=gb*c.days/1024*(1+c.reserve/100),disks=rows.length?Math.ceil(tb/(c.hddTB*.909)):0;
+    return{d:n.d,fl:n.f.name,label:nvrLabel(n.f,n.d),m,rows,mb,gb,tb,disks,over:{ch:rows.length>m.ports,bw:mb>m.inMbps,bays:disks>m.bays,hdd:c.hddTB>m.maxTB}}});
+  const unr=un.map(x=>row(x,null)),all=[...nvs.flatMap(n=>n.rows),...unr];
+  const mb=all.reduce((t,r)=>t+r.mb,0),gb=all.reduce((t,r)=>t+r.gb,0);
+  return{nvs,un:unr,cams:all,mb,gb,tb:gb*c.days/1024*(1+c.reserve/100),disks:nvs.reduce((t,n)=>t+n.disks,0)};
+}
+function poeCalc(){
+  const origin={};
+  S.floors.forEach(f=>f.cables.forEach(c=>{if(c.type!=='cat6')return;const a=f.devices.find(d=>d.id===c.from);if(a&&a.type!=='shaft')origin[chainOf(c)]={d:a,f}}));
+  const sw=[];
+  S.floors.forEach(f=>f.devices.forEach(d=>{if(d.type!=='nvr')return;const m=findModel('nvr',d.model);if(m.budget)sw.push({d,f,m,label:nvrLabel(f,d),devs:[],w:0,budget:m.budget})}));
+  const on=new Map();
+  S.floors.forEach(f=>f.cables.forEach(c=>{if(c.type!=='cat6')return;const t=sw.find(s=>s.d.id===c.to);if(!t)return;
+    const o=origin[chainOf(c)];if(!o||o.d.type==='spk'||on.has(o.d.id))return;const w=poeW(o.d);on.set(o.d.id,t);t.devs.push({d:o.d,fl:o.f.name,w,need:poeStd(w)});t.w+=w}));
+  for(const t of sw){t.pct=t.w/t.budget;t.bad=t.devs.filter(x=>POE_RANK[x.need]>POE_RANK[t.m.poe])}
+  const devs=[];
+  S.floors.forEach(f=>f.devices.forEach(d=>{if(d.type!=='cam'&&d.type!=='ap')return;const w=poeW(d),t=on.get(d.id);
+    devs.push({d,fl:f.name,w,need:poeStd(w),sw:t?t.label:null,bad:!!t&&POE_RANK[poeStd(w)]>POE_RANK[t.m.poe]})}));
+  return{sw,devs,w:sw.reduce((t,s)=>t+s.w,0),budget:sw.reduce((t,s)=>t+s.budget,0)};
+}
+
 function stats(){
   const f=fl(),aps=f.devices.filter(d=>d.type==='ap'),cams=f.devices.filter(d=>d.type==='cam'),spk=f.devices.filter(d=>d.type==='spk');
   const pts=sampleRooms(),o={pts:pts.length,wifi:null,cam:null,spk:null,warn:[]};
@@ -663,6 +725,17 @@ function stats(){
       len[chainOf(c)]=(len[chainOf(c)]||0)+polyLen(p)+((sh(c.from)?0:1)+(sh(c.to)?0:1))*S.cfg.climb+(c.rise||0)}));
     const long=Object.values(len).filter(v=>v>90).length;
     if(long)o.warn.push(`${long} dây Cat6 dài hơn 90 m — vượt giới hạn Ethernet, cần thêm switch trung gian.`)}
+  {const sc=storageCalc(),pc=poeCalc();
+    if(sc.nvs.length&&sc.un.length)o.warn.push(`${sc.un.length} camera chưa gán được đầu ghi (hết kênh) — thêm đầu ghi hoặc chọn "Ghi về đầu ghi" thủ công.`);
+    for(const n of sc.nvs){if(!n.rows.length)continue;
+      if(n.over.ch)o.warn.push(`${n.label}: ${n.rows.length} camera vượt ${n.m.ports} kênh.`);
+      if(n.over.bw)o.warn.push(`${n.label}: băng thông ghi ${n.mb.toFixed(0)} Mbps vượt giới hạn ${n.m.inMbps} Mbps — giảm FPS/độ phân giải hoặc chia thêm đầu ghi.`);
+      if(n.over.bays)o.warn.push(`${n.label} cần ${n.disks} ổ ${S.cfg.hddTB} TB nhưng chỉ có ${n.m.bays} khay — dùng ổ lớn hơn, giảm số ngày hoặc chia đầu ghi.`);
+      if(n.over.hdd)o.warn.push(`${n.label} hỗ trợ ổ tối đa ${n.m.maxTB} TB, đang chọn ${S.cfg.hddTB} TB.`)}
+    for(const t of pc.sw){
+      if(t.pct>1)o.warn.push(`${t.label}: tải PoE ${t.w} W vượt ngân sách ${t.budget} W.`);
+      else if(t.pct>.8)o.warn.push(`${t.label}: tải PoE ${Math.round(t.pct*100)}% ngân sách — nên chừa dự phòng.`);
+      if(t.bad.length)o.warn.push(`${t.label} chỉ hỗ trợ ${POE_NAME[t.m.poe]} nhưng ${t.bad.map(x=>x.d.name).join(', ')} cần chuẩn cao hơn.`)}}
   return o;
 }
 const pct=v=>v==null?'—':Math.round(v*100)+'%';
@@ -687,6 +760,9 @@ function renderProps(){
   h+=stat('Cửa đi / cửa sổ',`${f.openings.filter(o=>OPEN_TYPES[o.type].kind==='door').length} / ${f.openings.filter(o=>OPEN_TYPES[o.type].kind==='window').length}`);
   h+=stat('Dây cáp',`${f.cables.length} · ${f.cables.reduce((t,c)=>t+cableMeters(c),0).toFixed(0)} m`);
   h+=bar(`Wi-Fi ≥ ${S.cfg.thr} dBm`,st.wifi,'#22c55e')+bar('Camera nhìn thấy',st.cam,'#fb7185')+bar('Loa nghe rõ',st.spk,'#fbbf24');
+  {const sc=storageCalc(),pc=poeCalc();
+    if(sc.cams.length)h+=stat('Ghi hình · cả dự án',`${sc.mb.toFixed(0)} Mbps · ${sc.tb.toFixed(1)} TB`)+stat(`Ổ cứng (${S.cfg.days} ngày)`,`${sc.disks} × ${S.cfg.hddTB} TB`);
+    if(pc.sw.length)h+=stat('Công suất PoE',`${Math.round(pc.w)} / ${pc.budget} W`)}
   for(const w of st.warn)h+=`<div class="warn">${esc(w)}</div>`;
   if(o){
     h+=`<h4>Thuộc tính</h4>`;
@@ -695,7 +771,15 @@ function renderProps(){
       h+=`<div class="field"><label>Mẫu thiết bị</label><select data-k="model">${CATALOG[o.type].map(m=>`<option value="${m.id}" ${m.id===o.model?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>`;
       h+=field('X (m)','x',o.x.toFixed(2),'number',.25)+field('Y (m)','y',o.y.toFixed(2),'number',.25);
       if(o.type==='cam')h+=field('Hướng (°)','rot',Math.round(o.rot),'number',5)+field('Góc nhìn (°)','fov',o.fov,'number',5)+field('Tầm xa (m)','range',o.range,'number',1);
-      if(o.type==='ap')h+=field('Công suất phát (dBm)','tx',o.tx,'number',1);
+      if(o.type==='cam'){const sp=camSpec(o),m=findModel('cam',o.model),nvl=[['','Tự chọn đầu ghi gần nhất']];
+        S.floors.forEach(x=>x.devices.forEach(v=>{if(v.type==='nvr'&&roleOf(v)==='nvr')nvl.push([String(v.id),nvrLabel(x,v)])}));
+        h+=selField('Độ phân giải','res',[['',`Theo mẫu (${m.res})`],...Object.keys(RES_MBPS).map(r=>[r,r])],o.res||'')
+         +selField('FPS','fps',[['',`Mặc định dự án (${S.cfg.fps})`],...[5,8,10,12,15,20,25,30].map(v=>[String(v),v+' fps'])],o.fps?String(o.fps):'')
+         +selField('Codec','codec',[['',`Mặc định (${CODEC[S.cfg.codec].n})`],...Object.entries(CODEC).map(([k,v])=>[k,v.n])],o.codec||'')
+         +selField('Chế độ ghi','rec',[['',`Mặc định (${REC[S.cfg.rec].n})`],...Object.entries(REC).map(([k,v])=>[k,v.n])],o.rec||'')
+         +selField('Ghi về đầu ghi','nvr',nvl,o.nvr?String(o.nvr):'')
+         +`<div class="lbl" style="text-transform:none;letter-spacing:0">≈ ${camMbps(o).toFixed(1)} Mbps · ${camGBday(o).toFixed(0)} GB/ngày · PoE ${poeW(o)} W</div>`}
+      if(o.type==='ap')h+=field('Công suất phát (dBm)','tx',o.tx,'number',1)+`<div class="lbl" style="text-transform:none;letter-spacing:0">Cấp nguồn PoE ≈ ${poeW(o)} W</div>`;
       if(o.type==='spk')h+=field('Độ nhạy dB @1 m','spl',o.spl,'number',1)+`<div class="lbl" style="text-transform:none;letter-spacing:0">Nghe rõ trong bán kính ≈ ${speakerRadius(o).toFixed(1)} m</div>`;
       if(o.type==='shaft')h+=field('Mã trục (cùng mã = nối các tầng)','key',o.key,'text')+`<button class="btn" id="shaftCopy" style="margin:2px 0 8px">Nhân trục sang các tầng khác</button>`;
     }else if(sel.kind==='wall'){
@@ -745,6 +829,8 @@ function renderProps(){
           if(!fitsOpening(wl,o.s,nw,o.id))return bad();pushUndo();o.type=v;o.w=nw;changed();return}
         else if(k==='w'||k==='s'){if(!(k==='w'?v>=.3:true)||!fitsOpening(wl,k==='s'?v:o.s,k==='w'?v:o.w,o.id))return bad()}
       }
+      if(sel.kind==='dev'&&o.type==='cam'&&['res','fps','codec','rec','nvr'].includes(k)){
+        pushUndo();if(v==='')delete o[k];else o[k]=(k==='fps'||k==='nvr')?parseInt(v,10):v;changed();return}
       pushUndo();o[k]=v;
       if(k==='key'&&o.type==='shaft'){o.key=String(v).trim()||o.key;o.name='TK '+o.key}
       if(k==='model'&&sel.kind==='dev'){const m=findModel(o.type,v);if(o.type==='cam'){o.fov=m.fov;o.range=m.range}if(o.type==='ap')o.tx=m.tx;if(o.type==='spk')o.spl=m.spl}
@@ -992,6 +1078,7 @@ function bom(){
   const tot={cat6:0,audio:0};for(const f of S.floors)for(const c of f.cables)tot[c.type]+=cableMeters(c,f);
   if(tot.cat6>0)m.set('cable|cat6',{type:'cable',mod:{id:'cable_cat6',name:'Cáp mạng Cat6 (cuộn 305 m)',price:1600000},qty:Math.ceil(tot.cat6/305)});
   if(tot.audio>0)m.set('cable|audio',{type:'cable',mod:{id:'cable_audio',name:'Dây loa 2×0.75 (cuộn 100 m)',price:450000},qty:Math.ceil(tot.audio/100)});
+  {const sc=storageCalc();if(sc.disks>0)m.set('hdd|'+S.cfg.hddTB,{type:'hdd',mod:{id:'hdd_'+S.cfg.hddTB,name:`Ổ cứng giám sát ${S.cfg.hddTB} TB`,price:S.cfg.hddTB*450000},qty:sc.disks})}
   return[...m.values()];
 }
 const priceOf=r=>S.prices[r.mod.id]??r.mod.price;
@@ -1094,6 +1181,33 @@ function buildXlsx(){
     rows.push([X.t('Số cuộn Cat6 (305 m)',9),...Array(9).fill(0).map(()=>X.t('',9)),X.f(`ROUNDUP(K${l1}/305,0)`,Math.ceil(lenOf('cat6')/305),10)]);
     rows.push([X.t('Số cuộn dây loa (100 m)',9),...Array(9).fill(0).map(()=>X.t('',9)),X.f(`ROUNDUP(K${l1+1}/100,0)`,Math.ceil(lenOf('audio')/100),10)]);
     sheets.push({name:'Bảng dây',rows,widths:[12,14,14,18,12,11,14,14,16,13,14],freeze:3})}
+  // 4b. Lưu trữ
+  {const sc=storageCalc(),c=S.cfg,N=sc.cams.length,last=Math.max(9+N,10),rg=col=>`$${col}$10:$${col}$${last}`;
+    const rows=[[X.title('Lưu trữ ghi hình — '+S.name)],[X.t('Đổi các ô tham số B4:B7, cột GB/ngày và bảng đầu ghi tự tính lại. Bitrate ước tính ở H.264 25 fps: '+Object.entries(RES_MBPS).map(([k,v])=>k+' '+v+' Mbps').join(', ')+'; H.265 ×0,55; FPS tỉ lệ thuận.',0)],[X.b('Tham số')],
+      [X.t('Số ngày lưu'),X.n(c.days,3)],[X.t('Giờ ghi mỗi ngày'),X.n(c.hours,3)],[X.t('Dự phòng dung lượng (%)'),X.n(c.reserve,3)],[X.t('Dung lượng mỗi ổ cứng (TB danh định)'),X.n(c.hddTB,3)],[],
+      ['Tầng','Camera','Độ phân giải','FPS','Codec','Chế độ ghi','Mbps','Hệ số ghi','GB/ngày','Đầu ghi'].map(X.h)];
+    sc.cams.forEach(r=>{const n=rows.length+1;rows.push([X.t(r.fl),X.t(r.d.name),X.t(r.s.res),X.n(r.s.fps,3),X.t(CODEC[r.s.codec].n),X.t(REC[r.s.rec].n),X.n(r.mb,5),X.n(REC[r.s.rec].duty,6),
+      X.f(`G${n}/8*3600*$B$5/1024*H${n}`,r.gb,5),X.t(r.nv||'Chưa gán')])});
+    rows.push([],[X.b('Theo đầu ghi')],['Đầu ghi','Số camera','Kênh tối đa','Mbps','Giới hạn Mbps','GB/ngày','TB cần','Số ổ cứng','Số khay'].map(X.h));
+    const n0=rows.length+1;
+    sc.nvs.forEach(t=>{const n=rows.length+1;rows.push([X.t(t.label),X.f(`COUNTIF(${rg('J')},A${n})`,t.rows.length,3),X.n(t.m.ports,3),X.f(`SUMIF(${rg('J')},A${n},${rg('G')})`,t.mb,5),X.n(t.m.inMbps,3),
+      X.f(`SUMIF(${rg('J')},A${n},${rg('I')})`,t.gb,5),X.f(`F${n}*$B$4/1024*(1+$B$6/100)`,t.tb,5),X.f(`IF(B${n}=0,0,ROUNDUP(G${n}/($B$7*0.909),0))`,t.disks,3),X.n(t.m.bays,3)])});
+    if(sc.nvs.length){const n1=rows.length,S_=col=>`SUM(${col}${n0}:${col}${n1})`,sm=k=>sc.nvs.reduce((t,x)=>t+x[k],0);
+      rows.push([X.t('Tổng',9),X.f(S_('B'),sc.nvs.reduce((t,x)=>t+x.rows.length,0),10),X.t('',9),X.f(S_('D'),sm('mb'),11),X.t('',9),X.f(S_('F'),sm('gb'),11),X.f(S_('G'),sm('tb'),11),X.f(S_('H'),sm('disks'),10),X.t('',9)])}
+    sheets.push({name:'Lưu trữ',rows,widths:[30,16,13,8,10,24,10,11,12,30],freeze:0})}
+  // 4c. PoE
+  {const pc=poeCalc(),S1=pc.sw.length,sw0=5,swEnd=sw0+Math.max(S1,1)-1,d0=swEnd+5,dl=Math.max(d0+pc.devs.length-1,d0);
+    const dr=col=>`$${col}$${d0}:$${col}$${dl}`,rows=[[X.title('Ngân sách PoE — '+S.name)],[X.t('Công suất là mức tiêu thụ tối đa tham khảo của từng mẫu thiết bị. Đầu ghi NVR được coi là có cổng PoE tích hợp.',0)],[],
+      ['Thiết bị cấp nguồn','Tầng','Số thiết bị','Tải (W)','Ngân sách (W)','Tải / ngân sách','Chuẩn hỗ trợ','Đánh giá'].map(X.h)];
+    pc.sw.forEach(t=>{const n=rows.length+1;rows.push([X.t(t.label),X.t(t.f.name),X.f(`COUNTIF(${dr('E')},A${n})`,t.devs.length,3),X.f(`SUMIF(${dr('E')},A${n},${dr('C')})`,t.w,3),X.n(t.budget,3),
+      X.f(`D${n}/E${n}`,t.pct,6),X.t(POE_NAME[t.m.poe]),X.t(t.bad.length?'Chuẩn PoE thấp':t.pct>1?'Quá tải':t.pct>.8?'Gần đầy':'Đạt')])});
+    if(!S1)rows.push([X.t('(chưa có switch PoE)',0)]);
+    rows.push([X.t('Tổng',9),X.t('',9),X.f(`SUM(C${sw0}:C${swEnd})`,pc.sw.reduce((t,s)=>t+s.devs.length,0),10),X.f(`SUM(D${sw0}:D${swEnd})`,pc.w,10),X.f(`SUM(E${sw0}:E${swEnd})`,pc.budget,10),
+      X.f(`IF(E${swEnd+1}=0,0,D${swEnd+1}/E${swEnd+1})`,pc.budget?pc.w/pc.budget:0,6),X.t('',9),X.t('',9)],[],[X.b('Thiết bị cần PoE')],
+      ['Thiết bị','Tầng','Công suất (W)','Chuẩn cần','Cấp nguồn từ'].map(X.h));
+    pc.devs.forEach(r=>rows.push([X.t(r.d.name),X.t(r.fl),X.n(r.w,3),X.t(POE_NAME[r.need]),X.t(r.sw||'Chưa nối')]));
+    // cột E bảng thiết bị là nhãn "Tầng · tên" của switch: dùng đúng nhãn đó để SUMIF/COUNTIF khớp
+    sheets.push({name:'PoE',rows,widths:[32,12,14,26,34,16,22,16],freeze:0})}
   // 5. Cửa
   {const rows=[[X.title('Cửa đi và cửa sổ')],[],['Tầng','Loại','Nhóm','Trên tường','Rộng (m)','Vị trí tâm (m)','Trạng thái','Suy hao Wi-Fi (dB)','Camera nhìn xuyên','Đơn giá (đ)'].map(X.h)];
     F.forEach(f=>f.openings.forEach(o=>{const T=OPEN_TYPES[o.type],w=f.walls.find(x=>x.id===o.wall),e=openEff(o);
@@ -1139,8 +1253,50 @@ function quote(){
   qCsv.onclick=()=>{const lines=[['Hạng mục','Mẫu','Số lượng','Đơn giá','Thành tiền'],...rows.map(r=>[TYPES[r.type].label,r.mod.name,r.qty,priceOf(r),priceOf(r)*r.qty]),['Tổng','','','',total]];
     dl(fname()+'-bao-gia.csv',new Blob(['﻿'+lines.map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'}))};
 }
+function storeDialog(){
+  const d=document.getElementById('dlg3'),c=S.cfg,sc=storageCalc(),pc=poeCalc(),keep=d.scrollTop;
+  const pin=(l,k,v,mn,mx)=>`<label class="pf">${l}<input data-sc="${k}" type="number" value="${v}" min="${mn}" max="${mx}"></label>`;
+  const psel=(l,k,o,cur)=>`<label class="pf">${l}<select data-sc="${k}">${o.map(([v,t])=>`<option value="${v}" ${v===cur?'selected':''}>${t}</option>`).join('')}</select></label>`;
+  const tag=(lv,t)=>`<span style="color:${lv==='bad'?'#f87171':lv==='warn'?'#fbbf24':'#34d399'}">${t}</span>`;
+  const nvT=sc.nvs.length?`<table><tr><th>Đầu ghi</th><th class="n">Kênh</th><th class="n">Mbps / tối đa</th><th class="n">GB/ngày</th><th class="n">TB cần</th><th class="n">Ổ cứng</th><th>Đánh giá</th></tr>
+    ${sc.nvs.map(n=>{const o=n.over,bad=[o.ch&&'Quá kênh',o.bw&&'Quá băng thông',o.bays&&'Thiếu khay',o.hdd&&`Ổ tối đa ${n.m.maxTB} TB`].filter(Boolean);
+      return`<tr><td>${esc(n.label)}</td><td class="n">${n.rows.length}/${n.m.ports}</td><td class="n">${n.mb.toFixed(1)} / ${n.m.inMbps}</td><td class="n">${n.gb.toFixed(0)}</td><td class="n">${n.tb.toFixed(2)}</td><td class="n">${n.disks} × ${c.hddTB} TB (${n.m.bays} khay)</td><td>${bad.length?bad.map(t=>tag('bad',t)).join(', '):tag('ok','Đạt')}</td></tr>`}).join('')}
+    <tr><th>Cả dự án</th><th class="n">${sc.cams.length}</th><th class="n">${sc.mb.toFixed(1)}</th><th class="n">${sc.gb.toFixed(0)}</th><th class="n">${sc.tb.toFixed(2)}</th><th class="n">${sc.disks} ổ</th><th></th></tr></table>`
+    :'<p>Chưa có đầu ghi NVR nào — đặt "Đầu ghi NVR" từ nhóm Đầu ghi · Switch · Amply.</p>';
+  const camT=sc.cams.length?`<table><tr><th>Camera</th><th>Độ phân giải</th><th class="n">FPS</th><th>Codec</th><th>Chế độ</th><th class="n">Mbps</th><th class="n">GB/ngày</th><th>Đầu ghi</th></tr>
+    ${sc.cams.map(r=>`<tr><td>${esc(r.fl)} · ${esc(r.d.name)}</td><td>${r.s.res}</td><td class="n">${r.s.fps}</td><td>${CODEC[r.s.codec].n}</td><td>${REC[r.s.rec].n}</td><td class="n">${r.mb.toFixed(2)}</td><td class="n">${r.gb.toFixed(1)}</td><td>${r.nv?esc(r.nv):tag('bad','Chưa gán')}</td></tr>`).join('')}</table>`:'<p>Chưa có camera.</p>';
+  const swT=pc.sw.length?`<table><tr><th>Thiết bị cấp nguồn</th><th class="n">Số thiết bị</th><th class="n">Tải / ngân sách</th><th>Mức tải</th><th>Chuẩn PoE</th><th>Đánh giá</th></tr>
+    ${pc.sw.map(t=>{const lv=t.pct>1?'bad':t.pct>.8?'warn':'ok';return`<tr><td>${esc(t.label)}</td><td class="n">${t.devs.length}</td><td class="n">${t.w.toFixed(0)} / ${t.budget} W</td>
+      <td style="min-width:110px"><div class="bar" style="margin:6px 0"><i style="width:${Math.min(100,t.pct*100)}%;background:${lv==='bad'?'#f87171':lv==='warn'?'#fbbf24':'#34d399'}"></i></div></td><td>${POE_NAME[t.m.poe]}</td>
+      <td>${t.bad.length?tag('bad','Chuẩn PoE thấp'):lv==='ok'?tag('ok',Math.round(t.pct*100)+'% · Đạt'):tag(lv,Math.round(t.pct*100)+'%'+(lv==='bad'?' · Quá tải':' · Gần đầy'))}</td></tr>`}).join('')}
+    <tr><th>Cả dự án</th><th class="n">${pc.sw.reduce((t,s)=>t+s.devs.length,0)}</th><th class="n">${pc.w.toFixed(0)} / ${pc.budget} W</th><th colspan="3"></th></tr></table>`
+    :'<p>Chưa có switch PoE / đầu ghi có PoE.</p>';
+  const dvT=pc.devs.length?`<table><tr><th>Thiết bị</th><th class="n">Công suất</th><th>Chuẩn cần</th><th>Cấp nguồn từ</th></tr>
+    ${pc.devs.map(r=>`<tr><td>${esc(r.fl)} · ${esc(r.d.name)}</td><td class="n">${r.w} W</td><td>${POE_NAME[r.need]}</td><td>${r.sw?esc(r.sw)+(r.bad?' '+tag('bad','không đủ chuẩn'):''):tag('warn','Chưa nối vào switch / đầu ghi')}</td></tr>`).join('')}</table>`:'<p>Chưa có camera / AP.</p>';
+  d.innerHTML=`<h3 style="margin:0 0 4px">Lưu trữ ghi hình &amp; PoE — ${esc(S.name)}</h3>
+  <div class="lbl" style="text-transform:none;letter-spacing:0">Đổi tham số, bảng tính lại ngay. Từng camera có thể ghi đè độ phân giải / FPS / codec / đầu ghi ở bảng thuộc tính (chọn camera).</div>
+  <h4>Tham số ghi hình</h4>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    ${pin('Số ngày lưu','days',c.days,1,365)}${pin('Giờ ghi / ngày','hours',c.hours,1,24)}${pin('FPS mặc định','fps',c.fps,1,30)}
+    ${psel('Codec','codec',Object.entries(CODEC).map(([k,v])=>[k,v.n]),c.codec)}${psel('Chế độ ghi','rec',Object.entries(REC).map(([k,v])=>[k,v.n]),c.rec)}
+    ${pin('Dự phòng (%)','reserve',c.reserve,0,100)}${pin('Ổ cứng (TB)','hddTB',c.hddTB,1,32)}
+  </div>
+  <div class="lbl" style="text-transform:none;letter-spacing:0;margin-top:6px">Bitrate ước tính ở H.264 · 25 fps: ${Object.entries(RES_MBPS).map(([k,v])=>k+' ≈ '+v+' Mbps').join(' · ')}. H.265 giảm ~45%, FPS tỉ lệ thuận, ghi theo chuyển động tính ~35% thời gian. Ổ cứng thực dùng được ≈ 90,9% dung lượng danh định.</div>
+  <h4>Đầu ghi</h4>${nvT}
+  <h4>Camera</h4>${camT}
+  <h4>Ngân sách PoE</h4>${swT}
+  <div class="lbl" style="text-transform:none;letter-spacing:0">Đầu ghi NVR trong danh mục được coi là có cổng PoE tích hợp. Công suất là mức tiêu thụ tối đa tham khảo của từng mẫu.</div>
+  <h4>Thiết bị cần PoE</h4>${dvT}
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn pri" id="sClose">Đóng</button></div>`;
+  if(!d.open)d.showModal();
+  d.scrollTop=keep;
+  d.querySelector('#sClose').onclick=()=>d.close();
+  d.querySelectorAll('[data-sc]').forEach(e=>e.onchange=()=>{const k=e.dataset.sc;let v=e.type==='number'?parseFloat(e.value):e.value;
+    if(e.type==='number'){if(isNaN(v)){storeDialog();return}v=Math.min(+e.max,Math.max(+e.min,v))}
+    pushUndo();S.cfg[k]=v;autosave();renderProps();storeDialog()});
+}
 bQuote.onclick=quote;
-bCables.onclick=cablesDialog;bXlsx.onclick=exportXlsx;bAuto.onclick=()=>autoRoute();
+bCables.onclick=cablesDialog;bStore.onclick=storeDialog;bXlsx.onclick=exportXlsx;bAuto.onclick=()=>autoRoute();
 bClrAuto.onclick=()=>{const f=fl(),n=f.cables.filter(c=>c.auto).length;if(!n){toast('Không có dây tự động nào');return}pushUndo();f.cables.filter(c=>c.auto).forEach(c=>dropChain(chainOf(c)));changed();toast('Đã xoá '+n+' dây tự động')};
 
 /* ============ Dự án mẫu ============ */

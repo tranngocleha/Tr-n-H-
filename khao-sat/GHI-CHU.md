@@ -59,11 +59,24 @@ Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tố
   - Camera: nhìn xuyên được qua lối đi, cửa kính, cửa sổ và cửa đang mở; cửa gỗ / cửa sắt đóng thì chặn.
 - Cửa (trừ lối đi) được đưa vào báo giá.
 
+## Lưu trữ ghi hình và PoE
+Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp thoại tính toán; tham số sửa ngay trong hộp thoại, bảng tính lại tức thì và có thể hoàn tác.
+- **Tham số dự án** (`S.cfg`): `days` số ngày lưu, `hours` giờ ghi/ngày, `fps`, `codec` (h265|h264), `rec` (cont|motion), `reserve` % dự phòng, `hddTB` dung lượng ổ. Dự án cũ thiếu khoá nào thì `afterLoad` điền mặc định.
+- **Bitrate** (`RES_MBPS`, mức H.264 · 25 fps): 2MP 4 · 4MP 8 · 5MP 10 · 8MP 16 Mbps. `Mbps = RES_MBPS × hệ số codec (H.265 = 0,55) × fps / 25`. Số này là ước lượng thực dụng, không phải thông số hãng.
+- **Dung lượng**: `GB/ngày = Mbps / 8 × 3600 × giờ / 1024 × hệ số ghi` (liên tục 1, theo chuyển động 0,35). Mỗi đầu ghi: `TB = GB/ngày × số ngày / 1024 × (1 + dự phòng)`, `số ổ = ⌈TB / (ổ × 0,909)⌉` (ổ ghi nhãn 8 TB chỉ dùng được ≈ 7,3 TB).
+- **Camera → đầu ghi** (`allocRecording`): camera có `nvr` (chọn tay trong bảng thuộc tính) thì theo đó; còn lại chọn đầu ghi `role:'nvr'` gần nhất còn kênh trống (khác tầng bị phạt 1000 m). Hết kênh thì camera ở trạng thái *chưa gán*. Chọn tay không bị giới hạn kênh để còn báo "quá kênh".
+- **Ghi đè theo camera**: `res`, `fps`, `codec`, `rec`, `nvr` trên từng `device` camera; để trống = theo mẫu / mặc định dự án (khoá bị xoá khỏi dữ liệu).
+- **PoE** (`poeCalc`): mỗi dây cat6 kết thúc ở thiết bị có `budget` (switch và NVR — NVR trong danh mục coi như có PoE tích hợp) được quy về camera/AP gốc, kể cả dây đi qua trục kỹ thuật nhiều tầng (`chainOf`). Tải = tổng `powerW` các thiết bị; so với `budget`. Chuẩn cần: ≤ 12,95 W → af, ≤ 25,5 W → at, còn lại bt; thiết bị cần chuẩn cao hơn chuẩn `poe` của switch thì cảnh báo. `powerW` là mức tối đa tham khảo của từng mẫu.
+- **Cảnh báo** (cột phải): camera chưa gán, quá kênh, quá băng thông vào (`inMbps`), thiếu khay (`bays`), ổ lớn hơn mức đầu ghi hỗ trợ (`maxTB`), switch quá tải (> 100 %) hoặc gần đầy (> 80 %), chuẩn PoE thấp.
+- **Báo giá**: tự thêm dòng *Ổ cứng giám sát N TB* (450.000 đ/TB, sửa được) với số lượng = tổng số ổ.
+- **Excel**: trang *Lưu trữ* (ô tham số B4:B7 là nguồn cho công thức GB/ngày, TB, số ổ) và trang *PoE* (SUMIF/COUNTIF theo nhãn "Tầng · tên").
+
+---
 ## Xuất Excel
-- Nút **Excel** ở thanh trên xuất một file `.xlsx` gồm 7 trang: *Tổng quan* (tham số, tổng hợp theo tầng, % vùng phủ, cảnh báo), *Báo giá*, *Thiết bị*, *Bảng dây*, *Cửa*, *Tường*, *Phòng*.
+- Nút **Excel** ở thanh trên xuất một file `.xlsx` gồm 9 trang: *Tổng quan* (tham số, tổng hợp theo tầng, % vùng phủ, cảnh báo), *Báo giá*, *Thiết bị*, *Bảng dây*, *Lưu trữ*, *PoE*, *Cửa*, *Tường*, *Phòng*.
 - File được dựng hoàn toàn trong trình duyệt, không dùng thư viện: `buildXlsx()` tạo các trang tính SpreadsheetML (chuỗi nội tuyến, 13 kiểu ô, cố định hàng tiêu đề) rồi `zipStore()` đóng gói ZIP không nén (tự tính CRC-32).
 - Thành tiền, tổng, tổng chiều dài dây, số cuộn cáp, diện tích phòng là **công thức Excel thật** (sửa đơn giá hoặc dự phòng thì tự tính lại); mỗi công thức có kèm giá trị đã tính sẵn nên xem trước vẫn đúng. Workbook đặt `fullCalcOnLoad`.
-- Đã kiểm tra bằng openpyxl (đọc được) và LibreOffice (tính lại 51 công thức, khớp giá trị đã lưu).
+- Đã kiểm tra bằng openpyxl (đọc được) và LibreOffice (tính lại 84 công thức, khớp giá trị đã lưu).
 - Tên file xuất ra (xlsx, json, png, csv) được bỏ dấu tiếng Việt vì một số trình duyệt bỏ qua tên có dấu và đặt là "download".
 
 ## Cách tính
@@ -71,16 +84,16 @@ Hoàn tác/làm lại: chụp `JSON.stringify(S)` trước mỗi thao tác (tố
 - **Wi-Fi**: `RSSI = Tx − 40 − 10·n·log10(d) − Σ suy hao tường` (mỗi tường cắt đường thẳng từ AP tới điểm đo). Lấy AP mạnh nhất. Heatmap tính theo ô 8–18 px trong khung nhìn hiện tại.
 - **Loa**: bán kính nghe rõ `d = 10^((SPL − (ồn nền + 10)) / 20)`; chưa tính tường chắn.
 - **% vùng phủ**: lấy mẫu mỗi 0,5 m trong các "Phòng", đếm điểm thoả điều kiện. Vì vậy cần vẽ Phòng thì mới có phần trăm.
-- **Cảnh báo**: AP đặt quá gần nhau (< 4 m), có camera nhưng thiếu đầu ghi, đầu ghi ít kênh hơn số camera.
+- **Cảnh báo**: AP đặt quá gần nhau (< 4 m), có camera nhưng thiếu đầu ghi, đầu ghi ít kênh hơn số camera, dây vượt 90 m, dây xuyên tường, và các cảnh báo lưu trữ / PoE ở mục trên.
 
 ## Giới hạn hiện tại
 - Chỉ là ước lượng lý thuyết, cần đo thực tế (Wi-Fi) trước khi thi công.
 - Sóng Wi-Fi giữa các tầng chưa được tính; mỗi tầng tính độc lập.
 - Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); dây vẽ tay chưa đi liên tầng, chưa nhập DXF / PDF, chưa xuất DXF / PDF khung tên.
 - Đơn giá trong danh mục là số tham khảo, sửa được trong hộp thoại báo giá.
+- Bitrate và công suất PoE là số ước lượng theo nhóm sản phẩm; thông số thực tế còn phụ thuộc hãng, cảnh quay (nhiều chuyển động tốn hơn), tia hồng ngoại / sưởi của camera.
 
 ## Hướng mở rộng gợi ý
-1. Tính dung lượng lưu trữ theo độ phân giải và công suất PoE của switch.
-2. Ráp nhiều tầng cùng mốc (căn ảnh nền các tầng chồng nhau), tính sóng Wi-Fi xuyên sàn.
-3. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
-4. Chuẩn DORI (px/m) cho vùng nhận diện camera.
+1. Ráp nhiều tầng cùng mốc (căn ảnh nền các tầng chồng nhau), tính sóng Wi-Fi xuyên sàn.
+2. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
+3. Chuẩn DORI (px/m) cho vùng nhận diện camera.
