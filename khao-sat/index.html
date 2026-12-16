@@ -125,7 +125,7 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
     <span id="stPos">x 0.00 m · y 0.00 m</span>
     <span id="stZoom">100%</span>
     <span class="sp"></span>
-    <span>V chọn · H kéo · W tường · R phòng · M đo · Del xoá · Space+kéo = pan</span>
+    <span>V chọn · H kéo · W tường · R phòng · D cửa đi · N cửa sổ · M đo · Del xoá · Space+kéo = pan</span>
   </footer>
 </div>
 <div id="toast"></div>
@@ -173,32 +173,43 @@ const TYPES = {
   nvr:{label:'Đầu ghi / Switch',tag:'TB',color:'#a78bfa'}
 };
 const findModel=(t,id)=>CATALOG[t].find(m=>m.id===id)||CATALOG[t][0];
+TYPES.open={label:'Cửa',tag:'C',color:'#d9a066'};
+// wifi: suy hao dB khi cửa đóng · see: camera nhìn xuyên qua được · w: bề rộng mặc định (m)
+const OPEN_TYPES={
+  door_wood:{name:'Cửa đi gỗ',kind:'door',w:.9,wifi:3,see:false,price:2500000,color:'#d9a066'},
+  door_glass:{name:'Cửa kính lùa',kind:'door',w:1.6,wifi:4,see:true,price:4500000,color:'#7dd3fc'},
+  door_open:{name:'Lối đi (không cửa)',kind:'door',w:1.2,wifi:0,see:true,price:0,color:'#8493a6'},
+  door_metal:{name:'Cửa cuốn / cửa sắt',kind:'door',w:2.4,wifi:20,see:false,price:6000000,color:'#94a3b8'},
+  win:{name:'Cửa sổ',kind:'window',w:1.2,wifi:4,see:true,price:1800000,color:'#7dd3fc'},
+  win_big:{name:'Cửa sổ lớn / vách kính',kind:'window',w:2.4,wifi:4,see:true,price:3500000,color:'#7dd3fc'}
+};
+const openEff=o=>{const t=OPEN_TYPES[o.type];return{wifi:o.open?0:t.wifi,see:!!o.open||t.see}};
 
 /* ============ Trạng thái ============ */
 let uid=1;
-const newFloor=n=>({name:n,height:3.6,walls:[],rooms:[],devices:[]});
+const newFloor=n=>({name:n,height:3.6,walls:[],rooms:[],devices:[],openings:[]});
 let S=freshState();
 function freshState(){return{name:'Dự án mới',floors:[newFloor('Tầng 1')],cur:0,
   cfg:{pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14},
   prices:{}}}
-let tool='select', placeType=null, placeModel=null, mat='brick20';
+let tool='select', placeType=null, placeModel=null, mat='brick20', openType='door_wood';
 let sel=null;            // {kind,id}
 let drag=null, tmpWall=null, tmpRoom=null, tmpMeasure=null, hover=null;
 let view={s:48,ox:60,oy:60};
 let layers={cam:true,wifi:false,audio:false,labels:true,grid:true};
 const undoS=[],redoS=[];
 const fl=()=>S.floors[S.cur];
-const byId=id=>{const f=fl();return f.devices.find(d=>d.id===id)||f.walls.find(d=>d.id===id)||f.rooms.find(d=>d.id===id)};
+const byId=id=>{const f=fl();return f.devices.find(d=>d.id===id)||f.walls.find(d=>d.id===id)||f.rooms.find(d=>d.id===id)||f.openings.find(d=>d.id===id)};
 
 /* ============ Hình học ============ */
 const snap=v=>Math.round(v*4)/4;
 const w2s=(x,y)=>[x*view.s+view.ox,y*view.s+view.oy];
 const s2w=(x,y)=>[(x-view.ox)/view.s,(y-view.oy)/view.s];
-function segInter(ax,ay,bx,by,cx,cy,dx,dy){ // trả t trên AB nếu cắt CD
+function segHit(ax,ay,bx,by,cx,cy,dx,dy){ // trả {t trên AB, u trên CD} nếu hai đoạn cắt nhau
   const r1x=bx-ax,r1y=by-ay,r2x=dx-cx,r2y=dy-cy,den=r1x*r2y-r1y*r2x;
   if(Math.abs(den)<1e-9)return null;
   const t=((cx-ax)*r2y-(cy-ay)*r2x)/den,u=((cx-ax)*r1y-(cy-ay)*r1x)/den;
-  return(t>=0&&t<=1&&u>=0&&u<=1)?t:null;
+  return(t>=0&&t<=1&&u>=0&&u<=1)?{t,u}:null;
 }
 function distSeg(px,py,x1,y1,x2,y2){
   const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));
@@ -212,14 +223,24 @@ function visionPoly(d){
     const a=a0+(a1-a0)*i/n,dx=Math.cos(a),dy=Math.sin(a);
     let best=d.range;
     for(const w of f.walls){ if(MATERIALS[w.mat].seeThrough)continue;
-      const t=segInter(d.x,d.y,d.x+dx*d.range,d.y+dy*d.range,w.x1,w.y1,w.x2,w.y2);
-      if(t!==null)best=Math.min(best,t*d.range);}
+      const h=segHit(d.x,d.y,d.x+dx*d.range,d.y+dy*d.range,w.x1,w.y1,w.x2,w.y2);
+      if(!h)continue;const op=openingAt(w,h.u);if(op&&openEff(op).see)continue;
+      best=Math.min(best,h.t*d.range);}
     pts.push([d.x+dx*best,d.y+dy*best]);
   }
   return pts;
 }
+const wallLen=w=>Math.hypot(w.x2-w.x1,w.y2-w.y1);
+const along=(w,len,s)=>[w.x1+(w.x2-w.x1)*s/len,w.y1+(w.y2-w.y1)*s/len];
+function openingAt(w,u){const s=u*wallLen(w);return fl().openings.find(o=>o.wall===w.id&&Math.abs(s-o.s)<=o.w/2)||null}
+function fitsOpening(w,s,wd,ignoreId){
+  if(!w)return false;const len=wallLen(w);
+  if(wd>len+1e-6||s-wd/2<-1e-6||s+wd/2>len+1e-6)return false;
+  return!fl().openings.some(o=>o.wall===w.id&&o.id!==ignoreId&&Math.abs(o.s-s)<(o.w+wd)/2-1e-6);
+}
 function wallLoss(x1,y1,x2,y2){let L=0;for(const w of fl().walls){
-  if(segInter(x1,y1,x2,y2,w.x1,w.y1,w.x2,w.y2)!==null)L+=MATERIALS[w.mat].wifi}return L}
+  const h=segHit(x1,y1,x2,y2,w.x1,w.y1,w.x2,w.y2);if(!h)continue;
+  const op=openingAt(w,h.u);L+=op?openEff(op).wifi:MATERIALS[w.mat].wifi}return L}
 function rssiAt(x,y,aps){
   let best=-120;const n=S.cfg.pathN;
   for(const a of aps){
@@ -241,7 +262,8 @@ let saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>{try{loca
 function afterLoad(resetHistory=true){
   S.cfg=Object.assign({pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14},S.cfg||{});S.prices=S.prices||{};
   S.cur=Math.min(S.cur||0,S.floors.length-1);
-  uid=1+Math.max(0,...S.floors.flatMap(f=>[...f.walls,...f.rooms,...f.devices].map(o=>o.id||0)));
+  S.floors.forEach(f=>{f.openings=f.openings||[]});
+  uid=1+Math.max(0,...S.floors.flatMap(f=>[...f.walls,...f.rooms,...f.devices,...f.openings].map(o=>o.id||0)));
   if(resetHistory){undoS.length=0;redoS.length=0}
   projName.value=S.name;renderTabs();renderProps();updBtns();draw();autosave();
 }
@@ -257,6 +279,16 @@ function addDevice(type,model,x,y){
   f.devices.push(d);return d;
 }
 function addWall(x1,y1,x2,y2,m){if(x1===x2&&y1===y2)return;fl().walls.push({id:uid++,x1,y1,x2,y2,mat:m})}
+function addOpening(wallId,type,s){const o={id:uid++,wall:wallId,type,s,w:OPEN_TYPES[type].w,swing:1,hinge:0,open:0};fl().openings.push(o);return o}
+// tìm bức tường gần con trỏ nhất để đặt cửa; trả về cửa "ma" có thêm cờ ok
+function snapOpening(wx,wy){
+  const T=OPEN_TYPES[openType];let best=null,bd=1e9;
+  for(const w of fl().walls){const d=distSeg(wx,wy,w.x1,w.y1,w.x2,w.y2)*view.s;if(d<bd&&d<=18){bd=d;best=w}}
+  if(!best)return null;
+  const len=wallLen(best);let s=Math.round(((wx-best.x1)*(best.x2-best.x1)+(wy-best.y1)*(best.y2-best.y1))/len*20)/20;
+  const roomy=len>=T.w;s=roomy?Math.min(len-T.w/2,Math.max(T.w/2,s)):len/2;
+  return{id:-1,wall:best.id,type:openType,s,w:T.w,swing:1,hinge:0,open:0,ok:roomy&&fitsOpening(best,s,T.w,0)};
+}
 
 /* ============ Vẽ ============ */
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -284,16 +316,7 @@ function render(){
       ctx.fillText((r.w*r.h).toFixed(1)+' m²',x+w/2,y+h/2+14)}
   }
   if(layers.cam)drawCams();
-  // tường
-  for(const w of f.walls){
-    const m=MATERIALS[w.mat],[a,b]=w2s(w.x1,w.y1),[c,d]=w2s(w.x2,w.y2);
-    ctx.lineCap='round';ctx.strokeStyle=m.color;ctx.lineWidth=m.w*Math.max(1,view.s/40)+1;
-    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();
-    if(sel&&sel.id===w.id){ctx.strokeStyle=css('--accent');ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([])}
-    if(layers.labels&&(sel&&sel.id===w.id||hover&&hover.id===w.id)){
-      const l=Math.hypot(w.x2-w.x1,w.y2-w.y1);ctx.fillStyle=css('--text');ctx.font='11px '+css('--mono');ctx.textAlign='center';
-      ctx.fillText(l.toFixed(2)+' m',(a+c)/2,(b+d)/2-8)}
-  }
+  drawWalls(f);
   // tạm
   if(tmpWall){const[a,b]=w2s(tmpWall.x1,tmpWall.y1),[c,d]=w2s(tmpWall.x2,tmpWall.y2);
     ctx.strokeStyle=css('--accent');ctx.lineWidth=3;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([]);
@@ -307,6 +330,7 @@ function render(){
     label(Math.hypot(tmpMeasure.x2-tmpMeasure.x1,tmpMeasure.y2-tmpMeasure.y1).toFixed(2)+' m',(a+c)/2,(b+d)/2-10)}
   drawDevices();
   if(placeType&&hover&&hover.pos){const[x,y]=w2s(...hover.pos);ctx.globalAlpha=.5;glyph(placeType,x,y,14,'');ctx.globalAlpha=1}
+  if(tool==='opening'&&hover&&hover.open)drawOpening(hover.open,true);
   drawHud();updStatus();
 }
 function label(t,x,y){ctx.font='11px '+css('--mono');ctx.textAlign='center';const w=ctx.measureText(t).width+10;
@@ -364,6 +388,55 @@ function drawDevices(){
 }
 const rotHandle=d=>{const a=d.rot*Math.PI/180,[x,y]=w2s(d.x,d.y);return[x+Math.cos(a)*44,y+Math.sin(a)*44]};
 
+/* ---- tường (chừa ô cửa) và ký hiệu cửa ---- */
+const wallPx=w=>MATERIALS[w.mat].w*Math.max(1,view.s/40)+1;
+function wallSegs(w){ // các đoạn tường còn lại (theo mét dọc tường) sau khi trừ ô cửa
+  const len=wallLen(w),ops=fl().openings.filter(o=>o.wall===w.id).sort((a,b)=>a.s-b.s),segs=[];let c=0;
+  for(const o of ops){const a=o.s-o.w/2;if(a>c+1e-6)segs.push([c,a]);c=Math.max(c,o.s+o.w/2)}
+  if(c<len-1e-6)segs.push([c,len]);return{segs,len};
+}
+function drawWalls(f){
+  for(const w of f.walls){
+    const m=MATERIALS[w.mat],{segs,len}=wallSegs(w),lw=wallPx(w);
+    ctx.strokeStyle=m.color;ctx.fillStyle=m.color;ctx.lineWidth=lw;ctx.lineCap='butt';
+    for(const[s0,s1]of segs){const[p,q]=w2s(...along(w,len,s0)),[r,t]=w2s(...along(w,len,s1));ctx.beginPath();ctx.moveTo(p,q);ctx.lineTo(r,t);ctx.stroke()}
+    for(const[x,y]of[[w.x1,w.y1],[w.x2,w.y2]]){const[px,py]=w2s(x,y);ctx.beginPath();ctx.arc(px,py,lw/2,0,7);ctx.fill()}
+    const[a,b]=w2s(w.x1,w.y1),[c,d]=w2s(w.x2,w.y2);
+    if(sel&&sel.id===w.id){ctx.strokeStyle=css('--accent');ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([])}
+    if(layers.labels&&(sel&&sel.id===w.id||hover&&hover.id===w.id)){
+      ctx.fillStyle=css('--text');ctx.font='11px '+css('--mono');ctx.textAlign='center';
+      ctx.fillText(len.toFixed(2)+' m',(a+c)/2,(b+d)/2-8)}
+  }
+  for(const o of f.openings)drawOpening(o,false);
+}
+function drawOpening(o,ghost){
+  const w=fl().walls.find(x=>x.id===o.wall);if(!w)return;
+  const T=OPEN_TYPES[o.type],len=wallLen(w);
+  const[ax,ay]=w2s(...along(w,len,o.s-o.w/2)),[bx,by]=w2s(...along(w,len,o.s+o.w/2));
+  const L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L,nx=-uy,ny=ux,lw=wallPx(w);
+  const selected=!ghost&&sel&&sel.id===o.id;
+  const col=ghost?(o.ok?css('--accent'):css('--danger')):selected?css('--accent'):T.color;
+  ctx.save();ctx.globalAlpha=ghost?.75:1;ctx.lineCap='butt';ctx.strokeStyle=col;
+  const tick=(x,y)=>{ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-nx*(lw/2+1),y-ny*(lw/2+1));ctx.lineTo(x+nx*(lw/2+1),y+ny*(lw/2+1));ctx.stroke()};
+  const line=(x1,y1,x2,y2,off,wd)=>{ctx.lineWidth=wd;ctx.beginPath();ctx.moveTo(x1+nx*off,y1+ny*off);ctx.lineTo(x2+nx*off,y2+ny*off);ctx.stroke()};
+  tick(ax,ay);tick(bx,by);
+  if(T.kind==='window'){line(ax,ay,bx,by,-lw/3,1.5);line(ax,ay,bx,by,lw/3,1.5);line(ax,ay,bx,by,0,1)}
+  else if(o.type==='door_glass'){
+    const p=k=>[ax+(bx-ax)*k,ay+(by-ay)*k];const m1=p(.55),m2=p(.45);
+    line(ax,ay,m1[0],m1[1],lw/4,2);line(m2[0],m2[1],bx,by,-lw/4,2)}
+  else if(o.type==='door_metal'){ctx.setLineDash([6,3]);line(ax,ay,bx,by,0,Math.max(2,lw*.7));ctx.setLineDash([])}
+  else if(o.type==='door_wood'){
+    const hx=o.hinge?bx:ax,hy=o.hinge?by:ay,ex=o.hinge?ax:bx,ey=o.hinge?ay:by,sd=o.swing===-1?-1:1;
+    const tx=hx+nx*L*sd,ty=hy+ny*L*sd,a0=Math.atan2(ey-hy,ex-hx),a1=Math.atan2(ty-hy,tx-hx);
+    let dl=a1-a0;while(dl>Math.PI)dl-=2*Math.PI;while(dl<-Math.PI)dl+=2*Math.PI;
+    ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(tx,ty);ctx.stroke();
+    ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(hx,hy,L,a0,a0+dl,dl<0);ctx.stroke();ctx.setLineDash([]);
+    if(!o.open)line(ax,ay,bx,by,0,1.5);
+  }
+  ctx.restore();
+  if(selected||ghost)label(ghost&&!o.ok?'Không đủ chỗ / trùng cửa khác':o.w.toFixed(2)+' m',(ax+bx)/2-nx*(lw+12),(ay+by)/2-ny*(lw+12))
+}
+
 /* ============ Thống kê ============ */
 function sampleRooms(step=.5){
   const pts=[];for(const r of fl().rooms)for(let x=r.x+step/2;x<r.x+r.w;x+=step)for(let y=r.y+step/2;y<r.y+r.h;y+=step)pts.push([x,y]);return pts}
@@ -402,6 +475,7 @@ function renderProps(){
   h+=stat('Camera / AP / loa',`${cnt('cam')} / ${cnt('ap')} / ${cnt('spk')}`);
   h+=stat('Tường · tổng dài',`${f.walls.length} · ${f.walls.reduce((s,w)=>s+Math.hypot(w.x2-w.x1,w.y2-w.y1),0).toFixed(1)} m`);
   h+=stat('Diện tích phòng',f.rooms.reduce((s,r)=>s+r.w*r.h,0).toFixed(1)+' m²');
+  h+=stat('Cửa đi / cửa sổ',`${f.openings.filter(o=>OPEN_TYPES[o.type].kind==='door').length} / ${f.openings.filter(o=>OPEN_TYPES[o.type].kind==='window').length}`);
   h+=bar(`Wi-Fi ≥ ${S.cfg.thr} dBm`,st.wifi,'#22c55e')+bar('Camera nhìn thấy',st.cam,'#fb7185')+bar('Loa nghe rõ',st.spk,'#fbbf24');
   for(const w of st.warn)h+=`<div class="warn">${esc(w)}</div>`;
   if(o){
@@ -416,6 +490,13 @@ function renderProps(){
     }else if(sel.kind==='wall'){
       h+=`<div class="field"><label>Vật liệu</label><select data-k="mat">${Object.entries(MATERIALS).map(([k,m])=>`<option value="${k}" ${k===o.mat?'selected':''}>${m.name}</option>`).join('')}</select></div>`;
       h+=stat('Chiều dài',Math.hypot(o.x2-o.x1,o.y2-o.y1).toFixed(2)+' m')+stat('Suy hao Wi-Fi',MATERIALS[o.mat].wifi+' dB');
+    }else if(sel.kind==='open'){
+      const T=OPEN_TYPES[o.type],eff=openEff(o);
+      h+=`<div class="field"><label>Loại</label><select data-k="type">${Object.entries(OPEN_TYPES).map(([k,t])=>`<option value="${k}" ${k===o.type?'selected':''}>${t.name}</option>`).join('')}</select></div>`;
+      h+=field('Rộng (m)','w',o.w,'number',.1)+field('Vị trí tâm (m từ đầu tường)','s',o.s.toFixed(2),'number',.05);
+      if(!T.see)h+=selField('Trạng thái','open',[[0,'Đóng'],[1,'Mở']],o.open?1:0);
+      if(o.type==='door_wood')h+=selField('Chiều mở','swing',[[1,'Về phía này'],[-1,'Về phía kia']],o.swing===-1?-1:1)+selField('Bản lề','hinge',[[0,'Đầu tường'],[1,'Cuối tường']],o.hinge?1:0);
+      h+=stat('Suy hao Wi-Fi',eff.wifi+' dB')+stat('Camera nhìn xuyên',eff.see?'Có':'Không');
     }else if(sel.kind==='room'){
       h+=field('Tên phòng','name',o.name,'text')+stat('Kích thước',`${o.w.toFixed(2)} × ${o.h.toFixed(2)} m`)+stat('Diện tích',(o.w*o.h).toFixed(1)+' m²');
     }
@@ -429,8 +510,16 @@ function renderProps(){
   }
   p.innerHTML=h;
   p.querySelectorAll('[data-k]').forEach(e=>{
-    e.onchange=()=>{pushUndo();const k=e.dataset.k;let v=e.type==='number'?parseFloat(e.value):e.value;
-      if(e.type==='number'&&isNaN(v))return;o[k]=v;
+    e.onchange=()=>{const k=e.dataset.k;let v=e.type==='number'?parseFloat(e.value):e.value;
+      if(e.type==='number'&&isNaN(v)){renderProps();return}
+      if(sel.kind==='open'){
+        const wl=fl().walls.find(x=>x.id===o.wall),bad=()=>{toast('Không đủ chỗ trên tường hoặc trùng cửa khác');renderProps()};
+        if(k==='swing'||k==='hinge'||k==='open')v=parseInt(v,10);
+        else if(k==='type'){const dw=OPEN_TYPES[v].w,nw=fitsOpening(wl,o.s,dw,o.id)?dw:o.w;
+          if(!fitsOpening(wl,o.s,nw,o.id))return bad();pushUndo();o.type=v;o.w=nw;changed();return}
+        else if(k==='w'||k==='s'){if(!(k==='w'?v>=.3:true)||!fitsOpening(wl,k==='s'?v:o.s,k==='w'?v:o.w,o.id))return bad()}
+      }
+      pushUndo();o[k]=v;
       if(k==='model'&&sel.kind==='dev'){const m=findModel(o.type,v);if(o.type==='cam'){o.fov=m.fov;o.range=m.range}if(o.type==='ap')o.tx=m.tx;if(o.type==='spk')o.spl=m.spl}
       changed()};
   });
@@ -442,10 +531,11 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const stat=(a,b)=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`;
 const bar=(l,v,c)=>`<div class="stat" style="border:0"><span>${l}</span><b>${pct(v)}</b></div><div class="bar"><i style="width:${(v||0)*100}%;background:${c}"></i></div>`;
 const field=(l,k,v,t,step)=>`<div class="field"><label>${l}</label><input ${k==='fname'?'data-f':'data-k="'+k+'"'} type="${t}" value="${esc(v)}" ${step?`step="${step}"`:''}></div>`;
+const selField=(l,k,opts,cur)=>`<div class="field"><label>${l}</label><select data-k="${k}">${opts.map(([v,t])=>`<option value="${v}" ${v===cur?'selected':''}>${t}</option>`).join('')}</select></div>`;
 const cfgField=(l,k,v)=>`<div class="field"><label>${l}</label><input data-c="${k}" type="number" value="${v}"></div>`;
 function changed(reprops=true){draw();autosave();if(reprops)renderProps()}
 function delSel(){if(!sel)return;pushUndo();const f=fl();
-  f.devices=f.devices.filter(d=>d.id!==sel.id);f.walls=f.walls.filter(d=>d.id!==sel.id);f.rooms=f.rooms.filter(d=>d.id!==sel.id);sel=null;changed()}
+  f.devices=f.devices.filter(d=>d.id!==sel.id);f.walls=f.walls.filter(d=>d.id!==sel.id);f.rooms=f.rooms.filter(d=>d.id!==sel.id);f.openings=f.openings.filter(d=>d.id!==sel.id&&d.wall!==sel.id);sel=null;changed()}
 function updStatus(){
   const f=fl();stObj.textContent=(f.walls.length+f.rooms.length+f.devices.length)+' đối tượng';stZoom.textContent=Math.round(view.s/48*100)+'%';
 }
@@ -456,22 +546,30 @@ const ICONS={
   pan:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" stroke="currentColor" fill="none" stroke-width="1.6"/>',
   wall:'<path d="M4 20L20 4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
   room:'<rect x="4" y="6" width="16" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>',
+  door:'<path d="M5 20V4h4M5 20h14M5 20A15 15 0 0 1 19 6" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  window:'<path d="M3 12h18M3 9h18M3 15h18" stroke="currentColor" stroke-width="1.6"/><path d="M3 7v10M21 7v10" stroke="currentColor" stroke-width="2"/>',
   measure:'<path d="M3 17L17 3l4 4L7 21z M7 13l2 2M10 10l2 2M13 7l2 2" fill="none" stroke="currentColor" stroke-width="1.6"/>'
 };
-const TOOLS=[['select','Chọn','V'],['pan','Kéo','H'],['wall','Tường','W'],['room','Phòng','R'],['measure','Đo','M']];
+const TOOLS=[['select','Chọn','V'],['pan','Kéo','H'],['wall','Tường','W'],['room','Phòng','R'],['door','Cửa đi','D'],['window','Cửa sổ','N'],['measure','Đo','M']];
 function renderTools(){
-  document.getElementById('tools').innerHTML=TOOLS.map(([k,n,key])=>`<button class="tool ${tool===k&&!placeType?'on':''}" data-t="${k}" title="${n} (${key})"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${n}<span class="k">${key}</span></button>`).join('');
+  document.getElementById('tools').innerHTML=TOOLS.map(([k,n,key])=>`<button class="tool ${toolOn(k)?'on':''}" data-t="${k}" title="${n} (${key})"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${n}<span class="k">${key}</span></button>`).join('');
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
   let h='';
   for(const t of Object.keys(CATALOG)){
     h+=`<h4>${TYPES[t].label}</h4>`;
     for(const m of CATALOG[t])h+=`<button class="dev ${placeType===t&&placeModel===m.id?'on':''}" data-p="${t}|${m.id}"><span>${esc(m.name)}</span><small>${(m.price/1e6).toFixed(2)}tr</small></button>`;
   }
+  h+=`<h4>Cửa đi & cửa sổ</h4>`+Object.entries(OPEN_TYPES).map(([k,t])=>`<button class="dev ${tool==='opening'&&openType===k?'on':''}" data-o="${k}"><span>${esc(t.name)}</span><small>${t.w} m</small></button>`).join('');
   document.getElementById('palette').innerHTML=h;
+  document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(tool==='opening'&&openType===b.dataset.o){setTool('select');return}
+    placeType=null;placeModel=null;openType=b.dataset.o;tool='opening';renderTools();cv.style.cursor='crosshair'});
   document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const[t,m]=b.dataset.p.split('|');
     if(placeType===t&&placeModel===m){setTool('select');return}placeType=t;placeModel=m;tool='place';renderTools();cv.style.cursor='crosshair'});
 }
-function setTool(t){tool=t;placeType=null;placeModel=null;tmpWall=null;tmpRoom=null;tmpMeasure=null;renderTools();
+const toolOn=k=>tool==='opening'?(k==='door'||k==='window')&&OPEN_TYPES[openType].kind===k:tool===k&&!placeType;
+function setTool(t){placeType=null;placeModel=null;tmpWall=null;tmpRoom=null;tmpMeasure=null;hover=null;
+  if(t==='door'||t==='window'){tool='opening';if(OPEN_TYPES[openType].kind!==t)openType=t==='door'?'door_wood':'win'}else tool=t;
+  renderTools();
   cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';draw()}
 function renderTabs(){
   floorTabs.innerHTML=S.floors.map((f,i)=>`<button class="tab ${i===S.cur?'on':''}" data-f="${i}">${esc(f.name)}</button>`).join('');
@@ -493,6 +591,9 @@ function hit(sx,sy){
   if(sel){const o=byId(sel.id);if(o&&sel.kind==='dev'&&o.type==='cam'){const[hx,hy]=rotHandle(o);if(Math.hypot(sx-hx,sy-hy)<9)return{kind:'rot',id:o.id}}}
   for(const d of [...f.devices].reverse()){const[x,y]=w2s(d.x,d.y);if(Math.hypot(sx-x,sy-y)<=16)return{kind:'dev',id:d.id}}
   const[wx,wy]=s2w(sx,sy);
+  for(const o of f.openings){const w=f.walls.find(x=>x.id===o.wall);if(!w)continue;const len=wallLen(w),
+    [ax,ay]=along(w,len,o.s-o.w/2),[bx,by]=along(w,len,o.s+o.w/2);
+    if(distSeg(wx,wy,ax,ay,bx,by)*view.s<=8)return{kind:'open',id:o.id}}
   for(const w of f.walls){if(distSeg(wx,wy,w.x1,w.y1,w.x2,w.y2)*view.s<=7)return{kind:'wall',id:w.id}}
   for(const r of [...f.rooms].reverse()){if(wx>=r.x&&wx<=r.x+r.w&&wy>=r.y&&wy<=r.y+r.h)return{kind:'room',id:r.id}}
   return null;
@@ -503,6 +604,10 @@ cv.addEventListener('pointerdown',e=>{
   const[sx,sy]=evPos(e),[wx,wy]=s2w(sx,sy),X=snap(wx),Y=snap(wy);
   if(e.button===1||e.button===2||tool==='pan'||spaceDown){panning={sx,sy,ox:view.ox,oy:view.oy};cv.style.cursor='grabbing';return}
   if(tool==='place'){pushUndo();const d=addDevice(placeType,placeModel,X,Y);sel={kind:'dev',id:d.id};changed();return}
+  if(tool==='opening'){const g=snapOpening(wx,wy);
+    if(!g){toast('Bấm gần một bức tường để đặt cửa');return}
+    if(!g.ok){toast('Không đủ chỗ hoặc trùng cửa khác');return}
+    pushUndo();const n=addOpening(g.wall,openType,g.s);sel={kind:'open',id:n.id};hover=null;changed();return}
   if(tool==='wall'){
     if(!tmpWall){tmpWall={x1:X,y1:Y,x2:X,y2:Y}}
     else{pushUndo();addWall(tmpWall.x1,tmpWall.y1,tmpWall.x2,tmpWall.y2,mat);tmpWall={x1:tmpWall.x2,y1:tmpWall.y2,x2:tmpWall.x2,y2:tmpWall.y2};changed()}
@@ -514,6 +619,7 @@ cv.addEventListener('pointerdown',e=>{
   if(h&&h.kind==='rot'){pushUndo();drag={kind:'rot',id:h.id};return}
   if(h){sel={kind:h.kind,id:h.id};renderProps();
     if(h.kind==='dev'){pushUndo();const d=byId(h.id);drag={kind:'dev',id:h.id,dx:d.x-wx,dy:d.y-wy}}
+    else if(h.kind==='open'){pushUndo();drag={kind:'open',id:h.id}}
     else if(h.kind==='wall'||h.kind==='room'){pushUndo();drag={kind:h.kind,id:h.id,sx:wx,sy:wy,orig:clone(byId(h.id))}}
   }else{sel=null;renderProps();panning={sx,sy,ox:view.ox,oy:view.oy}}
   draw();
@@ -523,6 +629,7 @@ cv.addEventListener('pointermove',e=>{
   stPos.textContent=`x ${wx.toFixed(2)} m · y ${wy.toFixed(2)} m`;
   if(panning){view.ox=panning.ox+sx-panning.sx;view.oy=panning.oy+sy-panning.sy;draw();return}
   if(tool==='place'){hover={pos:[X,Y]};draw()}
+  if(tool==='opening'){hover={open:snapOpening(wx,wy)};draw()}
   if(tmpWall){if(e.shiftKey){if(Math.abs(X-tmpWall.x1)>Math.abs(Y-tmpWall.y1))Y=tmpWall.y1;else X=tmpWall.x1}tmpWall.x2=X;tmpWall.y2=Y;draw()}
   if(tmpRoom){tmpRoom.x2=X;tmpRoom.y2=Y;draw()}
   if(tmpMeasure){tmpMeasure.x2=X;tmpMeasure.y2=Y;draw()}
@@ -530,6 +637,9 @@ cv.addEventListener('pointermove',e=>{
     const o=byId(drag.id);if(!o){drag=null;return}
     if(drag.kind==='dev'){o.x=snap(wx+drag.dx);o.y=snap(wy+drag.dy)}
     else if(drag.kind==='rot'){const[x,y]=w2s(o.x,o.y);let a=Math.atan2(sy-y,sx-x)*180/Math.PI;if(a<0)a+=360;o.rot=e.shiftKey?a:Math.round(a/5)*5}
+    else if(drag.kind==='open'){const w=fl().walls.find(x=>x.id===o.wall);if(w){const len=wallLen(w),
+      s0=Math.round(((wx-w.x1)*(w.x2-w.x1)+(wy-w.y1)*(w.y2-w.y1))/len*20)/20,sc=Math.min(len-o.w/2,Math.max(o.w/2,s0));
+      if(fitsOpening(w,sc,o.w,o.id))o.s=sc}}
     else if(drag.kind==='wall'){const dx=snap(wx-drag.sx),dy=snap(wy-drag.sy);o.x1=drag.orig.x1+dx;o.x2=drag.orig.x2+dx;o.y1=drag.orig.y1+dy;o.y2=drag.orig.y2+dy}
     else if(drag.kind==='room'){o.x=drag.orig.x+snap(wx-drag.sx);o.y=drag.orig.y+snap(wy-drag.sy)}
     draw();return;
@@ -561,7 +671,7 @@ addEventListener('keydown',e=>{
   if(k==='escape'){tmpWall=null;tmpRoom=null;setTool('select')}
   else if(k==='delete'||k==='backspace')delSel();
   else if(k==='v')setTool('select');else if(k==='h')setTool('pan');else if(k==='w')setTool('wall');
-  else if(k==='r')setTool('room');else if(k==='m')setTool('measure');else if(k==='f')fit();
+  else if(k==='r')setTool('room');else if(k==='d')setTool('door');else if(k==='n')setTool('window');else if(k==='m')setTool('measure');else if(k==='f')fit();
 });
 addEventListener('keyup',e=>{if(e.key===' ')spaceDown=false});
 
@@ -591,6 +701,8 @@ function bom(){
   const m=new Map();
   for(const f of S.floors)for(const d of f.devices){const mod=findModel(d.type,d.model),k=d.type+'|'+mod.id;
     if(!m.has(k))m.set(k,{type:d.type,mod,qty:0});m.get(k).qty++}
+  for(const f of S.floors)for(const o of f.openings){const t=OPEN_TYPES[o.type];if(!t.price)continue;const k='open|'+o.type;
+    if(!m.has(k))m.set(k,{type:'open',mod:{id:'op_'+o.type,name:t.name,price:t.price},qty:0});m.get(k).qty++}
   return[...m.values()];
 }
 const priceOf=r=>S.prices[r.mod.id]??r.mod.price;
@@ -621,6 +733,10 @@ function demo(){
   addWall(8,0,8,6,'drywall');addWall(0,3,8,3,'drywall');
   fl().walls.find(w=>w.x1===12&&w.y1===0).mat='glass';
   f.rooms.push({id:uid++,x:0,y:0,w:8,h:3,name:'Khu bàn khách'},{id:uid++,x:0,y:3,w:8,h:3,name:'Quầy thu ngân'},{id:uid++,x:8,y:0,w:4,h:6,name:'Bếp · pha chế'});
+  const wl=(x1,y1,x2,y2)=>fl().walls.find(w=>w.x1===x1&&w.y1===y1&&w.x2===x2&&w.y2===y2);
+  addOpening(wl(12,6,0,6).id,'door_glass',9);addOpening(wl(0,3,8,3).id,'door_open',2.5);
+  addOpening(wl(8,0,8,6).id,'door_wood',4.5).swing=-1;
+  addOpening(wl(0,0,12,0).id,'win',2.5);addOpening(wl(0,0,12,0).id,'win',5.5);addOpening(wl(0,6,0,0).id,'win',4.5);
   addDevice('cam','cam_dome2',.5,.5);const c2=addDevice('cam','cam_bul4',11.5,.5);c2.rot=135;
   const c3=addDevice('cam','cam_dome2',.5,5.5);c3.rot=-45;addDevice('cam','cam_turret4',11.5,5.5).rot=225;
   addDevice('ap','ap_ceil',4,3);addDevice('ap','ap_mesh',10,3);
