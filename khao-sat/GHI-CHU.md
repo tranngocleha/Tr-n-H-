@@ -73,16 +73,17 @@ Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp th
 
 ---
 ## Xuất Excel
-- Nút **Excel** ở thanh trên xuất một file `.xlsx` gồm 9 trang: *Tổng quan* (tham số, tổng hợp theo tầng, % vùng phủ, cảnh báo), *Báo giá*, *Thiết bị*, *Bảng dây*, *Lưu trữ*, *PoE*, *Cửa*, *Tường*, *Phòng*.
+- Nút **Excel** ở thanh trên xuất một file `.xlsx` gồm 10 trang: *Tổng quan* (tham số, tổng hợp theo tầng, % vùng phủ, cảnh báo), *Báo giá*, *Thiết bị*, *Bảng dây*, *DORI*, *Lưu trữ*, *PoE*, *Cửa*, *Tường*, *Phòng*.
 - File được dựng hoàn toàn trong trình duyệt, không dùng thư viện: `buildXlsx()` tạo các trang tính SpreadsheetML (chuỗi nội tuyến, 13 kiểu ô, cố định hàng tiêu đề) rồi `zipStore()` đóng gói ZIP không nén (tự tính CRC-32).
 - Thành tiền, tổng, tổng chiều dài dây, số cuộn cáp, diện tích phòng là **công thức Excel thật** (sửa đơn giá hoặc dự phòng thì tự tính lại); mỗi công thức có kèm giá trị đã tính sẵn nên xem trước vẫn đúng. Workbook đặt `fullCalcOnLoad`.
-- Đã kiểm tra bằng openpyxl (đọc được) và LibreOffice (tính lại 84 công thức, khớp giá trị đã lưu).
+- Đã kiểm tra bằng openpyxl (đọc được) và LibreOffice (tính lại 97 công thức, khớp giá trị đã lưu).
 - Tên file xuất ra (xlsx, json, png, csv) được bỏ dấu tiếng Việt vì một số trình duyệt bỏ qua tên có dấu và đặt là "download".
 
 ## Cách tính
 - **Vùng nhìn camera**: bắn 56 tia trong góc nhìn, mỗi tia dừng ở tường gần nhất (kính không chắn) hoặc ở tầm xa → ra một đa giác.
 - **Wi-Fi**: `RSSI = Tx − 40 − 10·n·log10(d) − Σ suy hao tường` (mỗi tường cắt đường thẳng từ AP tới điểm đo). Lấy AP mạnh nhất. Heatmap tính theo ô 8–18 px trong khung nhìn hiện tại.
 - **Wi-Fi xuyên sàn** (`apList`, bật/tắt bằng `S.cfg.xfloor`): khi xem một tầng, AP của mọi tầng đều góp sóng. Mặt bằng các tầng coi như cùng gốc toạ độ. `RSSI = Tx − 40 − 10·n·log10(d3D) − Σ tường − k × floorLoss`, trong đó `d3D` có tính chênh cao tầng (`riseBetween`, theo `height` từng tầng), `k` là số sàn bị xuyên qua (mặc định 14 dB/sàn, chỉnh ở bảng thuộc tính). Tường chỉ tính của tầng đang xem, trên đường nằm ngang từ hình chiếu của AP tới điểm đo; tường tầng nguồn bị bỏ qua. Tầng không có AP riêng vẫn có % phủ nếu tầng khác lọt sóng xuống. Dự án cũ thiếu khoá `xfloor` được điền mặc định là bật, nên % phủ của dự án nhiều tầng có thể cao hơn trước.
+- **DORI** (IEC 62676-4): lớp **DORI** (thanh Lớp) vẽ 4 vùng lồng nhau cho mỗi camera: Phát hiện 25 · Quan sát 63 · Nhận dạng 125 · Nhận diện 250 px/m. Khoảng cách `d = số điểm ảnh ngang / (2·tan(góc nhìn/2) · px/m)`; điểm ảnh ngang theo độ phân giải thực tế của camera (2MP 1920 · 4MP 2560 · 5MP 2592 · 8MP 3840, `RES_PX`). Vùng vẽ bị chặn bởi tầm xa cài đặt và bởi tường (dùng lại `visionPoly(d, tầm)`). Panel phải có % phòng đạt Phát hiện và Nhận dạng; chọn camera thì hiện 4 khoảng cách; Excel có trang *DORI* (công thức, đổi ngưỡng ở hàng 4). Coi góc nhìn là góc ngang, ống kính cố định (PTZ zoom tối đa mới đúng với số này khi nhập góc nhìn đã thu hẹp).
 - **Loa**: bán kính nghe rõ `d = 10^((SPL − (ồn nền + 10)) / 20)`; chưa tính tường chắn.
 - **% vùng phủ**: lấy mẫu mỗi 0,5 m trong các "Phòng", đếm điểm thoả điều kiện. Vì vậy cần vẽ Phòng thì mới có phần trăm.
 - **Cảnh báo**: AP đặt quá gần nhau (< 4 m), có camera nhưng thiếu đầu ghi, đầu ghi ít kênh hơn số camera, dây vượt 90 m, dây xuyên tường, và các cảnh báo lưu trữ / PoE ở mục trên.
@@ -97,4 +98,3 @@ Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp th
 ## Hướng mở rộng gợi ý
 1. Căn ảnh nền các tầng chồng nhau cho cùng mốc; cho phép khoét giếng trời / cầu thang hở (sàn suy hao thấp hơn).
 2. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
-3. Chuẩn DORI (px/m) cho vùng nhận diện camera.

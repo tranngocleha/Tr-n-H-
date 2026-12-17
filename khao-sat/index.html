@@ -222,7 +222,7 @@ let tool='select', placeType=null, placeModel=null, mat='brick20', openType='doo
 let sel=null;            // {kind,id}
 let drag=null, tmpWall=null, tmpRoom=null, tmpMeasure=null, tmpScale=null, tmpCable=null, hover=null;
 let view={s:48,ox:60,oy:60};
-let layers={cam:true,wifi:false,audio:false,labels:true,grid:true,bg:true,cable:true};
+let layers={cam:true,dori:false,wifi:false,audio:false,labels:true,grid:true,bg:true,cable:true};
 // ảnh nền: dữ liệu ảnh nằm ngoài S (để hoàn tác nhẹ), S chỉ giữ id + vị trí
 const IMGS={};let imgDirty=false;
 function regImg(id,src){const el=new Image();el.onload=()=>draw();el.src=src;IMGS[id]={src,el}}
@@ -247,15 +247,19 @@ function distSeg(px,py,x1,y1,x2,y2){
 }
 function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){
   if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c}return c}
-function visionPoly(d){
+// Chuẩn DORI (IEC 62676-4): mật độ điểm ảnh tối thiểu trên 1 m cảnh (px/m)
+const DORI=[{k:'D',n:'Phát hiện',ppm:25,c:'96,165,250'},{k:'O',n:'Quan sát',ppm:63,c:'52,211,153'},{k:'R',n:'Nhận dạng',ppm:125,c:'251,191,36'},{k:'I',n:'Nhận diện',ppm:250,c:'248,113,113'}];
+const RES_PX={'2MP':1920,'4MP':2560,'5MP':2592,'8MP':3840};   // số điểm ảnh theo chiều ngang
+const doriDist=(d,ppm)=>(RES_PX[camSpec(d).res]||2560)/(2*Math.tan(Math.max(1,d.fov)/2*Math.PI/180)*ppm);
+function visionPoly(d,rg=d.range){
   const f=fl(),pts=[[d.x,d.y]],n=56,a0=(d.rot-d.fov/2)*Math.PI/180,a1=(d.rot+d.fov/2)*Math.PI/180;
   for(let i=0;i<=n;i++){
     const a=a0+(a1-a0)*i/n,dx=Math.cos(a),dy=Math.sin(a);
-    let best=d.range;
+    let best=rg;
     for(const w of f.walls){ if(MATERIALS[w.mat].seeThrough)continue;
-      const h=segHit(d.x,d.y,d.x+dx*d.range,d.y+dy*d.range,w.x1,w.y1,w.x2,w.y2);
+      const h=segHit(d.x,d.y,d.x+dx*rg,d.y+dy*rg,w.x1,w.y1,w.x2,w.y2);
       if(!h)continue;const op=openingAt(w,h.u);if(op&&openEff(op).see)continue;
-      best=Math.min(best,h.t*d.range);}
+      best=Math.min(best,h.t*rg);}
     pts.push([d.x+dx*best,d.y+dy*best]);
   }
   return pts;
@@ -516,7 +520,7 @@ function render(){
       ctx.fillText(r.name,x+w/2,y+h/2);ctx.font='10px '+css('--mono');
       ctx.fillText((r.w*r.h).toFixed(1)+' m²',x+w/2,y+h/2+14)}
   }
-  if(layers.cam)drawCams();
+  if(layers.dori)drawDori();else if(layers.cam)drawCams();
   if(layers.cable)drawCables(f);
   drawWalls(f);
   // tạm
@@ -569,6 +573,12 @@ function drawAudio(){
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
     ctx.strokeStyle='rgba(251,191,36,.6)';ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([]);
   }
+}
+function drawDori(){
+  for(const d of fl().devices.filter(x=>x.type==='cam'))for(const lv of DORI){
+    const r=Math.min(d.range,doriDist(d,lv.ppm));if(r<.05)continue;
+    const p=visionPoly(d,r);ctx.beginPath();p.forEach(([x,y],i)=>{const[a,b]=w2s(x,y);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.closePath();
+    ctx.fillStyle=`rgba(${lv.c},.2)`;ctx.fill();if(lv.k==='D'){ctx.strokeStyle=`rgba(${lv.c},.7)`;ctx.lineWidth=1;ctx.stroke()}}
 }
 function drawCams(){
   for(const d of fl().devices.filter(d=>d.type==='cam')){
@@ -711,7 +721,9 @@ function stats(){
   const pts=sampleRooms(),o={pts:pts.length,wifi:null,cam:null,spk:null,warn:[]};
   if(pts.length){
     const air=apList();if(air.length)o.wifi=pts.filter(([x,y])=>rssiAt(x,y,air)>=S.cfg.thr).length/pts.length;
-    if(cams.length){const polys=cams.map(visionPoly);o.cam=pts.filter(([x,y])=>polys.some(p=>inPoly(x,y,p))).length/pts.length}
+    if(cams.length){const polys=cams.map(c=>visionPoly(c));o.cam=pts.filter(([x,y])=>polys.some(p=>inPoly(x,y,p))).length/pts.length;
+      const cov=ppm=>{const pl=cams.map(c=>visionPoly(c,Math.min(c.range,doriDist(c,ppm))));return pts.filter(([x,y])=>pl.some(p=>inPoly(x,y,p))).length/pts.length};
+      o.dori={D:cov(25),R:cov(125)}}
     if(spk.length)o.spk=pts.filter(([x,y])=>spk.some(s=>Math.hypot(x-s.x,y-s.y)<=speakerRadius(s))).length/pts.length;
   }
   if(!f.rooms.length&&(aps.length||cams.length))o.warn.push('Vẽ "Phòng" để tính % vùng phủ.');
@@ -751,7 +763,8 @@ const pct=v=>v==null?'—':Math.round(v*100)+'%';
 function drawHud(){
   const rows=[];
   if(layers.wifi)rows.push(['#22c55e','≥ −55 dBm rất mạnh'],['#84cc16','−62 mạnh'],['#eab308','−67 gọi video'],['#f97316','−72 lướt web'],['#ef4444','−80 yếu'],['#7f1d1d','−88 mất kết nối']);
-  if(layers.cam)rows.push(['rgba(251,113,133,.6)','Vùng nhìn camera (bị tường chắn)']);
+  if(layers.dori)DORI.forEach(l=>rows.push([`rgba(${l.c},.8)`,`${l.n} ≥ ${l.ppm} px/m`]));
+  else if(layers.cam)rows.push(['rgba(251,113,133,.6)','Vùng nhìn camera (bị tường chắn)']);
   if(layers.audio)rows.push(['rgba(251,191,36,.6)','Loa nghe rõ (≥ ồn nền + 10 dB)']);
   const h=document.getElementById('hud');h.style.display=rows.length?'block':'none';
   h.innerHTML=rows.map(r=>`<div class="row"><i style="background:${r[0]}"></i>${r[1]}</div>`).join('');
@@ -769,6 +782,7 @@ function renderProps(){
   h+=stat('Cửa đi / cửa sổ',`${f.openings.filter(o=>OPEN_TYPES[o.type].kind==='door').length} / ${f.openings.filter(o=>OPEN_TYPES[o.type].kind==='window').length}`);
   h+=stat('Dây cáp',`${f.cables.length} · ${f.cables.reduce((t,c)=>t+cableMeters(c),0).toFixed(0)} m`);
   h+=bar(`Wi-Fi ≥ ${S.cfg.thr} dBm`,st.wifi,'#22c55e')+bar('Camera nhìn thấy',st.cam,'#fb7185')+bar('Loa nghe rõ',st.spk,'#fbbf24');
+  if(st.dori)h+=bar('Phát hiện ≥ 25 px/m',st.dori.D,'#60a5fa')+bar('Nhận dạng ≥ 125 px/m',st.dori.R,'#f59e0b');
   {const sc=storageCalc(),pc=poeCalc();
     if(sc.cams.length)h+=stat('Ghi hình · cả dự án',`${sc.mb.toFixed(0)} Mbps · ${sc.tb.toFixed(1)} TB`)+stat(`Ổ cứng (${S.cfg.days} ngày)`,`${sc.disks} × ${S.cfg.hddTB} TB`);
     if(pc.sw.length)h+=stat('Công suất PoE',`${Math.round(pc.w)} / ${pc.budget} W`)}
@@ -787,6 +801,7 @@ function renderProps(){
          +selField('Codec','codec',[['',`Mặc định (${CODEC[S.cfg.codec].n})`],...Object.entries(CODEC).map(([k,v])=>[k,v.n])],o.codec||'')
          +selField('Chế độ ghi','rec',[['',`Mặc định (${REC[S.cfg.rec].n})`],...Object.entries(REC).map(([k,v])=>[k,v.n])],o.rec||'')
          +selField('Ghi về đầu ghi','nvr',nvl,o.nvr?String(o.nvr):'')
+         +`<div class="lbl" style="text-transform:none;letter-spacing:0">DORI: ${DORI.map(l=>l.k+' '+doriDist(o,l.ppm).toFixed(1)+' m').join(' · ')} (${RES_PX[sp.res]} px ngang)</div>`
          +`<div class="lbl" style="text-transform:none;letter-spacing:0">≈ ${camMbps(o).toFixed(1)} Mbps · ${camGBday(o).toFixed(0)} GB/ngày · PoE ${poeW(o)} W</div>`}
       if(o.type==='ap')h+=field('Công suất phát (dBm)','tx',o.tx,'number',1)+`<div class="lbl" style="text-transform:none;letter-spacing:0">Cấp nguồn PoE ≈ ${poeW(o)} W</div>`;
       if(o.type==='spk')h+=field('Độ nhạy dB @1 m','spl',o.spl,'number',1)+`<div class="lbl" style="text-transform:none;letter-spacing:0">Nghe rõ trong bán kính ≈ ${speakerRadius(o).toFixed(1)} m</div>`;
@@ -919,7 +934,7 @@ function setTool(t){placeType=null;placeModel=null;tmpWall=null;tmpRoom=null;tmp
 function renderTabs(){
   floorTabs.innerHTML=S.floors.map((f,i)=>`<button class="tab ${i===S.cur?'on':''}" data-f="${i}">${esc(f.name)}</button>`).join('');
   floorTabs.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.cur=+b.dataset.f;sel=null;renderTabs();renderProps();draw();autosave()});
-  const L=[['cam','Camera'],['wifi','Wi-Fi'],['audio','Âm thanh'],['labels','Nhãn'],['grid','Lưới'],['bg','Ảnh nền'],['cable','Dây cáp']];
+  const L=[['cam','Camera'],['dori','DORI'],['wifi','Wi-Fi'],['audio','Âm thanh'],['labels','Nhãn'],['grid','Lưới'],['bg','Ảnh nền'],['cable','Dây cáp']];
   layers_el().innerHTML=L.map(([k,n])=>`<label class="chk ${layers[k]?'on':''}"><input type="checkbox" data-l="${k}" ${layers[k]?'checked':''}>${n}</label>`).join('');
   layers_el().querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{layers[i.dataset.l]=i.checked;renderTabs();draw()});
 }
@@ -1192,6 +1207,15 @@ function buildXlsx(){
     rows.push([X.t('Số cuộn Cat6 (305 m)',9),...Array(9).fill(0).map(()=>X.t('',9)),X.f(`ROUNDUP(K${l1}/305,0)`,Math.ceil(lenOf('cat6')/305),10)]);
     rows.push([X.t('Số cuộn dây loa (100 m)',9),...Array(9).fill(0).map(()=>X.t('',9)),X.f(`ROUNDUP(K${l1+1}/100,0)`,Math.ceil(lenOf('audio')/100),10)]);
     sheets.push({name:'Bảng dây',rows,widths:[12,14,14,18,12,11,14,14,16,13,14],freeze:3})}
+  // 4a. DORI
+  {const cams=[];F.forEach(f=>f.devices.forEach(d=>{if(d.type==='cam')cams.push({f,d})}));
+    const rows=[[X.title('DORI — khoảng cách nhận diện tối đa của camera')],[X.t('Khoảng cách = số điểm ảnh ngang / (2 × tan(góc nhìn / 2) × mật độ yêu cầu). Sửa hàng 4 để dùng ngưỡng khác. Chưa tính ống kính zoom, ánh sáng, độ chắn tường.',0)],[],
+      [X.t('Mật độ yêu cầu (px/m)',8),X.t('',8),X.t('',8),X.t('',8),X.t('',8),X.t('',8),...DORI.map(l=>X.n(l.ppm,3))],
+      ['Tầng','Camera','Độ phân giải','Điểm ảnh ngang','Góc nhìn (°)','Tầm xa cài đặt (m)',...DORI.map(l=>l.n+' (m)')].map(X.h)];
+    cams.forEach(({f,d})=>{const n=rows.length+1,sp=camSpec(d),px=RES_PX[sp.res]||2560;
+      rows.push([X.t(f.name),X.t(d.name),X.t(sp.res),X.n(px,3),X.n(d.fov,3),X.n(d.range,3),...DORI.map((l,i)=>{const L=colName(6+i);
+        return X.f(`$D${n}/(2*TAN(RADIANS($E${n}/2))*${L}$4)`,doriDist(d,l.ppm),5)})])});
+    sheets.push({name:'DORI',rows,widths:[12,14,13,15,13,17,16,16,16,16],freeze:0})}
   // 4b. Lưu trữ
   {const sc=storageCalc(),c=S.cfg,N=sc.cams.length,last=Math.max(9+N,10),rg=col=>`$${col}$10:$${col}$${last}`;
     const rows=[[X.title('Lưu trữ ghi hình — '+S.name)],[X.t('Đổi các ô tham số B4:B7, cột GB/ngày và bảng đầu ghi tự tính lại. Bitrate ước tính ở H.264 25 fps: '+Object.entries(RES_MBPS).map(([k,v])=>k+' '+v+' Mbps').join(', ')+'; H.265 ×0,55; FPS tỉ lệ thuận.',0)],[X.b('Tham số')],
