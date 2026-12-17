@@ -82,18 +82,19 @@ Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp th
 ## Cách tính
 - **Vùng nhìn camera**: bắn 56 tia trong góc nhìn, mỗi tia dừng ở tường gần nhất (kính không chắn) hoặc ở tầm xa → ra một đa giác.
 - **Wi-Fi**: `RSSI = Tx − 40 − 10·n·log10(d) − Σ suy hao tường` (mỗi tường cắt đường thẳng từ AP tới điểm đo). Lấy AP mạnh nhất. Heatmap tính theo ô 8–18 px trong khung nhìn hiện tại.
+- **Wi-Fi xuyên sàn** (`apList`, bật/tắt bằng `S.cfg.xfloor`): khi xem một tầng, AP của mọi tầng đều góp sóng. Mặt bằng các tầng coi như cùng gốc toạ độ. `RSSI = Tx − 40 − 10·n·log10(d3D) − Σ tường − k × floorLoss`, trong đó `d3D` có tính chênh cao tầng (`riseBetween`, theo `height` từng tầng), `k` là số sàn bị xuyên qua (mặc định 14 dB/sàn, chỉnh ở bảng thuộc tính). Tường chỉ tính của tầng đang xem, trên đường nằm ngang từ hình chiếu của AP tới điểm đo; tường tầng nguồn bị bỏ qua. Tầng không có AP riêng vẫn có % phủ nếu tầng khác lọt sóng xuống. Dự án cũ thiếu khoá `xfloor` được điền mặc định là bật, nên % phủ của dự án nhiều tầng có thể cao hơn trước.
 - **Loa**: bán kính nghe rõ `d = 10^((SPL − (ồn nền + 10)) / 20)`; chưa tính tường chắn.
 - **% vùng phủ**: lấy mẫu mỗi 0,5 m trong các "Phòng", đếm điểm thoả điều kiện. Vì vậy cần vẽ Phòng thì mới có phần trăm.
 - **Cảnh báo**: AP đặt quá gần nhau (< 4 m), có camera nhưng thiếu đầu ghi, đầu ghi ít kênh hơn số camera, dây vượt 90 m, dây xuyên tường, và các cảnh báo lưu trữ / PoE ở mục trên.
 
 ## Giới hạn hiện tại
 - Chỉ là ước lượng lý thuyết, cần đo thực tế (Wi-Fi) trước khi thi công.
-- Sóng Wi-Fi giữa các tầng chưa được tính; mỗi tầng tính độc lập.
+- Sóng Wi-Fi xuyên sàn chỉ là mô hình đơn giản (mọi sàn suy hao như nhau, không tính giếng trời / cầu thang hở, tường tầng nguồn bị bỏ qua); các tầng phải vẽ cùng gốc toạ độ thì mới khớp.
 - Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); dây vẽ tay chưa đi liên tầng, chưa nhập DXF / PDF, chưa xuất DXF / PDF khung tên.
 - Đơn giá trong danh mục là số tham khảo, sửa được trong hộp thoại báo giá.
 - Bitrate và công suất PoE là số ước lượng theo nhóm sản phẩm; thông số thực tế còn phụ thuộc hãng, cảnh quay (nhiều chuyển động tốn hơn), tia hồng ngoại / sưởi của camera.
 
 ## Hướng mở rộng gợi ý
-1. Ráp nhiều tầng cùng mốc (căn ảnh nền các tầng chồng nhau), tính sóng Wi-Fi xuyên sàn.
+1. Căn ảnh nền các tầng chồng nhau cho cùng mốc; cho phép khoét giếng trời / cầu thang hở (sàn suy hao thấp hơn).
 2. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
 3. Chuẩn DORI (px/m) cho vùng nhận diện camera.

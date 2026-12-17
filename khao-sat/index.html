@@ -216,7 +216,7 @@ let uid=1;
 const newFloor=n=>({name:n,height:3.6,walls:[],rooms:[],devices:[],openings:[],cables:[],bg:null});
 let S=freshState();
 function freshState(){return{name:'Dự án mới',floors:[newFloor('Tầng 1')],cur:0,
-  cfg:{pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14,climb:2.5,slack:10,days:30,hours:24,fps:15,codec:'h265',rec:'cont',reserve:15,hddTB:8},
+  cfg:{pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14,xfloor:1,climb:2.5,slack:10,days:30,hours:24,fps:15,codec:'h265',rec:'cont',reserve:15,hddTB:8},
   prices:{}}}
 let tool='select', placeType=null, placeModel=null, mat='brick20', openType='door_wood';
 let sel=null;            // {kind,id}
@@ -271,11 +271,20 @@ function fitsOpening(w,s,wd,ignoreId){
 function wallLoss(x1,y1,x2,y2){let L=0;for(const w of fl().walls){
   const h=segHit(x1,y1,x2,y2,w.x1,w.y1,w.x2,w.y2);if(!h)continue;
   const op=openingAt(w,h.u);L+=op?openEff(op).wifi:MATERIALS[w.mat].wifi}return L}
+// Danh sách nguồn phát tính cho tầng đang xem: AP cùng tầng + (nếu bật) AP các tầng khác.
+// Mặt bằng các tầng coi như cùng gốc toạ độ. dz = chênh cao (m), k = số sàn bê tông phải xuyên qua.
+function apList(fi=S.cur){
+  const out=[];
+  S.floors.forEach((f,j)=>{if(j!==fi&&!S.cfg.xfloor)return;
+    for(const a of f.devices)if(a.type==='ap')out.push({x:a.x,y:a.y,tx:a.tx,dz:j===fi?0:riseBetween(j,fi),k:Math.abs(j-fi)})});
+  return out;
+}
 function rssiAt(x,y,aps){
   let best=-120;const n=S.cfg.pathN;
   for(const a of aps){
-    const d=Math.max(1,Math.hypot(x-a.x,y-a.y));
-    const v=a.tx-40-10*n*Math.log10(d)-wallLoss(a.x,a.y,x,y);
+    const d=Math.max(1,Math.hypot(x-a.x,y-a.y,a.dz||0));
+    // tường: chỉ tính tường của tầng đang xem trên đường nằm ngang từ hình chiếu AP tới điểm đo
+    const v=a.tx-40-10*n*Math.log10(d)-wallLoss(a.x,a.y,x,y)-(a.k||0)*S.cfg.floorLoss;
     if(v>best)best=v;
   }
   return best;
@@ -294,7 +303,7 @@ let saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>{
     catch(e){toast('Ảnh nền quá lớn để tự lưu trong trình duyệt — hãy dùng "Lưu .json"')}}
 },300)}
 function afterLoad(resetHistory=true){
-  S.cfg=Object.assign({pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14,climb:2.5,slack:10,days:30,hours:24,fps:15,codec:'h265',rec:'cont',reserve:15,hddTB:8},S.cfg||{});S.prices=S.prices||{};
+  S.cfg=Object.assign({pathN:2.2,thr:-67,noise:60,devH:1,floorLoss:14,xfloor:1,climb:2.5,slack:10,days:30,hours:24,fps:15,codec:'h265',rec:'cont',reserve:15,hddTB:8},S.cfg||{});S.prices=S.prices||{};
   S.cur=Math.min(S.cur||0,S.floors.length-1);
   S.floors.forEach(f=>{f.openings=f.openings||[];f.cables=f.cables||[];f.bg=f.bg||null});
   uid=1+Math.max(0,...S.floors.flatMap(f=>[...f.walls,...f.rooms,...f.devices,...f.openings,...f.cables].map(o=>o.id||0)));
@@ -547,7 +556,7 @@ function heatColor(v){
   if(v>=-80)return'rgba(239,68,68,.45)';if(v>=-88)return'rgba(127,29,29,.4)';return null;
 }
 function drawHeat(){
-  const aps=fl().devices.filter(d=>d.type==='ap');if(!aps.length)return;
+  const aps=apList();if(!aps.length)return;
   const cell=Math.max(8,Math.min(18,view.s*.5));
   for(let sx=0;sx<W;sx+=cell)for(let sy=0;sy<H;sy+=cell){
     const[wx,wy]=s2w(sx+cell/2,sy+cell/2),c=heatColor(rssiAt(wx,wy,aps));
@@ -701,7 +710,7 @@ function stats(){
   const f=fl(),aps=f.devices.filter(d=>d.type==='ap'),cams=f.devices.filter(d=>d.type==='cam'),spk=f.devices.filter(d=>d.type==='spk');
   const pts=sampleRooms(),o={pts:pts.length,wifi:null,cam:null,spk:null,warn:[]};
   if(pts.length){
-    if(aps.length)o.wifi=pts.filter(([x,y])=>rssiAt(x,y,aps)>=S.cfg.thr).length/pts.length;
+    const air=apList();if(air.length)o.wifi=pts.filter(([x,y])=>rssiAt(x,y,air)>=S.cfg.thr).length/pts.length;
     if(cams.length){const polys=cams.map(visionPoly);o.cam=pts.filter(([x,y])=>polys.some(p=>inPoly(x,y,p))).length/pts.length}
     if(spk.length)o.spk=pts.filter(([x,y])=>spk.some(s=>Math.hypot(x-s.x,y-s.y)<=speakerRadius(s))).length/pts.length;
   }
@@ -816,7 +825,9 @@ function renderProps(){
     h+=`<h4>Tham số tính toán</h4>`;
     h+=`<div class="field"><label>Môi trường Wi-Fi</label><select data-c="pathN">${[[2,'Trống / ngoài trời'],[2.2,'Nhà ở, văn phòng'],[2.5,'Nhiều đồ, đông người'],[2.8,'Kho, xưởng kim loại']].map(([v,t])=>`<option value="${v}" ${+S.cfg.pathN===v?'selected':''}>n=${v} · ${t}</option>`).join('')}</select></div>`;
     h+=cfgField('Ngưỡng Wi-Fi đạt (dBm)','thr',S.cfg.thr)+cfgField('Ồn nền (dB)','noise',S.cfg.noise)+cfgField('Leo tường mỗi đầu dây (m)','climb',S.cfg.climb)+cfgField('Dự phòng dây (%)','slack',S.cfg.slack);
-    h+=`<div class="lbl" style="text-transform:none;letter-spacing:0;margin-top:6px">Wi-Fi: RSSI = Tx − 40 − 10·n·log₁₀(d) − Σ suy hao tường. Mô hình ước lượng, cần đo thực tế để xác nhận.</div>`;
+    h+=`<div class="field"><label>Sóng Wi-Fi xuyên sàn</label><select data-c="xfloor"><option value="1" ${S.cfg.xfloor?'selected':''}>Bật — AP các tầng góp sóng</option><option value="0" ${S.cfg.xfloor?'':'selected'}>Tắt — mỗi tầng độc lập</option></select></div>`;
+    h+=cfgField('Suy hao mỗi sàn (dB)','floorLoss',S.cfg.floorLoss);
+    h+=`<div class="lbl" style="text-transform:none;letter-spacing:0;margin-top:6px">Wi-Fi: RSSI = Tx − 40 − 10·n·log₁₀(d) − Σ suy hao tường − số sàn × suy hao sàn. d là khoảng cách 3D (có chênh cao tầng). Mô hình ước lượng, cần đo thực tế để xác nhận.</div>`;
   }
   p.innerHTML=h;
   p.querySelectorAll('[data-k]').forEach(e=>{
@@ -1138,7 +1149,7 @@ function buildXlsx(){
     return{a,b,run:polyLen(p),climb:((sh(c.from)?0:1)+(sh(c.to)?0:1))*S.cfg.climb,rise:c.rise||0}};
   // 1. Tổng quan
   {const rows=[[X.title('Khảo sát lắp đặt — '+S.name)],[X.b('Ngày xuất: '+new Date().toLocaleDateString('vi-VN'))],[],
-    [X.b('Tham số tính toán')],[X.t('Hệ số suy hao Wi-Fi n'),X.n(S.cfg.pathN,5)],[X.t('Ngưỡng Wi-Fi đạt (dBm)'),X.n(S.cfg.thr,3)],[X.t('Ồn nền (dB)'),X.n(S.cfg.noise,3)],
+    [X.b('Tham số tính toán')],[X.t('Hệ số suy hao Wi-Fi n'),X.n(S.cfg.pathN,5)],[X.t('Ngưỡng Wi-Fi đạt (dBm)'),X.n(S.cfg.thr,3)],[X.t('Ồn nền (dB)'),X.n(S.cfg.noise,3)],[X.t('Sóng Wi-Fi xuyên sàn'),X.t(S.cfg.xfloor?'Bật':'Tắt')],[X.t('Suy hao mỗi sàn (dB)'),X.n(S.cfg.floorLoss,3)],
     [X.t('Leo tường mỗi đầu dây (m)'),X.n(S.cfg.climb,5)],[X.t('Dự phòng dây (%)'),X.n(S.cfg.slack,3)],[],[X.b('Tổng hợp theo tầng')],
     ['Tầng','Cao tầng (m)','Camera','AP Wi-Fi','Loa','Đầu ghi / switch / amply','Trục','Tường','Cửa đi','Cửa sổ','Dây cáp (m)','Wi-Fi ≥ ngưỡng','Camera nhìn thấy','Loa nghe rõ'].map(X.h)];
     const head=rows.length,cur=S.cur,warns=[];
