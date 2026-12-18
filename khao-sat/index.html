@@ -139,7 +139,7 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
     <span id="stPos">x 0.00 m · y 0.00 m</span>
     <span id="stZoom">100%</span>
     <span class="sp"></span>
-    <span>V chọn · H kéo · W tường · R phòng · D cửa đi · N cửa sổ · G giếng trời · M đo · B căn ảnh nền · K tỉ lệ · C đi dây · Del xoá</span>
+    <span>V chọn · H kéo · W tường · R phòng · D cửa đi · N cửa sổ · G giếng trời · J căn tầng · M đo · B căn ảnh nền · K tỉ lệ · C đi dây · Del xoá</span>
   </footer>
 </div>
 <div id="toast"></div>
@@ -221,9 +221,10 @@ function freshState(){return{name:'Dự án mới',floors:[newFloor('Tầng 1')]
   prices:{}}}
 let tool='select', placeType=null, placeModel=null, mat='brick20', openType='door_wood';
 let sel=null;            // {kind,id}
+let refFi=null,alignMode='bg',tmpAlign=null;
 let drag=null, tmpWall=null, tmpRoom=null, tmpMeasure=null, tmpScale=null, tmpCable=null, hover=null;
 let view={s:48,ox:60,oy:60};
-let layers={cam:true,dori:false,wifi:false,audio:false,labels:true,grid:true,bg:true,cable:true};
+let layers={cam:true,ghost:false,dori:false,wifi:false,audio:false,labels:true,grid:true,bg:true,cable:true};
 // ảnh nền: dữ liệu ảnh nằm ngoài S (để hoàn tác nhẹ), S chỉ giữ id + vị trí
 const IMGS={};let imgDirty=false;
 function regImg(id,src){const el=new Image();el.onload=()=>draw();el.src=src;IMGS[id]={src,el}}
@@ -519,6 +520,7 @@ function render(){
   const f=fl();
   if(layers.grid)drawGrid();
   drawBg();
+  drawGhost();
   if(layers.wifi)drawHeat();
   if(layers.audio)drawAudio();
   // phòng
@@ -549,6 +551,11 @@ function render(){
     ctx.strokeStyle='#fbbf24';ctx.fillStyle='#fbbf24';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();ctx.setLineDash([]);
     for(const[x,y]of[[a,b],[c,d]]){ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill()}
     label(Math.hypot(tmpScale.x2-tmpScale.x1,tmpScale.y2-tmpScale.y1).toFixed(2)+' m (đang đo)',(a+c)/2,(b+d)/2-10)}
+  if(tmpAlign&&tmpAlign.cx!=null){const pts=[];if(tmpAlign.step===1)pts.push([tmpAlign.p,[tmpAlign.cx,tmpAlign.cy]]);
+    if(tmpAlign.step===3)pts.push([tmpAlign.q,tmpAlign.p2],[tmpAlign.q,[tmpAlign.cx,tmpAlign.cy]]);
+    ctx.save();ctx.strokeStyle='#a78bfa';ctx.fillStyle='#a78bfa';ctx.lineWidth=2;ctx.setLineDash([6,4]);
+    for(const[a,b]of pts){const[x1,y1]=w2s(...a),[x2,y2]=w2s(...b);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+    ctx.setLineDash([]);for(const m of[tmpAlign.p,tmpAlign.q,tmpAlign.p2])if(m){const[x,y]=w2s(...m);ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill()}ctx.restore()}
   drawDevices();
   if(placeType&&hover&&hover.pos){const[x,y]=w2s(...hover.pos);ctx.globalAlpha=.5;glyph(placeType,x,y,14,'');ctx.globalAlpha=1}
   if(tool==='opening'&&hover&&hover.open)drawOpening(hover.open,true);
@@ -624,12 +631,35 @@ function drawDevices(){
       ctx.beginPath();ctx.arc(hx,hy,6,0,7);ctx.fillStyle=css('--accent');ctx.fill()}
   }
 }
-function drawBg(){
-  const b=fl().bg;if(!b||!layers.bg)return;const im=IMGS[b.id];if(!im||!im.el.naturalWidth)return;
+const refFloor=()=>{if(S.floors.length<2)return -1;let r=refFi;if(r==null||r===S.cur||r<0||r>=S.floors.length)r=S.cur>0?S.cur-1:1;return r};
+function drawGhost(){
+  const ri=refFloor();if(!layers.ghost||ri<0)return;const g=S.floors[ri];
+  drawBg(g,.5);
+  ctx.save();ctx.strokeStyle='rgba(167,139,250,.9)';ctx.lineWidth=1.6;ctx.setLineDash([7,4]);
+  for(const w of g.walls){const[a,b]=w2s(w.x1,w.y1),[c,d]=w2s(w.x2,w.y2);ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}
+  ctx.setLineDash([]);
+  for(const d of g.devices){const[x,y]=w2s(d.x,d.y);ctx.beginPath();
+    if(d.type==='shaft'){ctx.moveTo(x,y-8);ctx.lineTo(x+8,y);ctx.lineTo(x,y+8);ctx.lineTo(x-8,y);ctx.closePath();ctx.strokeStyle='rgba(167,139,250,1)';ctx.lineWidth=2;ctx.stroke()}
+    else{ctx.arc(x,y,3,0,7);ctx.fillStyle='rgba(167,139,250,.8)';ctx.fill()}}
+  for(const v of g.voids||[]){const[x,y]=w2s(v.x,v.y);ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(167,139,250,.6)';ctx.lineWidth=1;ctx.strokeRect(x,y,v.w*view.s,v.h*view.s);ctx.setLineDash([])}
+  ctx.font='12px '+css('--font');ctx.fillStyle='rgba(167,139,250,1)';ctx.textAlign='left';ctx.fillText('Tầng đối chiếu: '+g.name+' (nét tím)',12,22);
+  ctx.restore();
+}
+function shiftFloor(f,dx,dy){
+  f.walls.forEach(w=>{w.x1+=dx;w.x2+=dx;w.y1+=dy;w.y2+=dy});f.rooms.forEach(r=>{r.x+=dx;r.y+=dy});(f.voids||[]).forEach(v=>{v.x+=dx;v.y+=dy});
+  f.devices.forEach(d=>{d.x+=dx;d.y+=dy});f.cables.forEach(c=>{c.pts=c.pts.map(([x,y])=>[x+dx,y+dy])});if(f.bg){f.bg.cx+=dx;f.bg.cy+=dy}}
+// đồng dạng quanh q1: điểm p2 phải rơi vào q2 (xoay + co giãn ảnh nền)
+function alignSimilar(q1,p2,q2){
+  const b=fl().bg,vx=p2[0]-q1[0],vy=p2[1]-q1[1],wx=q2[0]-q1[0],wy=q2[1]-q1[1],lv=Math.hypot(vx,vy),lw=Math.hypot(wx,wy);
+  if(lv<.05||lw<.05){toast('Hai điểm quá gần nhau');return false}
+  const k=lw/lv,th=Math.atan2(wy,wx)-Math.atan2(vy,vx),c=Math.cos(th),s=Math.sin(th),dx=b.cx-q1[0],dy=b.cy-q1[1];
+  b.cx=q1[0]+k*(c*dx-s*dy);b.cy=q1[1]+k*(s*dx+c*dy);b.w*=k;b.rot=Math.round((b.rot+th*180/Math.PI)*100)/100;return true}
+function drawBg(fx=fl(),mul=1){
+  const b=fx.bg;if(!b||!layers.bg)return;const im=IMGS[b.id];if(!im||!im.el.naturalWidth)return;
   const pw=b.w*view.s,ph=pw*b.ar,[cx,cy]=w2s(b.cx,b.cy);
-  ctx.save();ctx.globalAlpha=b.opacity;if(b.invert)ctx.filter='invert(1) hue-rotate(180deg)';
+  ctx.save();ctx.globalAlpha=b.opacity*mul;if(b.invert)ctx.filter='invert(1) hue-rotate(180deg)';
   ctx.translate(cx,cy);ctx.rotate(b.rot*Math.PI/180);ctx.drawImage(im.el,-pw/2,-ph/2,pw,ph);ctx.restore();
-  if(tool==='bg'||tool==='scale'){ctx.save();ctx.translate(cx,cy);ctx.rotate(b.rot*Math.PI/180);ctx.strokeStyle=css('--accent');
+  if((tool==='bg'||tool==='scale'||tool==='align')&&fx===fl()){ctx.save();ctx.translate(cx,cy);ctx.rotate(b.rot*Math.PI/180);ctx.strokeStyle=css('--accent');
     ctx.lineWidth=1.5;ctx.setLineDash([8,5]);ctx.strokeRect(-pw/2,-ph/2,pw,ph);ctx.restore()}
 }
 const rotHandle=d=>{const a=d.rot*Math.PI/180,[x,y]=w2s(d.x,d.y);return[x+Math.cos(a)*44,y+Math.sin(a)*44]};
@@ -866,6 +896,11 @@ function renderProps(){
       h+=`<div class="field"><label>Xoay (°)</label><input data-bg="rot" type="number" step="0.5" value="${b.rot}"></div>`;
       h+=`<div class="field"><label>Đảo màu</label>${yn('invert',b.invert)}</div><div class="field"><label>Khoá vị trí</label>${yn('locked',b.locked)}</div>`;
       h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><button class="btn pri" id="bgScale">Chỉnh tỉ lệ (K)</button><button class="btn" id="bgMove">Căn / dời (B)</button><button class="btn" id="bgAdd">Đổi ảnh…</button><button class="btn" id="bgDel" style="color:var(--danger)">Xoá ảnh</button></div>`}
+    if(S.floors.length>1){const ri=refFloor();
+      h+=`<h4>Căn các tầng</h4><div class="lbl" style="text-transform:none;letter-spacing:0;margin-bottom:6px">Sóng Wi-Fi xuyên sàn, trục kỹ thuật và giếng trời chỉ đúng khi các tầng dùng chung một gốc toạ độ. Bật "Tầng đối chiếu" để xem tầng kia mờ phía sau rồi căn cho khớp.</div>`
+        +`<div class="field"><label>Tầng đối chiếu</label><select data-al="ref">${S.floors.map((x,i)=>i===S.cur?'':`<option value="${i}" ${i===ri?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`
+        +`<div class="field"><label>Căn bằng cách</label><select data-al="mode"><option value="bg" ${alignMode==='bg'?'selected':''}>Dời / xoay ảnh nền</option><option value="floor" ${alignMode==='floor'?'selected':''}>Dời cả tầng (tường, thiết bị…)</option></select></div>`
+        +`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><button class="btn pri" id="alGo">Căn theo điểm (J)</button><button class="btn" id="alGhost">${layers.ghost?'Ẩn':'Hiện'} tầng đối chiếu</button><button class="btn" id="alCopy">Chép vị trí ảnh nền</button></div>`}
     h+=`<h4>Tham số tính toán</h4>`;
     h+=`<div class="field"><label>Môi trường Wi-Fi</label><select data-c="pathN">${[[2,'Trống / ngoài trời'],[2.2,'Nhà ở, văn phòng'],[2.5,'Nhiều đồ, đông người'],[2.8,'Kho, xưởng kim loại']].map(([v,t])=>`<option value="${v}" ${+S.cfg.pathN===v?'selected':''}>n=${v} · ${t}</option>`).join('')}</select></div>`;
     h+=cfgField('Ngưỡng Wi-Fi đạt (dBm)','thr',S.cfg.thr)+cfgField('Ồn nền (dB)','noise',S.cfg.noise)+cfgField('Leo tường mỗi đầu dây (m)','climb',S.cfg.climb)+cfgField('Dự phòng dây (%)','slack',S.cfg.slack);
@@ -898,6 +933,13 @@ function renderProps(){
       if(e.type==='number'&&(isNaN(v)||(k==='w'&&v<=0))){renderProps();return}
       if(k==='invert'||k==='locked')v=v==='1';pushUndo();b[k]=v;changed()}});
   const q=id=>p.querySelector('#'+id);
+  p.querySelectorAll('[data-al]').forEach(e=>e.onchange=()=>{if(e.dataset.al==='ref'){refFi=+e.value;draw()}else alignMode=e.value});
+  if(q('alGo'))q('alGo').onclick=()=>setTool('align');
+  if(q('alGhost'))q('alGhost').onclick=()=>{layers.ghost=!layers.ghost;renderTabs();renderProps();draw()};
+  if(q('alCopy'))q('alCopy').onclick=()=>{const g=S.floors[refFloor()],b=fl().bg,r=g&&g.bg;
+    if(!b||!r){toast('Cả hai tầng đều cần có ảnh nền');return}if(b.locked){toast('Ảnh nền đang khoá');return}
+    pushUndo();b.cx=r.cx;b.cy=r.cy;b.rot=r.rot;const same=Math.abs(b.ar-r.ar)<.01;if(same)b.w=r.w;changed();
+    toast(same?'Đã chép vị trí, góc xoay và tỉ lệ':'Ảnh khác tỉ lệ khung nên chỉ chép vị trí và góc xoay')};
   if(q('bgAdd'))q('bgAdd').onclick=()=>imgFile.click();
   if(q('bgScale'))q('bgScale').onclick=()=>setTool('scale');
   if(q('bgMove'))q('bgMove').onclick=()=>setTool('bg');
@@ -955,17 +997,18 @@ function renderTools(){
 }
 ICONS.void='<rect x="4" y="4" width="16" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2"/><path d="M4 14l10-10M4 20L20 4M10 20l10-10" stroke="currentColor" stroke-width="1.2"/>';
 const toolOn=k=>tool==='opening'?(k==='door'||k==='window')&&OPEN_TYPES[openType].kind===k:tool===k&&!placeType;
-function setTool(t){placeType=null;placeModel=null;tmpWall=null;tmpRoom=null;tmpMeasure=null;tmpScale=null;tmpCable=null;hover=null;
+function setTool(t){tmpAlign=null;placeType=null;placeModel=null;tmpWall=null;tmpRoom=null;tmpMeasure=null;tmpScale=null;tmpCable=null;hover=null;
   if(t==='cable')toast('Bấm camera / AP / loa, rồi bấm các điểm gấp, cuối cùng bấm đầu ghi / switch / amply');
   if(t==='scale')toast('Bấm 2 điểm trên ảnh có khoảng cách đã biết (vd. chiều dài một bức tường)');
   if(t==='bg')toast('Kéo để di chuyển ảnh nền');
+  if(t==='align'){if(refFloor()<0){toast('Cần ít nhất 2 tầng để căn');t='select'}else{layers.ghost=true;renderTabs();toast('Bấm 1 điểm trên tầng này, rồi bấm vị trí đích của nó trên tầng đối chiếu (nét tím)')}}
   if(t==='door'||t==='window'){tool='opening';if(OPEN_TYPES[openType].kind!==t)openType=t==='door'?'door_wood':'win'}else tool=t;
   renderTools();
   cv.style.cursor=t==='pan'?'grab':t==='select'?'default':'crosshair';draw()}
 function renderTabs(){
   floorTabs.innerHTML=S.floors.map((f,i)=>`<button class="tab ${i===S.cur?'on':''}" data-f="${i}">${esc(f.name)}</button>`).join('');
   floorTabs.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.cur=+b.dataset.f;sel=null;renderTabs();renderProps();draw();autosave()});
-  const L=[['cam','Camera'],['dori','DORI'],['wifi','Wi-Fi'],['audio','Âm thanh'],['labels','Nhãn'],['grid','Lưới'],['bg','Ảnh nền'],['cable','Dây cáp']];
+  const L=[['cam','Camera'],['ghost','Tầng đối chiếu'],['dori','DORI'],['wifi','Wi-Fi'],['audio','Âm thanh'],['labels','Nhãn'],['grid','Lưới'],['bg','Ảnh nền'],['cable','Dây cáp']];
   layers_el().innerHTML=L.map(([k,n])=>`<label class="chk ${layers[k]?'on':''}"><input type="checkbox" data-l="${k}" ${layers[k]?'checked':''}>${n}</label>`).join('');
   layers_el().querySelectorAll('[data-l]').forEach(i=>i.onchange=()=>{layers[i.dataset.l]=i.checked;renderTabs();draw()});
 }
@@ -1004,6 +1047,17 @@ cv.addEventListener('pointerdown',e=>{
     if(!g){toast('Bấm gần một bức tường để đặt cửa');return}
     if(!g.ok){toast('Không đủ chỗ hoặc trùng cửa khác');return}
     pushUndo();const n=addOpening(g.wall,openType,g.s);sel={kind:'open',id:n.id};hover=null;changed();return}
+  if(tool==='align'){
+    const b=fl().bg;if(alignMode==='bg'&&!b){toast('Tầng này chưa có ảnh nền — chọn "Dời cả tầng" hoặc thêm ảnh');return}
+    if(alignMode==='bg'&&b.locked){toast('Ảnh nền đang khoá — mở khoá ở bảng thuộc tính');return}
+    const A=tmpAlign||(tmpAlign={step:0});
+    if(A.step===0){A.p=[wx,wy];A.step=1;toast('Bấm vị trí ĐÍCH của điểm đó (trên nét tím)')}
+    else if(A.step===1){A.q=[wx,wy];pushUndo();const dx=A.q[0]-A.p[0],dy=A.q[1]-A.p[1];
+      if(alignMode==='bg'){b.cx+=dx;b.cy+=dy;A.step=2;changed();toast('Đã dời. Bấm điểm thứ 2 trên ảnh để xoay / co giãn, hoặc Esc nếu đã khớp')}
+      else{shiftFloor(fl(),dx,dy);tmpAlign=null;setTool('select');changed();toast('Đã dời cả tầng '+dx.toFixed(2)+', '+dy.toFixed(2)+' m')}}
+    else if(A.step===2){A.p2=[wx,wy];A.step=3;toast('Bấm vị trí ĐÍCH của điểm thứ 2')}
+    else{pushUndo();if(alignSimilar(A.q,A.p2,[wx,wy])){tmpAlign=null;setTool('select');changed();toast('Đã xoay / co giãn ảnh nền')}}
+    draw();return}
   if(tool==='bg'){const b=fl().bg;
     if(!b){toast('Chưa có ảnh nền — bấm "Thêm ảnh nền…"');return}
     if(b.locked){toast('Ảnh nền đang khoá — mở khoá ở bảng thuộc tính');return}
@@ -1052,6 +1106,7 @@ cv.addEventListener('pointermove',e=>{
   if(tmpRoom){tmpRoom.x2=X;tmpRoom.y2=Y;draw()}
   if(tmpMeasure){tmpMeasure.x2=X;tmpMeasure.y2=Y;draw()}
   if(tmpScale){tmpScale.x2=wx;tmpScale.y2=wy;draw()}
+  if(tmpAlign){tmpAlign.cx=wx;tmpAlign.cy=wy;draw()}
   if(tmpCable){let cx=X,cy=Y;const l=tmpCable.pts.length?tmpCable.pts[tmpCable.pts.length-1]:(()=>{const a=fl().devices.find(d=>d.id===tmpCable.from);return[a.x,a.y]})();
     if(e.shiftKey){if(Math.abs(cx-l[0])>Math.abs(cy-l[1]))cy=l[1];else cx=l[0]}tmpCable.x2=cx;tmpCable.y2=cy;draw()}
   if(drag&&drag.kind==='bgmove'){const b=fl().bg;if(b){b.cx=drag.cx+wx-drag.sx;b.cy=drag.cy+wy-drag.sy;draw()}return}
@@ -1092,10 +1147,10 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}else if(k==='s'){e.preventDefault();saveFile()}return}
   if(k===' '){spaceDown=true;e.preventDefault();return}
-  if(k==='escape'){tmpWall=null;tmpRoom=null;setTool('select')}
+  if(k==='escape'){tmpWall=null;tmpRoom=null;tmpAlign=null;setTool('select')}
   else if(k==='delete'||k==='backspace')delSel();
   else if(k==='v')setTool('select');else if(k==='h')setTool('pan');else if(k==='w')setTool('wall');
-  else if(k==='r')setTool('room');else if(k==='b')setTool('bg');else if(k==='c')setTool('cable');else if(k==='k')setTool('scale');else if(k==='d')setTool('door');else if(k==='n')setTool('window');else if(k==='g')setTool('void');else if(k==='m')setTool('measure');else if(k==='f')fit();
+  else if(k==='r')setTool('room');else if(k==='b')setTool('bg');else if(k==='c')setTool('cable');else if(k==='k')setTool('scale');else if(k==='d')setTool('door');else if(k==='n')setTool('window');else if(k==='g')setTool('void');else if(k==='j')setTool('align');else if(k==='m')setTool('measure');else if(k==='f')fit();
 });
 addEventListener('keyup',e=>{if(e.key===' ')spaceDown=false});
 
