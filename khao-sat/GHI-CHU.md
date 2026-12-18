@@ -73,6 +73,13 @@ Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp th
 - **Excel**: trang *Lưu trữ* (ô tham số B4:B7 là nguồn cho công thức GB/ngày, TB, số ổ) và trang *PoE* (SUMIF/COUNTIF theo nhãn "Tầng · tên").
 
 ---
+## Xuất PDF
+- Nút **Xuất PDF…** (cột trái, nhóm *Phân tích*) mở hộp chọn nội dung: tổng hợp + cảnh báo, mặt bằng từng tầng, báo giá, bảng đi dây, lưu trữ & PoE. Khổ A4 ngang.
+- **Không dùng thư viện, không nhúng phông**: mỗi trang được vẽ ra canvas 1754×1240 px (150 dpi) bằng `pdfPage`, đổi sang JPEG rồi `buildPdf` đóng gói tay (catalog, pages, mỗi trang một ảnh `DCTDecode`, bảng xref). Nhờ vậy tiếng Việt luôn đúng; đổi lại chữ trong PDF là ảnh, không chọn / sao chép được.
+- **Bảng nhiều dòng** được cắt trang bằng `pdfFlow` (chiều cao hàng cố định; sang trang mới thì lặp lại hàng tiêu đề, không để tiêu đề mục mồ côi cuối trang).
+- **Mặt bằng**: `capturePlan` mượn chính bộ vẽ trên màn hình — tạm đổi `W/H/dpr`, đặt giao diện sáng, bỏ chọn, `fit()` + `render()`, chép ra canvas rồi khôi phục (`resize()`). Vì vậy in đúng theo các **lớp đang bật** (Wi-Fi, DORI, dây cáp, ảnh nền…). Cột phải có số liệu tầng, % phủ và chú giải (`hudRows`); dưới bản vẽ có thước tỉ lệ.
+- Đã kiểm tra bằng `pdfinfo` / `pypdf` (hợp lệ, A4) và xem ảnh các trang.
+
 ## Xuất Excel
 - Nút **Excel** ở thanh trên xuất một file `.xlsx` gồm 10–11 trang (thêm *Giếng trời* khi có): *Tổng quan* (tham số, tổng hợp theo tầng, % vùng phủ, cảnh báo), *Báo giá*, *Thiết bị*, *Bảng dây*, *DORI*, *Lưu trữ*, *PoE*, *Cửa*, *Tường*, *Phòng*.
 - File được dựng hoàn toàn trong trình duyệt, không dùng thư viện: `buildXlsx()` tạo các trang tính SpreadsheetML (chuỗi nội tuyến, 13 kiểu ô, cố định hàng tiêu đề) rồi `zipStore()` đóng gói ZIP không nén (tự tính CRC-32).

@@ -116,6 +116,7 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
     <button class="btn" id="bClrAuto" style="width:100%;justify-content:center">Xoá dây tự động</button>
     <h4>Phân tích</h4>
     <button class="btn" id="bStore" style="width:100%;justify-content:center">Lưu trữ &amp; PoE…</button>
+    <button class="btn" id="bPdf" style="width:100%;justify-content:center;margin-top:6px">Xuất PDF…</button>
     <h4>Ảnh nền</h4>
     <button class="btn" id="bBg" style="width:100%;justify-content:center">Thêm ảnh nền…</button>
     <input type="file" id="imgFile" accept="image/*" hidden>
@@ -781,12 +782,15 @@ function stats(){
   return o;
 }
 const pct=v=>v==null?'—':Math.round(v*100)+'%';
-function drawHud(){
+function hudRows(){
   const rows=[];
   if(layers.wifi)rows.push(['#22c55e','≥ −55 dBm rất mạnh'],['#84cc16','−62 mạnh'],['#eab308','−67 gọi video'],['#f97316','−72 lướt web'],['#ef4444','−80 yếu'],['#7f1d1d','−88 mất kết nối']);
   if(layers.dori)DORI.forEach(l=>rows.push([`rgba(${l.c},.8)`,`${l.n} ≥ ${l.ppm} px/m`]));
   else if(layers.cam)rows.push(['rgba(251,113,133,.6)','Vùng nhìn camera (bị tường chắn)']);
   if(layers.audio)rows.push(['rgba(251,191,36,.6)','Loa nghe rõ (≥ ồn nền + 10 dB)']);
+    return rows}
+function drawHud(){
+  const rows=hudRows();
   const h=document.getElementById('hud');h.style.display=rows.length?'block':'none';
   h.innerHTML=rows.map(r=>`<div class="row"><i style="background:${r[0]}"></i>${r[1]}</div>`).join('');
 }
@@ -1366,8 +1370,180 @@ function storeDialog(){
     if(e.type==='number'){if(isNaN(v)){storeDialog();return}v=Math.min(+e.max,Math.max(+e.min,v))}
     pushUndo();S.cfg[k]=v;autosave();renderProps();storeDialog()});
 }
+/* ============ Xuất PDF ============ */
+// Mỗi trang A4 ngang được vẽ ra canvas (150 dpi) rồi nhúng vào PDF dưới dạng ảnh JPEG: nhờ vậy tiếng Việt luôn đúng,
+// không cần nhúng phông. Đổi lại chữ trong PDF không chọn / sao chép được.
+const PG={w:1754,h:1240,m:70,y0:170,bot:1130};
+const PCAP=PG.bot-PG.y0;
+const PFONT=()=>(css('--font')||'system-ui')+', "Segoe UI", Arial, sans-serif';
+const MC=document.createElement('canvas').getContext('2d');
+function fitText(g,t,w){if(g.measureText(t).width<=w)return t;while(t.length>1&&g.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
+function wrapLines(t,w,font){MC.font=font;const out=[];let cur='';for(const word of String(t).split(/\s+/)){const nx=cur?cur+' '+word:word;if(cur&&MC.measureText(nx).width>w){out.push(cur);cur=word}else cur=nx}if(cur)out.push(cur);return out}
+const pdfTbl=(cols,head,rows,tot)=>[{t:'th',cols,cells:head},...rows.map((r,i)=>({t:'tr',cols,cells:r,z:i%2})),...(tot?[{t:'tot',cols,cells:tot}]:[])];
+const pdfNote=(text,c)=>wrapLines(text,PG.w-PG.m*2,'20px '+PFONT()).map(l=>({t:'p',text:l,c}));
+// xếp các mục (tiêu đề / hàng bảng / ghi chú) vào các trang; hàng bảng sang trang mới thì lặp lại hàng tiêu đề
+function pdfFlow(title,items){
+  const ht={h:54,th:38,tr:32,tot:36,p:28,gap:16},pages=[];let cur=null,y=0,th=null;
+  const open=()=>{cur={title,items:[]};pages.push(cur);y=0};open();
+  for(const it of items){
+    if(it.t==='th')th=it;
+    const need=it.t==='h'?ht.h+ht.th+ht.tr:ht[it.t];
+    if(y>0&&y+need>PCAP){open();if((it.t==='tr'||it.t==='tot')&&th){cur.items.push(th);y+=ht.th}}
+    cur.items.push(it);y+=ht[it.t]}
+  return pages;
+}
+function pdfItems(g,items){
+  const F=PFONT(),ink='#1b2430',dim='#64748b',line='#cbd5e1',W0=PG.w-PG.m*2;let y=PG.y0;
+  for(const it of items){
+    if(it.t==='h'){g.font='bold 26px '+F;g.fillStyle=ink;g.textAlign='left';g.fillText(it.text,PG.m,y+34);y+=54}
+    else if(it.t==='gap')y+=16;
+    else if(it.t==='p'){g.font='20px '+F;g.fillStyle=it.c||dim;g.textAlign='left';g.fillText(it.text,PG.m,y+20);y+=28}
+    else{const hh=it.t==='th'?38:it.t==='tot'?36:32;
+      if(it.t==='th'){g.fillStyle='#0f766e';g.fillRect(PG.m,y,W0,hh)}else if(it.t==='tot'){g.fillStyle='#e2e8f0';g.fillRect(PG.m,y,W0,hh)}else if(it.z){g.fillStyle='#f1f5f9';g.fillRect(PG.m,y,W0,hh)}
+      g.font=(it.t==='tr'?'':'bold ')+'19px '+F;g.fillStyle=it.t==='th'?'#fff':ink;
+      let x=PG.m;it.cells.forEach((c,i)=>{const col=it.cols[i],w=col.w*W0;g.textAlign=col.a==='r'?'right':'left';
+        g.fillText(fitText(g,String(c),w-20),col.a==='r'?x+w-10:x+10,y+hh-10);x+=w});
+      g.strokeStyle=line;g.lineWidth=1;g.beginPath();g.moveTo(PG.m,y+hh);g.lineTo(PG.m+W0,y+hh);g.stroke();y+=hh}
+  }
+}
+// chụp mặt bằng một tầng bằng chính bộ vẽ trên màn hình (giao diện sáng, không chọn gì), rồi trả lại trạng thái cũ
+function capturePlan(fi,lw,lh,k){
+  const keep={cur:S.cur,sel,hover,view:{...view},theme:document.documentElement.dataset.theme||''};
+  S.cur=fi;sel=null;hover=null;document.documentElement.dataset.theme='light';
+  W=lw;H=lh;dpr=k;cv.width=Math.round(lw*k);cv.height=Math.round(lh*k);
+  let out;
+  try{fit();render();out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;out.getContext('2d').drawImage(cv,0,0);out.s=view.s}
+  finally{document.documentElement.dataset.theme=keep.theme;S.cur=keep.cur;sel=keep.sel;hover=keep.hover;view=keep.view;resize()}
+  return out;
+}
+function pdfPlanBody(g,fi){
+  const F=PFONT(),ink='#1b2430',dim='#64748b',line='#cbd5e1',f=S.floors[fi],A={x:PG.m,y:PG.y0,w:1230,h:894},k=1.5;
+  const cap=capturePlan(fi,A.w/k,A.h/k,k);
+  g.drawImage(cap,A.x,A.y);g.strokeStyle=line;g.lineWidth=2;g.strokeRect(A.x,A.y,A.w,A.h);
+  // thước tỉ lệ
+  const pxm=cap.s*k,L=[1,2,5,10,20,50].find(v=>v*pxm>=140)||50,by=A.y+A.h+34;
+  g.strokeStyle=ink;g.lineWidth=3;g.beginPath();g.moveTo(A.x,by-8);g.lineTo(A.x,by);g.lineTo(A.x+L*pxm,by);g.lineTo(A.x+L*pxm,by-8);g.stroke();
+  g.fillStyle=ink;g.font='19px '+F;g.textAlign='left';g.fillText(L+' m',A.x+L*pxm+12,by+2);
+  g.fillStyle=dim;g.textAlign='right';g.fillText('Tỉ lệ theo thước bên trái · ước lượng, cần đo thực tế',A.x+A.w,by+2);
+  // cột bên phải
+  const x0=A.x+A.w+34,w0=PG.w-PG.m-x0;let y=A.y;
+  const cur=S.cur;S.cur=fi;const st=stats();S.cur=cur;
+  const cnt=t=>f.devices.filter(d=>d.type===t).length;
+  g.textAlign='left';g.font='bold 22px '+F;g.fillStyle=ink;g.fillText(f.name,x0,y+22);y+=40;
+  const kv=(a,b)=>{g.font='18px '+F;g.fillStyle=dim;g.textAlign='left';g.fillText(a,x0,y+18);g.fillStyle=ink;g.textAlign='right';g.fillText(b,x0+w0,y+18);
+    g.strokeStyle='#e2e8f0';g.lineWidth=1;g.beginPath();g.moveTo(x0,y+28);g.lineTo(x0+w0,y+28);g.stroke();y+=34};
+  kv('Camera / AP / loa',`${cnt('cam')} / ${cnt('ap')} / ${cnt('spk')}`);
+  kv('Tường',`${f.walls.length} · ${f.walls.reduce((t,w)=>t+wallLen(w),0).toFixed(1)} m`);
+  kv('Diện tích phòng',f.rooms.reduce((t,r)=>t+r.w*r.h,0).toFixed(1)+' m²');
+  kv('Cửa đi / cửa sổ',`${f.openings.filter(o=>OPEN_TYPES[o.type].kind==='door').length} / ${f.openings.filter(o=>OPEN_TYPES[o.type].kind==='window').length}`);
+  kv('Dây cáp',`${f.cables.length} · ${f.cables.reduce((t,c)=>t+cableMeters(c,f),0).toFixed(0)} m`);
+  y+=6;
+  const bar=(l,v,c)=>{g.font='18px '+F;g.fillStyle=dim;g.textAlign='left';g.fillText(l,x0,y+18);g.fillStyle=ink;g.textAlign='right';g.fillText(pct(v),x0+w0,y+18);
+    g.fillStyle='#e2e8f0';g.fillRect(x0,y+26,w0,8);g.fillStyle=c;g.fillRect(x0,y+26,w0*(v||0),8);y+=48};
+  bar(`Wi-Fi ≥ ${S.cfg.thr} dBm`,st.wifi,'#22c55e');bar('Camera nhìn thấy',st.cam,'#fb7185');bar('Loa nghe rõ',st.spk,'#fbbf24');
+  if(st.dori){bar('Phát hiện ≥ 25 px/m',st.dori.D,'#60a5fa');bar('Nhận dạng ≥ 125 px/m',st.dori.R,'#f59e0b')}
+  y+=4;g.font='bold 20px '+F;g.fillStyle=ink;g.textAlign='left';g.fillText('Chú giải',x0,y+18);y+=32;
+  const sw=(col,t,circle)=>{g.fillStyle=col;g.beginPath();if(circle)g.arc(x0+9,y+9,8,0,7);else g.rect(x0,y,18,18);g.fill();
+    g.font='17px '+F;g.fillStyle=ink;g.textAlign='left';g.fillText(fitText(g,t,w0-30),x0+28,y+15);y+=26};
+  hudRows().forEach(r=>sw(r[0],r[1]));
+  [['cam','Camera'],['ap','Wi-Fi (AP)'],['spk','Loa'],['nvr','Đầu ghi · switch · amply'],['shaft','Trục kỹ thuật']].forEach(([t,n])=>sw(TYPES[t].color,n,true));
+}
+function pdfPage(g,p,n,N,date){
+  const F=PFONT(),ink='#1b2430',dim='#64748b',line='#cbd5e1';
+  g.fillStyle='#fff';g.fillRect(0,0,PG.w,PG.h);g.textBaseline='alphabetic';
+  g.fillStyle=ink;g.font='bold 30px '+F;g.textAlign='left';g.fillText(fitText(g,S.name,1250),PG.m,PG.m+30);
+  g.font='22px '+F;g.fillStyle=dim;g.fillText(p.title,PG.m,PG.m+64);
+  g.textAlign='right';g.fillText(date,PG.w-PG.m,PG.m+30);
+  g.strokeStyle='#0f766e';g.lineWidth=3;g.beginPath();g.moveTo(PG.m,PG.m+82);g.lineTo(PG.w-PG.m,PG.m+82);g.stroke();
+  if(p.plan!=null)pdfPlanBody(g,p.plan);else pdfItems(g,p.items);
+  g.font='17px '+F;g.fillStyle=dim;g.textAlign='left';g.fillText('KhảoSát · số liệu là ước lượng lý thuyết, cần đo / nghiệm thu thực tế',PG.m,PG.h-PG.m+10);
+  g.textAlign='right';g.fillText(`Trang ${n}/${N}`,PG.w-PG.m,PG.h-PG.m+10);
+}
+const jpegBytes=c=>{const b=atob(c.toDataURL('image/jpeg',.9).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return{b:u,w:c.width,h:c.height}};
+function buildPdf(imgs){
+  const enc=new TextEncoder(),parts=[],off=[];let pos=0;
+  const push=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);pos+=u.length};
+  const obj=(n,fn)=>{off[n]=pos;push(n+' 0 obj\n');fn();push('\nendobj\n')};
+  push('%PDF-1.4\n%âãÏÓ\n');
+  const N=imgs.length,pageId=i=>3+3*i;
+  obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>push(`<< /Type /Pages /Count ${N} /Kids [${imgs.map((_,i)=>pageId(i)+' 0 R').join(' ')}] >>`));
+  imgs.forEach((im,i)=>{const p=pageId(i),c=p+1,m=p+2,cs=`q 842 0 0 595 0 0 cm /Im0 Do Q`;
+    obj(p,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 ${m} 0 R >> >> /Contents ${c} 0 R >>`));
+    obj(c,()=>push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(m,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.b.length} >>\nstream\n`);push(im.b);push('\nendstream')})});
+  const info=3+3*N;
+  obj(info,()=>push(`<< /Title (${asc(S.name||'Khao sat')||'Khao sat'}) /Producer (KhaoSat) >>`));
+  const xr=pos,total=info+1;
+  push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for(let n=1;n<total;n++)push(String(off[n]).padStart(10,'0')+' 00000 n \n');
+  push(`trailer\n<< /Size ${total} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xr}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+function pdfPages(o){
+  const pages=[],R=(a,b)=>({w:a,a:b}),vnd0=n=>Math.round(n).toLocaleString('vi-VN');
+  if(o.sum){
+    const cols=[R(.14,'l'),R(.08,'r'),R(.07,'r'),R(.07,'r'),R(.12,'r'),R(.1,'r'),R(.1,'r'),R(.09,'r'),R(.08,'r'),R(.08,'r'),R(.07,'r')];
+    const cur=S.cur,rows=[],warns=[],sum=new Array(8).fill(0);
+    S.floors.forEach((f,i)=>{S.cur=i;const st=stats();const cnt=t=>f.devices.filter(d=>d.type===t).length;
+      const wl=f.walls.reduce((t,w)=>t+wallLen(w),0),ar=f.rooms.reduce((t,r)=>t+r.w*r.h,0),cb=f.cables.reduce((t,c)=>t+cableMeters(c,f),0);
+      [cnt('cam'),cnt('ap'),cnt('spk'),cnt('nvr'),wl,ar,cb].forEach((v,k)=>sum[k]+=v);
+      rows.push([f.name,cnt('cam'),cnt('ap'),cnt('spk'),cnt('nvr'),wl.toFixed(1),ar.toFixed(1),cb.toFixed(0),pct(st.wifi),pct(st.cam),pct(st.spk)]);
+      st.warn.forEach(w=>warns.push(f.name+': '+w))});
+    S.cur=cur;
+    const items=[{t:'h',text:'Tổng hợp theo tầng'},...pdfTbl(cols,['Tầng','Camera','AP','Loa','Đầu ghi/SW','Tường (m)','Phòng (m²)','Dây (m)','Wi-Fi','Camera','Loa'],rows,['Tổng',sum[0],sum[1],sum[2],sum[3],sum[4].toFixed(1),sum[5].toFixed(1),sum[6].toFixed(0),'','','']),
+      {t:'gap'},...pdfNote(`Tham số: n = ${S.cfg.pathN} · ngưỡng Wi-Fi ${S.cfg.thr} dBm · ồn nền ${S.cfg.noise} dB · sóng xuyên sàn ${S.cfg.xfloor?'bật ('+S.cfg.floorLoss+' dB/sàn)':'tắt'}. Phần trăm phủ chỉ tính cho các "Phòng" đã vẽ.`),
+      {t:'gap'},{t:'h',text:'Cảnh báo'},...(warns.length?[...new Set(warns)].flatMap(w=>pdfNote('• '+w,'#b45309')):[{t:'p',text:'Không có cảnh báo.'}])];
+    pages.push(...pdfFlow('Tổng hợp dự án',items));
+  }
+  if(o.plan)S.floors.forEach((f,i)=>pages.push({title:'Mặt bằng — '+f.name,plan:i}));
+  if(o.quote){const rows=bom(),total=rows.reduce((t,r)=>t+priceOf(r)*r.qty,0),cols=[R(.52,'l'),R(.1,'r'),R(.19,'r'),R(.19,'r')];
+    const items=rows.length?[...pdfTbl(cols,['Hạng mục','SL','Đơn giá (đ)','Thành tiền (đ)'],rows.map(r=>[TYPES[r.type].label+' · '+r.mod.name,r.qty,vnd0(priceOf(r)),vnd0(priceOf(r)*r.qty)]),['Tổng cộng','','',vnd0(total)]),{t:'gap'},...pdfNote('Đơn giá tham khảo, chưa gồm nhân công, phụ kiện và VAT.')]:[{t:'p',text:'Chưa có thiết bị nào trên bản vẽ.'}];
+    pages.push(...pdfFlow('Báo giá thiết bị',items))}
+  if(o.cable){const rows=[],tot={cat6:0,audio:0},cols=[R(.13,'l'),R(.2,'l'),R(.2,'l'),R(.2,'l'),R(.14,'l'),R(.13,'r')];
+    S.floors.forEach(f=>f.cables.forEach(c=>{const a=f.devices.find(x=>x.id===c.from),b=f.devices.find(x=>x.id===c.to);if(!a||!b)return;const m=cableMeters(c,f);tot[c.type]+=m;
+      rows.push([f.name,a.name,b.name,CABLE[c.type].name,c.auto?'Tự động':'Vẽ tay',m.toFixed(1)])}));
+    const items=rows.length?[...pdfTbl(cols,['Tầng','Từ','Đến','Loại','Kiểu','Dài (m)'],rows),{t:'gap'},{t:'h',text:'Tổng hợp'},
+      ...pdfTbl([R(.6,'l'),R(.2,'r'),R(.2,'r')],['Loại','Tổng (m)','Số cuộn'],[[CABLE.cat6.name+' (cuộn 305 m)',tot.cat6.toFixed(1),Math.ceil(tot.cat6/305)],[CABLE.audio.name+' (cuộn 100 m)',tot.audio.toFixed(1),Math.ceil(tot.audio/100)]]),
+      {t:'gap'},...pdfNote(`Chiều dài = đường đi + leo tường (${S.cfg.climb} m mỗi đầu) + đi trong trục kỹ thuật, cộng dự phòng ${S.cfg.slack}%.`)]:[{t:'p',text:'Chưa có dây nào.'}];
+    pages.push(...pdfFlow('Bảng đi dây',items))}
+  if(o.store){const sc=storageCalc(),pc=poeCalc(),c=S.cfg,items=[{t:'h',text:'Lưu trữ ghi hình'},
+      ...pdfNote(`Lưu ${c.days} ngày · ${c.hours} giờ/ngày · ${CODEC[c.codec].n} · ${REC[c.rec].n} · dự phòng ${c.reserve}% · ổ ${c.hddTB} TB.`)];
+    if(sc.nvs.length){items.push(...pdfTbl([R(.3,'l'),R(.1,'r'),R(.16,'r'),R(.12,'r'),R(.1,'r'),R(.22,'r')],['Đầu ghi','Kênh','Mbps / tối đa','GB/ngày','TB cần','Ổ cứng'],
+      sc.nvs.map(n=>[n.label,`${n.rows.length}/${n.m.ports}`,`${n.mb.toFixed(1)} / ${n.m.inMbps}`,n.gb.toFixed(0),n.tb.toFixed(2),`${n.disks} × ${c.hddTB} TB (${n.m.bays} khay)`]),
+      ['Cả dự án',sc.cams.length,sc.mb.toFixed(1),sc.gb.toFixed(0),sc.tb.toFixed(2),sc.disks+' ổ']))}else items.push({t:'p',text:'Chưa có đầu ghi NVR.'});
+    if(sc.cams.length)items.push({t:'gap'},{t:'h',text:'Camera'},...pdfTbl([R(.2,'l'),R(.09,'l'),R(.06,'r'),R(.08,'l'),R(.17,'l'),R(.08,'r'),R(.09,'r'),R(.23,'l')],['Camera','Độ phân giải','FPS','Codec','Chế độ','Mbps','GB/ngày','Đầu ghi'],
+      sc.cams.map(r=>[r.fl+' · '+r.d.name,r.s.res,r.s.fps,CODEC[r.s.codec].n,REC[r.s.rec].n,r.mb.toFixed(2),r.gb.toFixed(1),r.nv||'Chưa gán'])));
+    items.push({t:'gap'},{t:'h',text:'Ngân sách PoE'});
+    if(pc.sw.length)items.push(...pdfTbl([R(.3,'l'),R(.1,'r'),R(.2,'r'),R(.1,'r'),R(.3,'l')],['Thiết bị cấp nguồn','Số TB','Tải / ngân sách','Mức tải','Chuẩn PoE'],
+      pc.sw.map(t=>[t.label,t.devs.length,`${t.w.toFixed(0)} / ${t.budget} W`,Math.round(t.pct*100)+'%',POE_NAME[t.m.poe]]),['Cả dự án',pc.sw.reduce((t,s)=>t+s.devs.length,0),`${pc.w.toFixed(0)} / ${pc.budget} W`,'','']));
+    else items.push({t:'p',text:'Chưa có switch PoE / đầu ghi có PoE.'});
+    if(pc.devs.length)items.push({t:'gap'},{t:'h',text:'Thiết bị cần PoE'},...pdfTbl([R(.28,'l'),R(.12,'r'),R(.25,'l'),R(.35,'l')],['Thiết bị','Công suất','Chuẩn cần','Cấp nguồn từ'],
+      pc.devs.map(r=>[r.fl+' · '+r.d.name,r.w+' W',POE_NAME[r.need],r.sw?r.sw+(r.bad?' (không đủ chuẩn)':''):'Chưa nối'])));
+    pages.push(...pdfFlow('Lưu trữ ghi hình & PoE',items))}
+  return pages;
+}
+function exportPdf(o){
+  try{
+    const pages=pdfPages(o);if(!pages.length){toast('Chưa chọn nội dung nào');return}
+    const date=new Date().toLocaleDateString('vi-VN'),imgs=pages.map((p,i)=>{const c=document.createElement('canvas');c.width=PG.w;c.height=PG.h;pdfPage(c.getContext('2d'),p,i+1,pages.length,date);return jpegBytes(c)});
+    dl(fname()+'.pdf',buildPdf(imgs));toast(`Đã xuất PDF (${pages.length} trang)`);
+  }catch(e){console.error(e);toast('Không xuất được PDF: '+e.message)}
+}
+function pdfDialog(){
+  const d=document.getElementById('dlg');d.style.width='min(460px,94vw)';
+  const ck=(id,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:7px 0"><input type="checkbox" id="${id}" checked>${t}</label>`;
+  d.innerHTML=`<h3 style="margin:0 0 4px">Xuất PDF — ${esc(S.name)}</h3>
+  <div class="lbl" style="text-transform:none;letter-spacing:0">Khổ A4 ngang. Mặt bằng từng tầng in theo các lớp đang bật (Wi-Fi, DORI, Dây cáp…) — bật lớp muốn in trước khi xuất.</div>
+  <div style="margin:10px 0">${ck('pSum','Tổng hợp dự án và cảnh báo')}${ck('pPlan','Mặt bằng từng tầng ('+S.floors.length+' trang)')}${ck('pQuote','Báo giá thiết bị')}${ck('pCab','Bảng đi dây')}${ck('pStore','Lưu trữ ghi hình &amp; PoE')}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="pCancel">Huỷ</button><button class="btn pri" id="pGo">Xuất PDF</button></div>`;
+  d.addEventListener('close',()=>{d.style.width=''},{once:true});
+  d.showModal();
+  d.querySelector('#pCancel').onclick=()=>d.close();
+  d.querySelector('#pGo').onclick=()=>{const o={sum:pSum.checked,plan:pPlan.checked,quote:pQuote.checked,cable:pCab.checked,store:pStore.checked};d.close();toast('Đang tạo PDF…');setTimeout(()=>exportPdf(o),80)};
+}
 bQuote.onclick=quote;
-bCables.onclick=cablesDialog;bStore.onclick=storeDialog;bXlsx.onclick=exportXlsx;bAuto.onclick=()=>autoRoute();
+bCables.onclick=cablesDialog;bStore.onclick=storeDialog;bPdf.onclick=pdfDialog;bXlsx.onclick=exportXlsx;bAuto.onclick=()=>autoRoute();
 bClrAuto.onclick=()=>{const f=fl(),n=f.cables.filter(c=>c.auto).length;if(!n){toast('Không có dây tự động nào');return}pushUndo();f.cables.filter(c=>c.auto).forEach(c=>dropChain(chainOf(c)));changed();toast('Đã xoá '+n+' dây tự động')};
 
 /* ============ Dự án mẫu ============ */
