@@ -73,6 +73,15 @@ Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp th
 - **Excel**: trang *Lưu trữ* (ô tham số B4:B7 là nguồn cho công thức GB/ngày, TB, số ổ) và trang *PoE* (SUMIF/COUNTIF theo nhãn "Tầng · tên").
 
 ---
+## Căn các tầng
+Các tính toán liên tầng (Wi-Fi xuyên sàn, trục kỹ thuật, giếng trời) đều giả định mọi tầng dùng chung gốc toạ độ, nên có công cụ để căn chúng cho khớp. Mở ở bảng thuộc tính (bỏ chọn mọi thứ) → mục **Căn các tầng**, hoặc bấm phím **J**.
+- **Tầng đối chiếu** (`refFloor`, mặc định là tầng ngay dưới): lớp *Tầng đối chiếu* vẽ mờ ảnh nền của tầng đó, tường (nét tím đứt), trục kỹ thuật (hình thoi), giếng trời và thiết bị (chấm) ngay trên tầng đang xem.
+- **Căn theo điểm** (`tool==='align'`): bấm 1 điểm trên tầng này, rồi bấm vị trí đích của nó trên nét tím.
+  - *Dời / xoay ảnh nền*: dời ảnh theo vector đó, sau đó có thể bấm thêm cặp điểm thứ hai để xoay + co giãn quanh điểm đích thứ nhất (`alignSimilar`: `k = |q2−q1| / |p2−q1|`, góc = chênh góc hai vector). Chỉ ảnh nền thay đổi, tường / thiết bị giữ nguyên.
+  - *Dời cả tầng*: dời toàn bộ nội dung của tầng (tường, phòng, giếng, thiết bị, điểm gấp của dây, ảnh nền) bằng `shiftFloor`. Dùng khi cả tầng được vẽ lệch gốc.
+- **Chép vị trí ảnh nền** từ tầng đối chiếu: chép tâm và góc xoay; chép cả bề rộng nếu hai ảnh cùng tỉ lệ khung.
+- Mọi thao tác hoàn tác được (Ctrl+Z). Esc kết thúc căn khi đã khớp sau cặp điểm đầu.
+
 ## Xuất PDF
 - Nút **Xuất PDF…** (cột trái, nhóm *Phân tích*) mở hộp chọn nội dung: tổng hợp + cảnh báo, mặt bằng từng tầng, báo giá, bảng đi dây, lưu trữ & PoE. Khổ A4 ngang.
 - **Không dùng thư viện, không nhúng phông**: mỗi trang được vẽ ra canvas 1754×1240 px (150 dpi) bằng `pdfPage`, đổi sang JPEG rồi `buildPdf` đóng gói tay (catalog, pages, mỗi trang một ảnh `DCTDecode`, bảng xref). Nhờ vậy tiếng Việt luôn đúng; đổi lại chữ trong PDF là ảnh, không chọn / sao chép được.
@@ -104,5 +113,5 @@ Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp th
 - Bitrate và công suất PoE là số ước lượng theo nhóm sản phẩm; thông số thực tế còn phụ thuộc hãng, cảnh quay (nhiều chuyển động tốn hơn), tia hồng ngoại / sưởi của camera.
 
 ## Hướng mở rộng gợi ý
-1. Căn ảnh nền các tầng chồng nhau cho cùng mốc.
+1. Nhập bản vẽ DXF làm ảnh nền hoặc tường.
 2. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
