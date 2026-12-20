@@ -69,6 +69,7 @@ footer{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 12px;
 #toast.on{opacity:1}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(720px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
+td select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
 .pf{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--dim)}
 .pf input,.pf select{width:118px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px;color:var(--text)}
 #dlg3 table{font-size:12px}#dlg3 h4{margin:14px 0 2px}
@@ -116,10 +117,12 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
     <button class="btn" id="bClrAuto" style="width:100%;justify-content:center">Xoá dây tự động</button>
     <h4>Phân tích</h4>
     <button class="btn" id="bStore" style="width:100%;justify-content:center">Lưu trữ &amp; PoE…</button>
+    <button class="btn" id="bDxf" style="width:100%;justify-content:center;margin-top:6px">Nhập DXF…</button>
     <button class="btn" id="bPdf" style="width:100%;justify-content:center;margin-top:6px">Xuất PDF…</button>
     <h4>Ảnh nền</h4>
     <button class="btn" id="bBg" style="width:100%;justify-content:center">Thêm ảnh nền…</button>
     <input type="file" id="imgFile" accept="image/*" hidden>
+    <input type="file" id="dxfFile" accept=".dxf,text/plain" hidden>
   </aside>
 
   <div id="sub">
@@ -1425,6 +1428,152 @@ function storeDialog(){
     if(e.type==='number'){if(isNaN(v)){storeDialog();return}v=Math.min(+e.max,Math.max(+e.min,v))}
     pushUndo();S.cfg[k]=v;autosave();renderProps();storeDialog()});
 }
+/* ============ Nhập bản vẽ DXF ============ */
+// Đọc DXF dạng chữ (ASCII): LINE, LWPOLYLINE, POLYLINE, ARC, CIRCLE, INSERT (block lồng nhau). Chưa hỗ trợ SPLINE, ELLIPSE, HATCH, TEXT, DXF nhị phân.
+const DXF_UNITS={mm:.001,cm:.01,m:1,in:.0254,ft:.3048};
+const DXF_INS={1:'in',2:'ft',4:'mm',5:'cm',6:'m'};
+let dxfS=null;
+const mmul=(P,M)=>[P[0]*M[0]+P[2]*M[1],P[1]*M[0]+P[3]*M[1],P[0]*M[2]+P[2]*M[3],P[1]*M[2]+P[3]*M[3],P[0]*M[4]+P[2]*M[5]+P[4],P[1]*M[4]+P[3]*M[5]+P[5]];
+const mapp=(M,x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]];
+function arcPts(cx,cy,r,a0,a1){const n=Math.max(4,Math.ceil(Math.abs(a1-a0)/(Math.PI/18))),o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o}
+function bulgePts(a,b,bu){ // các điểm trung gian của cung nối a→b có độ phồng bu
+  const dx=b[0]-a[0],dy=b[1]-a[1];if(Math.hypot(dx,dy)<1e-9||Math.abs(bu)<1e-6)return[];
+  const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,k=(1-bu*bu)/(4*bu),cx=mx-dy*k,cy=my+dx*k,r=Math.hypot(a[0]-cx,a[1]-cy),a0=Math.atan2(a[1]-cy,a[0]-cx),th=4*Math.atan(bu);
+  return arcPts(cx,cy,r,a0,a0+th).slice(1,-1)}
+function parseDxf(text){
+  if(/^AutoCAD Binary DXF/.test(text.slice(0,30)))throw new Error('File DXF nhị phân — hãy lưu lại ở dạng ASCII DXF');
+  const L=text.split(/\r?\n/),recs=[];let cur=null;
+  for(let i=0;i+1<L.length;i+=2){const c=parseInt(L[i],10);if(isNaN(c)){if(!recs.length&&!cur)throw new Error('Không phải file DXF');continue}
+    const v=L[i+1].trim();if(c===0){cur={t:v,g:[]};recs.push(cur)}else if(cur)cur.g.push([c,v])}
+  if(!recs.some(r=>r.t==='SECTION'))throw new Error('Không phải file DXF');
+  const gv=(g,c,d)=>{const x=g.find(p=>p[0]===c);return x?x[1]:d},gn=(g,c,d)=>{const x=g.find(p=>p[0]===c);return x?parseFloat(x[1]):d};
+  let sec='',hdr={},blocks={},cb=null,ents=[],poly=null;
+  for(const r of recs){
+    if(r.t==='SECTION'){sec=gv(r.g,2,'');if(sec==='HEADER'){let name='';for(const[c,v]of r.g){if(c===9)name=v;else if(name&&!(name in hdr)){hdr[name]=v}}}continue}
+    if(r.t==='ENDSEC'){sec='';poly=null;continue}
+    if(sec==='BLOCKS'){if(r.t==='BLOCK'){cb={name:gv(r.g,2,''),base:[gn(r.g,10,0),gn(r.g,20,0)],ents:[]};blocks[cb.name]=cb;poly=null;continue}
+      if(r.t==='ENDBLK'){cb=null;poly=null;continue}if(!cb)continue}
+    else if(sec!=='ENTITIES')continue;
+    const dest=sec==='BLOCKS'?cb.ents:ents;
+    if(r.t==='POLYLINE'){poly={t:'POLYLINE',g:r.g,v:[]};dest.push(poly);continue}
+    if(r.t==='VERTEX'&&poly){poly.v.push(r.g);continue}
+    if(r.t==='SEQEND'){poly=null;continue}
+    dest.push(r)}
+  const ins=parseInt(hdr['$INSUNITS']||'0',10),polys=[],layers={},skipped={};let budget=300000;
+  const emit=(layer,pts,closed,M)=>{if(pts.length<2)return;const q=pts.map(p=>mapp(M,p[0],p[1]));if(closed&&q.length>2)q.push(q[0]);polys.push({layer,pts:q});(layers[layer]=layers[layer]||{n:0}).n++};
+  const walk=(list,M,lay0,depth)=>{
+    for(const e of list){if(--budget<0)return;const g=e.g,ly=gv(g,8,'0'),layer=(ly==='0'&&lay0)?lay0:ly;
+      if(e.t==='LINE')emit(layer,[[gn(g,10,0),gn(g,20,0)],[gn(g,11,0),gn(g,21,0)]],false,M);
+      else if(e.t==='LWPOLYLINE'){const v=[];for(const[c,x]of g){if(c===10)v.push({p:[parseFloat(x),0],b:0});else if(c===20&&v.length)v[v.length-1].p[1]=parseFloat(x);else if(c===42&&v.length)v[v.length-1].b=parseFloat(x)}
+        const closed=(parseInt(gv(g,70,'0'),10)&1)===1,pts=[];
+        v.forEach((q,i)=>{pts.push(q.p);const nx=v[i+1]||(closed?v[0]:null);if(q.b&&nx)pts.push(...bulgePts(q.p,nx.p,q.b))});emit(layer,pts,closed,M)}
+      else if(e.t==='POLYLINE'){const vs=e.v.filter(h=>!((parseInt(gv(h,70,'0'),10))&(16|128))),pts=[];
+        vs.forEach((h,i)=>{const p=[gn(h,10,0),gn(h,20,0)],bu=gn(h,42,0);pts.push(p);const nx=vs[i+1];if(bu&&nx)pts.push(...bulgePts(p,[gn(nx,10,0),gn(nx,20,0)],bu))});
+        emit(layer,pts,(parseInt(gv(g,70,'0'),10)&1)===1,M)}
+      else if(e.t==='ARC'){let a0=gn(g,50,0)*Math.PI/180,a1=gn(g,51,360)*Math.PI/180;if(a1<=a0)a1+=2*Math.PI;emit(layer,arcPts(gn(g,10,0),gn(g,20,0),gn(g,40,0),a0,a1),false,M)}
+      else if(e.t==='CIRCLE')emit(layer,arcPts(gn(g,10,0),gn(g,20,0),gn(g,40,0),0,2*Math.PI),false,M);
+      else if(e.t==='INSERT'){const b=blocks[gv(g,2,'')];if(!b||depth>4)continue;
+        const sx=gn(g,41,1),sy=gn(g,42,1),rot=gn(g,50,0)*Math.PI/180,c=Math.cos(rot),s=Math.sin(rot);
+        const T=[c*sx,s*sx,-s*sy,c*sy,gn(g,10,0),gn(g,20,0)],B=[1,0,0,1,-b.base[0],-b.base[1]];
+        walk(b.ents,mmul(M,mmul(T,B)),layer,depth+1)}
+      else if(!['SEQEND','VERTEX','ATTRIB','ATTDEF'].includes(e.t))skipped[e.t]=(skipped[e.t]||0)+1}};
+  walk(ents,[1,0,0,1,0,0],'',0);
+  if(!polys.length)throw new Error('Không tìm thấy đường nét nào mà chương trình đọc được (LINE, POLYLINE, ARC, CIRCLE, INSERT)');
+  return{polys,layers,skipped,ins};
+}
+// gộp hai nét song song (tường 2 nét) thành một đường tim tường
+function mergeDouble(segs,maxT){
+  const info=segs.map(s=>{const dx=s[2]-s[0],dy=s[3]-s[1],L=Math.hypot(dx,dy);return{ux:dx/L,uy:dy/L,L}}),used=new Array(segs.length).fill(false),out=[];
+  for(let i=0;i<segs.length;i++){if(used[i])continue;const a=segs[i],A=info[i],nx=-A.uy,ny=A.ux;let best=null;
+    for(let j=i+1;j<segs.length;j++){if(used[j])continue;const B=info[j];if(Math.abs(A.ux*B.uy-A.uy*B.ux)>.03)continue;const b=segs[j];
+      const d1=(b[0]-a[0])*nx+(b[1]-a[1])*ny,d2=(b[2]-a[0])*nx+(b[3]-a[1])*ny;if(d1*d2<=0||Math.abs(d1-d2)>.05)continue;const d=(d1+d2)/2;if(Math.abs(d)<.04||Math.abs(d)>maxT)continue;
+      const t1=(b[0]-a[0])*A.ux+(b[1]-a[1])*A.uy,t2=(b[2]-a[0])*A.ux+(b[3]-a[1])*A.uy,lo=Math.max(0,Math.min(t1,t2)),hi=Math.min(A.L,Math.max(t1,t2)),ov=hi-lo;
+      if(ov<Math.max(.3,.5*Math.min(A.L,B.L)))continue;if(!best||ov>best.ov)best={j,ov,lo,hi,d,t1,t2}}
+    if(!best){out.push(a);continue}
+    used[best.j]=true;const{lo,hi,d}=best,P=(t,o)=>[a[0]+A.ux*t+nx*o,a[1]+A.uy*t+ny*o];
+    const c0=P(lo,d/2),c1=P(hi,d/2);out.push([c0[0],c0[1],c1[0],c1[1]]);
+    const jl=Math.min(best.t1,best.t2),jh=Math.max(best.t1,best.t2);
+    for(const[t0,t1,o]of[[0,lo,0],[hi,A.L,0],[jl,lo,d],[hi,jh,d]])if(t1-t0>=.3){const p0=P(t0,o),p1=P(t1,o);out.push([p0[0],p0[1],p1[0],p1[1]])}}
+  return out;
+}
+function dxfPlan(){
+  const D=dxfS,k=DXF_UNITS[D.unit],walls=[],bgp=[];
+  let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+  for(const p of D.polys){const m=D.layers[p.layer].mode;if(m==='skip')continue;
+    const q=p.pts.map(([x,y])=>[x*k,-y*k]);for(const[x,y]of q){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+    (m==='wall'?walls:bgp).push(q)}
+  const ok=x0<=x1;let ox=x0,oy=y0;if(D.reuse&&S.dxfOrigin){ox=S.dxfOrigin.ox;oy=S.dxfOrigin.oy}
+  let segs=[];const seen=new Set(),key=v=>Math.round(v*100);
+  for(const q of walls)for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i];if(Math.hypot(b[0]-a[0],b[1]-a[1])<D.minLen)continue;
+    const kk=[key(a[0]),key(a[1]),key(b[0]),key(b[1])],k1=kk.join(','),k2=[kk[2],kk[3],kk[0],kk[1]].join(',');if(seen.has(k1)||seen.has(k2))continue;seen.add(k1);segs.push([a[0]-ox,a[1]-oy,b[0]-ox,b[1]-oy])}
+  const raw=segs.length;if(D.merge&&segs.length<=4000)segs=mergeDouble(segs,D.thick);
+  return{segs,raw,bgp:bgp.map(q=>q.map(([x,y])=>[x-ox,y-oy])),ox,oy,ok,w:x1-x0,h:y1-y0,bb:ok?[x0-ox,y0-oy,x1-ox,y1-oy]:null};
+}
+function dxfDialog(){
+  const D=dxfS,d=document.getElementById('dlg'),keep=d.scrollTop;d.style.width='min(860px,96vw)';
+  const pl=D.plan=dxfPlan(),nl=Object.entries(D.layers);
+  const sel=(id,opts,cur)=>`<select id="${id}">${opts.map(([v,t])=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${t}</option>`).join('')}</select>`;
+  const MODES=[['skip','Bỏ qua'],['wall','Tường'],['bg','Ảnh nền']];
+  d.innerHTML=`<h3 style="margin:0 0 4px">Nhập DXF — ${esc(D.name)}</h3>
+  <div class="lbl" style="text-transform:none;letter-spacing:0">Chọn cách dùng cho từng lớp (layer): <b>Tường</b> biến nét thành tường để tính Wi-Fi / camera, <b>Ảnh nền</b> vẽ nét thành ảnh để bạn đồ lại. Nhập vào tầng "${esc(fl().name)}".</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:10px 0">
+    <label class="pf">Đơn vị bản vẽ${sel('xUnit',[['mm','mm'],['cm','cm'],['m','m'],['in','inch'],['ft','feet']],D.unit)}</label>
+    <label class="pf">Vật liệu tường${sel('xMat',Object.entries(MATERIALS).map(([k,m])=>[k,m.name]),D.mat)}</label>
+    <label class="pf">Bỏ nét ngắn hơn (m)<input id="xMin" type="number" step="0.01" min="0" value="${D.minLen}"></label>
+    <label class="pf">Gộp tường 2 nét<span style="display:flex;gap:6px;align-items:center"><input id="xMerge" type="checkbox" style="width:auto" ${D.merge?'checked':''}> dày ≤ <input id="xThick" type="number" step="0.05" min="0.05" value="${D.thick}" style="width:70px"> m</span></label>
+    ${S.dxfOrigin?`<label class="pf">Gốc toạ độ<span style="display:flex;gap:6px;align-items:center"><input id="xReuse" type="checkbox" style="width:auto" ${D.reuse?'checked':''}> giống lần nhập trước</span></label>`:''}
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start">
+    <canvas id="xPrev" width="520" height="300" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px"></canvas>
+    <div style="max-height:300px;overflow:auto"><table style="margin:0"><tr><th>Lớp</th><th class="n">Nét</th><th>Dùng làm</th></tr>
+      ${nl.map(([n,l],i)=>`<tr><td title="${esc(n)}">${esc(n.length>18?n.slice(0,17)+'…':n)}</td><td class="n">${l.n}</td><td><select data-xl="${i}">${MODES.map(([v,t])=>`<option value="${v}" ${l.mode===v?'selected':''}>${t}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
+  </div>
+  <div class="lbl" style="text-transform:none;letter-spacing:0;margin-top:8px">${pl.ok?`Kích thước bản vẽ ≈ ${pl.w.toFixed(1)} × ${pl.h.toFixed(1)} m. `:''}Tường: <b>${pl.segs.length}</b>${D.merge&&pl.raw!==pl.segs.length?` (từ ${pl.raw} nét)`:''} · nét vẽ ảnh nền: <b>${pl.bgp.length}</b>${Object.keys(D.skipped).length?` · không đọc được: ${Object.entries(D.skipped).map(([k,v])=>k+' ×'+v).join(', ')}`:''}</div>
+  ${pl.ok&&(pl.w>500||pl.h>500)?'<div class="warn" style="margin-top:6px">Kích thước lớn bất thường — kiểm tra lại đơn vị bản vẽ.</div>':''}
+  ${pl.segs.length>3000?'<div class="warn" style="margin-top:6px">Nhiều hơn 3000 tường sẽ làm chương trình chậm — nên đưa bớt lớp sang "Ảnh nền" hoặc bật gộp tường 2 nét.</div>':''}
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" id="xNo">Huỷ</button><button class="btn pri" id="xYes" ${pl.segs.length||pl.bgp.length?'':'disabled'}>Nhập vào tầng</button></div>`;
+  // xem trước
+  {const c=d.querySelector('#xPrev'),g=c.getContext('2d');
+    if(pl.ok){const[bx0,by0,bx1,by1]=pl.bb,sc=Math.min((c.width-20)/Math.max(.01,bx1-bx0),(c.height-20)/Math.max(.01,by1-by0)),T=([x,y])=>[10+(x-bx0)*sc,10+(y-by0)*sc];
+      const line=(q,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();q.forEach((p,i)=>{const[x,y]=T(p);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()};
+      pl.bgp.forEach(q=>line(q,'rgba(148,163,184,.8)',1));pl.segs.forEach(s=>line([[s[0],s[1]],[s[2],s[3]]],'#fb923c',2))}}
+  if(!d.open)d.showModal();d.scrollTop=keep;
+  d.addEventListener('close',()=>{d.style.width=''},{once:true});
+  const redo=()=>dxfDialog();
+  d.querySelector('#xUnit').onchange=e=>{D.unit=e.target.value;redo()};d.querySelector('#xMat').onchange=e=>{D.mat=e.target.value;redo()};
+  d.querySelector('#xMin').onchange=e=>{D.minLen=Math.max(0,parseFloat(e.target.value)||0);redo()};
+  d.querySelector('#xMerge').onchange=e=>{D.merge=e.target.checked;redo()};d.querySelector('#xThick').onchange=e=>{D.thick=Math.max(.05,parseFloat(e.target.value)||.4);redo()};
+  if(d.querySelector('#xReuse'))d.querySelector('#xReuse').onchange=e=>{D.reuse=e.target.checked;redo()};
+  d.querySelectorAll('[data-xl]').forEach(e=>e.onchange=()=>{nl[+e.dataset.xl][1].mode=e.value;redo()});
+  d.querySelector('#xNo').onclick=()=>d.close();d.querySelector('#xYes').onclick=()=>{d.close();dxfApply()};
+}
+function dxfApply(){
+  const D=dxfS,pl=D.plan,f=fl();pushUndo();
+  for(const s of pl.segs)f.walls.push({id:uid++,x1:s[0],y1:s[1],x2:s[2],y2:s[3],mat:D.mat});
+  if(pl.bgp.length){
+    let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(const q of pl.bgp)for(const[x,y]of q){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+    const m=Math.max(.2,Math.max(x1-x0,y1-y0)*.02),bx=x0-m,by=y0-m,bw=x1-x0+2*m,bh=y1-y0+2*m,px=2400/Math.max(bw,bh),c=document.createElement('canvas');
+    c.width=Math.max(8,Math.round(bw*px));c.height=Math.max(8,Math.round(bh*px));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    g.strokeStyle='#1e293b';g.lineWidth=Math.max(1.2,px*.012);g.lineJoin='round';
+    for(const q of pl.bgp){g.beginPath();q.forEach(([x,y],i)=>{const X=(x-bx)*px,Y=(y-by)*px;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke()}
+    const id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);regImg(id,c.toDataURL('image/png'));imgDirty=true;
+    f.bg={id,cx:bx+bw/2,cy:by+bh/2,w:bw,ar:c.height/c.width,rot:0,opacity:.7,locked:false,invert:false}}
+  S.dxfOrigin={ox:pl.ox,oy:pl.oy};
+  sel=null;changed();fit();toast(`Đã nhập DXF: ${pl.segs.length} tường${pl.bgp.length?' + ảnh nền':''}`);
+}
+function dxfLoad(file){
+  file.text().then(txt=>{
+    const r=parseDxf(txt),ln=r.layers,names=Object.keys(ln);
+    for(const n of names)ln[n].mode=/^(defpoints|dim|text|anno|hatch|furn|furniture|noi.?that)|dim|text|anno|hatch/i.test(n)?'skip':/wall|tuong|tường|mur|a-wall|vach|vách|column|cot/i.test(n)?'wall':'bg';
+    if(!names.some(n=>ln[n].mode==='wall'))names.forEach(n=>{if(ln[n].mode==='bg'&&names.length===1)ln[n].mode='wall'});
+    let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;for(const p of r.polys)for(const[x,y]of p.pts){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    const ext=Math.max(x1-x0,y1-y0),unit=DXF_INS[r.ins]||(ext>2000?'mm':ext>200?'cm':'m');
+    dxfS={name:file.name,polys:r.polys,layers:ln,skipped:r.skipped,unit,mat,minLen:.05,merge:true,thick:.4,reuse:!!S.dxfOrigin};
+    dxfDialog();
+  }).catch(e=>toast('Không nhập được DXF: '+e.message));
+}
+bDxf.onclick=()=>dxfFile.click();
+dxfFile.onchange=()=>{const f=dxfFile.files[0];dxfFile.value='';if(f)dxfLoad(f)};
 /* ============ Xuất PDF ============ */
 // Mỗi trang A4 ngang được vẽ ra canvas (150 dpi) rồi nhúng vào PDF dưới dạng ảnh JPEG: nhờ vậy tiếng Việt luôn đúng,
 // không cần nhúng phông. Đổi lại chữ trong PDF không chọn / sao chép được.

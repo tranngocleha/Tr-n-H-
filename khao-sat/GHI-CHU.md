@@ -73,6 +73,15 @@ Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp th
 - **Excel**: trang *Lưu trữ* (ô tham số B4:B7 là nguồn cho công thức GB/ngày, TB, số ổ) và trang *PoE* (SUMIF/COUNTIF theo nhãn "Tầng · tên").
 
 ---
+## Nhập bản vẽ DXF
+Nút **Nhập DXF…** (cột trái, nhóm *Phân tích*) đọc file DXF dạng chữ (ASCII) và đưa vào tầng đang xem; không dùng thư viện, `parseDxf` tự đọc cặp mã nhóm / giá trị.
+- **Đọc được**: LINE, LWPOLYLINE và POLYLINE 2D (có cung `bulge`), ARC, CIRCLE, INSERT (block, có tỉ lệ / xoay, lồng tối đa 5 cấp; nét ở layer `0` trong block lấy layer của INSERT). **Chưa đọc**: SPLINE, ELLIPSE, HATCH, TEXT, kích thước, DXF nhị phân (báo rõ trong hộp thoại số đối tượng bị bỏ qua).
+- **Đơn vị**: lấy từ `$INSUNITS` (in, ft, mm, cm, m); nếu bản vẽ không khai báo thì đoán theo kích thước (> 2000 → mm, > 200 → cm, còn lại m) và cho chọn lại. Trục Y bị lật (DXF hướng lên, chương trình hướng xuống).
+- **Theo từng lớp** chọn *Bỏ qua / Tường / Ảnh nền*. Gợi ý mặc định theo tên lớp (wall, tuong, vách… → Tường; dim, text, hatch, furniture… → Bỏ qua; còn lại → Ảnh nền). *Tường* tạo tường thật (có vật liệu chọn ở hộp thoại, bỏ nét trùng và nét ngắn hơn ngưỡng). *Ảnh nền* vẽ các nét lên một ảnh PNG (tối đa 2400 px) đặt đúng kích thước thật làm ảnh nền của tầng — dùng để đồ lại, thay ảnh nền cũ của tầng.
+- **Gộp tường 2 nét** (`mergeDouble`): bản vẽ CAD thường vẽ tường bằng hai nét song song; hai nét song song, cách nhau 4 cm – ngưỡng dày (mặc định 0,4 m), chồng nhau ≥ 50 % chiều dài được thay bằng một đường tim; phần dư ≥ 0,3 m được giữ lại. Tối đa 4000 nét mới gộp.
+- **Gốc toạ độ**: lần nhập đầu dời góc trên-trái của bản vẽ về (0,0) và nhớ vào `S.dxfOrigin`; các lần sau (ví dụ tầng 2 từ cùng file CAD) mặc định dùng lại đúng gốc đó nên các tầng khớp nhau, có thể bỏ chọn.
+- Hộp thoại có ảnh xem trước (tường cam, ảnh nền xám); toàn bộ việc nhập hoàn tác được bằng Ctrl+Z.
+
 ## Căn các tầng
 Các tính toán liên tầng (Wi-Fi xuyên sàn, trục kỹ thuật, giếng trời) đều giả định mọi tầng dùng chung gốc toạ độ, nên có công cụ để căn chúng cho khớp. Mở ở bảng thuộc tính (bỏ chọn mọi thứ) → mục **Căn các tầng**, hoặc bấm phím **J**.
 - **Tầng đối chiếu** (`refFloor`, mặc định là tầng ngay dưới): lớp *Tầng đối chiếu* vẽ mờ ảnh nền của tầng đó, tường (nét tím đứt), trục kỹ thuật (hình thoi), giếng trời và thiết bị (chấm) ngay trên tầng đang xem.
@@ -108,10 +117,10 @@ Các tính toán liên tầng (Wi-Fi xuyên sàn, trục kỹ thuật, giếng t
 ## Giới hạn hiện tại
 - Chỉ là ước lượng lý thuyết, cần đo thực tế (Wi-Fi) trước khi thi công.
 - Sóng Wi-Fi xuyên sàn chỉ là mô hình đơn giản (mọi sàn đặc suy hao như nhau, giếng trời chỉ tác động tới Wi-Fi — chưa ảnh hưởng tầm nhìn camera hay tiếng loa; tường tầng nguồn bị bỏ qua); các tầng phải vẽ cùng gốc toạ độ thì mới khớp.
-- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); dây vẽ tay chưa đi liên tầng, chưa nhập DXF / PDF, chưa xuất DXF / PDF khung tên.
+- Cửa chỉ trượt trong cùng một bức tường (muốn sang tường khác thì xoá và đặt lại); dây vẽ tay chưa đi liên tầng, chưa nhập PDF, chưa xuất DXF / PDF khung tên (nhập DXF đã có, xem mục riêng).
 - Đơn giá trong danh mục là số tham khảo, sửa được trong hộp thoại báo giá.
 - Bitrate và công suất PoE là số ước lượng theo nhóm sản phẩm; thông số thực tế còn phụ thuộc hãng, cảnh quay (nhiều chuyển động tốn hơn), tia hồng ngoại / sưởi của camera.
 
 ## Hướng mở rộng gợi ý
-1. Nhập bản vẽ DXF làm ảnh nền hoặc tường.
+1. Xuất bản vẽ DXF; nhập SPLINE / ELLIPSE / chữ trong DXF.
 2. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
