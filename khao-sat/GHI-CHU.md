@@ -80,7 +80,8 @@ Nút **Xuất DXF…** (cột trái, nhóm *Phân tích*) → `dxfBuild(opts)` g
 - **Cửa**: tường được cắt lỗ; cửa gỗ có cánh + cung mở (đổi góc sang hệ Y ngược), cửa kính 2 lá, cửa cuốn nét đứt, cửa sổ 3 nét.
 - **Lớp** (tên ASCII, màu ACI): `WALL, DOOR, WINDOW, ROOM, ROOM-TEXT, VOID, CAM, CAM-FOV, AP, SPK, EQUIP, SHAFT, CABLE-CAT6, CABLE-AUDIO, TEXT`. Vùng nhìn camera xuất đúng đa giác đã trừ tường che (`visionPoly`); dây cáp xuất theo đường đã đi.
 - **Chữ**: mặc định bỏ dấu tiếng Việt (mọi phần mềm đọc được); tuỳ chọn giữ dấu bằng mã `\U+XXXX` (AutoCAD, LibreOffice hiểu; một số trình xem miễn phí hiện nguyên mã).
-- Chưa có: ảnh nền, vùng sóng Wi-Fi, khối (BLOCK) cho ký hiệu thiết bị — ký hiệu vẽ bằng nét rời.
+- **BLOCK**: mặc định ký hiệu thiết bị là 5 khối `KS_CAM, KS_AP, KS_SPK, KS_SHAFT, KS_EQUIP` (vẽ trên lớp `0` nên thừa hưởng màu / lớp của `INSERT`), mỗi thiết bị là một `INSERT`; camera quay theo hướng (`50` = −rot). Sửa định nghĩa khối trong CAD thì mọi ký hiệu đổi theo. Bỏ tick thì xuất nét rời như trước. Nhãn thiết bị vẫn là TEXT riêng (chưa dùng ATTRIB).
+- Chưa có: ảnh nền, vùng sóng Wi-Fi.
 
 ## Đưa lên web (GitHub Pages)
 Ứng dụng là một file tĩnh nên đưa lên web không cần build. Trong repo: *Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `claude/admiring-ptolemy-wi6kqv`, thư mục `/ (root)` → Save*. Sau 1–2 phút ứng dụng mở ở `https://<tài-khoản>.github.io/<repo>/khao-sat/` (file `index.html` ở gốc repo tự chuyển sang đó). Dùng địa chỉ này để bấm *Chia sẻ…*: liên kết chia sẻ lấy đúng địa chỉ trang đang mở. Khi gộp nhánh vào nhánh chính, đổi *Branch* sang nhánh chính. Dữ liệu dự án vẫn nằm trong trình duyệt của từng người, GitHub chỉ phát file HTML.
@@ -142,5 +143,5 @@ Các tính toán liên tầng (Wi-Fi xuyên sàn, trục kỹ thuật, giếng t
 - Bitrate và công suất PoE là số ước lượng theo nhóm sản phẩm; thông số thực tế còn phụ thuộc hãng, cảnh quay (nhiều chuyển động tốn hơn), tia hồng ngoại / sưởi của camera.
 
 ## Hướng mở rộng gợi ý
-1. Nhập SPLINE / ELLIPSE / chữ trong DXF; xuất DXF dùng BLOCK cho ký hiệu thiết bị và nhúng ảnh nền.
+1. Nhập SPLINE / ELLIPSE / chữ trong DXF; xuất DXF nhúng ảnh nền (IMAGE) và nhãn thiết bị dạng ATTRIB.
 2. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).

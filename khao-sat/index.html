@@ -1506,7 +1506,7 @@ bShare.onclick=shareDialog;
 const DXF_TH={brick20:.2,brick10:.1,concrete:.18,drywall:.08,wood:.05,glass:.03,metal:.06};   // bề dày tường khi vẽ (m)
 const DXF_LAYERS={WALL:[7],DOOR:[30],WINDOW:[4],ROOM:[8],'ROOM-TEXT':[8],VOID:[9,'DASHED'],CAM:[1],'CAM-FOV':[1,'DASHED'],AP:[5],SPK:[2],EQUIP:[6],SHAFT:[3],'CABLE-CAT6':[140],'CABLE-AUDIO':[40],TEXT:[7]};
 function dxfBuild(o){
-  const K={mm:1000,cm:100,m:1}[o.unit],multi=o.floors.length>1,body=[],used=new Set(),ext=[1e18,1e18,-1e18,-1e18];let n=0,ox=0,LP='';
+  const K={mm:1000,cm:100,m:1}[o.unit],multi=o.floors.length>1,body=[],used=new Set(),blocks=new Set(),ext=[1e18,1e18,-1e18,-1e18];let n=0,ox=0,LP='';
   const noAcc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
   const tx=t=>{t=String(t).replace(/[\r\n]+/g,' ');if(o.accent)return t.replace(/[^\x20-\x7e]/g,c=>'\\U+'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));
     return noAcc(t).replace(/²/g,'2').replace(/[·—–]/g,'-').replace(/[^\x20-\x7e]/g,'')};
@@ -1584,6 +1584,9 @@ function dxfBuild(o){
     if(o.fov)for(const d of f.devices)if(d.type==='cam'){try{const pts=visionPoly(d);if(pts&&pts.length>2)poly(L('CAM-FOV'),pts,true,0)}catch(e){}}
     // ---- Thiết bị
     if(o.devs)for(const d of f.devices){const r=.14,rad=(d.rot||0)*Math.PI/180;let l;
+      if(o.block){const bn={cam:'KS_CAM',ap:'KS_AP',spk:'KS_SPK',shaft:'KS_SHAFT'}[d.type]||'KS_EQUIP',a=P(d.x,d.y);blocks.add(bn);
+        body.push(`0\nINSERT\n8\n${L({cam:'CAM',ap:'AP',spk:'SPK',shaft:'SHAFT'}[d.type]||'EQUIP')}\n2\n${bn}\n10\n${a[0]}\n20\n${a[1]}\n30\n0${d.type==='cam'?`\n50\n${num(((-(d.rot||0))%360+360)%360)}`:''}`);n++;
+        text(L('TEXT'),d.x+r*1.6,d.y+r*.6,.12,d.name);continue}
       if(d.type==='cam'){l=L('CAM');circle(l,d.x,d.y,r);poly(l,[0,140,-140].map(g=>{const q=rad+g*Math.PI/180,k=g?r*1.3:r*2.3;return[d.x+Math.cos(q)*k,d.y+Math.sin(q)*k]}),true,0)}
       else if(d.type==='ap'){l=L('AP');circle(l,d.x,d.y,r);circle(l,d.x,d.y,r*.55);circle(l,d.x,d.y,r*1.7)}
       else if(d.type==='spk'){l=L('SPK');circle(l,d.x,d.y,r);line(l,d.x-r,d.y,d.x+r,d.y);line(l,d.x,d.y-r,d.x,d.y+r)}
@@ -1603,11 +1606,19 @@ function dxfBuild(o){
     `0\nLTYPE\n2\nDASHED\n70\n0\n3\nDashed\n72\n65\n73\n2\n40\n${num(.225*K)}\n49\n${num(.15*K)}\n49\n${num(-.075*K)}\n0\nENDTAB\n`+
     `0\nTABLE\n2\nLAYER\n70\n${lays.length+1}\n0\nLAYER\n2\n0\n70\n0\n62\n7\n6\nCONTINUOUS\n`+lays.map(nm=>{const[c,t]=lay(nm);return`0\nLAYER\n2\n${nm}\n70\n0\n62\n${c}\n6\n${t||'CONTINUOUS'}`}).join('\n')+`\n0\nENDTAB\n`+
     `0\nTABLE\n2\nSTYLE\n70\n1\n0\nSTYLE\n2\nSTANDARD\n70\n0\n40\n0\n41\n1\n50\n0\n71\n0\n42\n.2\n3\ntxt\n4\n\n0\nENDTAB\n0\nENDSEC\n`;
-  const txt=head+tables+`0\nSECTION\n2\nBLOCKS\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n`+body.join('\n')+(body.length?'\n':'')+`0\nENDSEC\n0\nEOF\n`;
+  const R=.14,q=v=>num(v*K),bl=(nm,ents)=>`0\nBLOCK\n8\n0\n2\n${nm}\n70\n0\n10\n0\n20\n0\n30\n0\n3\n${nm}\n${ents.join('\n')}\n0\nENDBLK\n8\n0`;
+  const bLine=(x1,y1,x2,y2)=>`0\nLINE\n8\n0\n10\n${q(x1)}\n20\n${q(y1)}\n30\n0\n11\n${q(x2)}\n21\n${q(y2)}\n31\n0`,bCir=r=>`0\nCIRCLE\n8\n0\n10\n0\n20\n0\n30\n0\n40\n${q(r)}`;
+  const bPoly=pts=>`0\nPOLYLINE\n8\n0\n66\n1\n10\n0\n20\n0\n30\n0\n70\n1\n`+pts.map(([x,y])=>`0\nVERTEX\n8\n0\n10\n${q(x)}\n20\n${q(y)}\n30\n0`).join('\n')+`\n0\nSEQEND\n8\n0`;
+  const bSq=h=>bPoly([[-h,-h],[h,-h],[h,h],[-h,h]]);
+  const BD={KS_CAM:()=>[bCir(R),bPoly([0,140,-140].map(g=>{const a=g*Math.PI/180,k=g?R*1.3:R*2.3;return[Math.cos(a)*k,Math.sin(a)*k]}))],
+    KS_AP:()=>[bCir(R),bCir(R*.55),bCir(R*1.7)],KS_SPK:()=>[bCir(R),bLine(-R,0,R,0),bLine(0,-R,0,R)],
+    KS_SHAFT:()=>[bSq(R*1.2),bLine(-R*1.2,-R*1.2,R*1.2,R*1.2),bLine(-R*1.2,R*1.2,R*1.2,-R*1.2)],KS_EQUIP:()=>[bSq(R)]};
+  const blk=[...blocks].sort().map(nm=>bl(nm,BD[nm]())).join('\n');
+  const txt=head+tables+`0\nSECTION\n2\nBLOCKS\n`+(blk?blk+'\n':'')+`0\nENDSEC\n0\nSECTION\n2\nENTITIES\n`+body.join('\n')+(body.length?'\n':'')+`0\nENDSEC\n0\nEOF\n`;
   return{txt,n,layers:lays.length};
 }
 function dxfExportDialog(){
-  const d=document.getElementById('dlg'),st={unit:'mm',wall:'double',scope:'cur',accent:'0',rooms:true,voids:true,devs:true,fov:false,cables:true};
+  const d=document.getElementById('dlg'),st={unit:'mm',wall:'double',scope:'cur',accent:'0',block:true,rooms:true,voids:true,devs:true,fov:false,cables:true};
   d.style.width='min(560px,96vw)';d.addEventListener('close',()=>{d.style.width=''},{once:true});
   const cb=(k,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:5px 0"><input type="checkbox" data-k="${k}" ${st[k]?'checked':''}> ${t}</label>`;
   const sel=(k,opts)=>`<select data-s="${k}">${opts.map(([v,t])=>`<option value="${v}" ${st[k]===v?'selected':''}>${t}</option>`).join('')}</select>`;
@@ -1619,14 +1630,14 @@ function dxfExportDialog(){
     <label class="pf">Chữ tiếng Việt${sel('accent',[['0','Bỏ dấu (mở được ở mọi phần mềm)'],['1','Giữ dấu (AutoCAD, LibreOffice)']])}</label>
     <label class="pf">Phạm vi${sel('scope',[['cur','Tầng hiện tại'],['all','Tất cả tầng (xếp cạnh nhau)']])}</label>
   </div>
-  <div style="margin:6px 0">${cb('rooms','Phòng + tên + diện tích')}${cb('voids','Giếng trời')}${cb('devs','Thiết bị (camera, Wi-Fi, loa, đầu ghi, trục) + nhãn')}${cb('fov','Vùng nhìn camera (đã trừ tường che)')}${cb('cables','Dây cáp')}</div>
+  <div style="margin:6px 0">${cb('rooms','Phòng + tên + diện tích')}${cb('voids','Giếng trời')}${cb('devs','Thiết bị (camera, Wi-Fi, loa, đầu ghi, trục) + nhãn')}${cb('block','Ký hiệu thiết bị dạng BLOCK (KS_CAM, KS_AP… — sửa một chỗ, đổi tất cả)')}${cb('fov','Vùng nhìn camera (đã trừ tường che)')}${cb('cables','Dây cáp')}</div>
   <div class="lbl" style="text-transform:none;letter-spacing:0">Cửa đi, cửa sổ luôn được xuất (cắt lỗ trên tường). Tên lớp: WALL, DOOR, WINDOW, ROOM, CAM, CAM-FOV, AP, SPK, EQUIP, SHAFT, CABLE-CAT6, CABLE-AUDIO… Khi xuất nhiều tầng, lớp có tiền tố T1-, T2-…</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="dxClose">Hủy</button><button class="btn pri" id="dxGo">Tải file .dxf</button></div>`;
   d.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>{st[e.dataset.k]=e.checked});
   d.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{st[e.dataset.s]=e.value});
   d.querySelector('#dxClose').onclick=()=>d.close();
   d.querySelector('#dxGo').onclick=()=>{
-    const r=dxfBuild({unit:st.unit,wall:st.wall,floors:st.scope==='all'?S.floors.map((_,i)=>i):[S.cur],rooms:st.rooms,voids:st.voids,devs:st.devs,fov:st.fov,cables:st.cables,accent:st.accent==='1'});
+    const r=dxfBuild({unit:st.unit,wall:st.wall,floors:st.scope==='all'?S.floors.map((_,i)=>i):[S.cur],rooms:st.rooms,voids:st.voids,devs:st.devs,fov:st.fov,cables:st.cables,block:st.block,accent:st.accent==='1'});
     dl(`${fname()}${st.scope==='all'?'':'-t'+(S.cur+1)}.dxf`,new Blob([r.txt],{type:'application/dxf'}));d.close();toast(`Đã xuất DXF: ${r.n} đối tượng, ${r.layers} lớp`)};
   if(!d.open)d.showModal();
 }
