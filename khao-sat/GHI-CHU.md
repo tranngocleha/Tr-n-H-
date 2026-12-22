@@ -73,6 +73,15 @@ Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp th
 - **Excel**: trang *Lưu trữ* (ô tham số B4:B7 là nguồn cho công thức GB/ngày, TB, số ổ) và trang *PoE* (SUMIF/COUNTIF theo nhãn "Tầng · tên").
 
 ---
+## Xuất bản vẽ DXF
+Nút **Xuất DXF…** (cột trái, nhóm *Phân tích*) → `dxfBuild(opts)` ghi file DXF dạng chữ, bản R12 (`AC1009`, không cần handle nên đơn giản và tương thích rộng). Kiểm tra bằng `ezdxf` (`recover` và `audit` không lỗi) và render thử.
+- **Toạ độ**: đổi mét → mm / cm / m; trục Y đảo dấu (DXF hướng lên). Tầng đầu giữ nguyên toạ độ nên nhập lại với "giống lần nhập trước" khớp gốc; khi xuất *tất cả tầng* các tầng xếp cạnh nhau (cách 4 m), lớp có tiền tố `T1-`, `T2-`.
+- **Tường**, 3 kiểu: *Nét đôi* (hai mặt tường theo bề dày vật liệu `DXF_TH`, nắp ở mép cửa, phần mặt tường nằm trong thân tường khác bị cắt bỏ nên góc L / chữ T sạch); *Một nét dày* (POLYLINE có độ rộng = bề dày); *Đường tim* (một nét mảnh, nhập lại vào chính ứng dụng cho đúng toạ độ cũ). Nhập lại file nét đôi dựa vào "Gộp tường 2 nét" nên chỉ gần đúng (tường kính rất mỏng dễ bị gộp lệch).
+- **Cửa**: tường được cắt lỗ; cửa gỗ có cánh + cung mở (đổi góc sang hệ Y ngược), cửa kính 2 lá, cửa cuốn nét đứt, cửa sổ 3 nét.
+- **Lớp** (tên ASCII, màu ACI): `WALL, DOOR, WINDOW, ROOM, ROOM-TEXT, VOID, CAM, CAM-FOV, AP, SPK, EQUIP, SHAFT, CABLE-CAT6, CABLE-AUDIO, TEXT`. Vùng nhìn camera xuất đúng đa giác đã trừ tường che (`visionPoly`); dây cáp xuất theo đường đã đi.
+- **Chữ**: mặc định bỏ dấu tiếng Việt (mọi phần mềm đọc được); tuỳ chọn giữ dấu bằng mã `\U+XXXX` (AutoCAD, LibreOffice hiểu; một số trình xem miễn phí hiện nguyên mã).
+- Chưa có: ảnh nền, vùng sóng Wi-Fi, khối (BLOCK) cho ký hiệu thiết bị — ký hiệu vẽ bằng nét rời.
+
 ## Chia sẻ dự án
 Nút **Chia sẻ…** (cột trái, nhóm *Phân tích*) tạo một liên kết chứa **toàn bộ dự án**, không cần máy chủ hay tài khoản.
 - **Mã hoá**: `JSON.stringify(S)` (số làm tròn 3 chữ số) → nén `deflate-raw` bằng `CompressionStream` → base64url → đặt vào phần `#` của địa chỉ: `…/index.html#v=1&p=z.<dữ liệu>`. Phần `#` không bao giờ được gửi lên máy chủ web. Trình duyệt không có `CompressionStream` thì dùng tiền tố `r.` (không nén). Dự án mẫu 4,8 KB JSON → liên kết ≈ 1,7 nghìn ký tự.
@@ -130,5 +139,5 @@ Các tính toán liên tầng (Wi-Fi xuyên sàn, trục kỹ thuật, giếng t
 - Bitrate và công suất PoE là số ước lượng theo nhóm sản phẩm; thông số thực tế còn phụ thuộc hãng, cảnh quay (nhiều chuyển động tốn hơn), tia hồng ngoại / sưởi của camera.
 
 ## Hướng mở rộng gợi ý
-1. Xuất bản vẽ DXF; nhập SPLINE / ELLIPSE / chữ trong DXF.
+1. Nhập SPLINE / ELLIPSE / chữ trong DXF; xuất DXF dùng BLOCK cho ký hiệu thiết bị và nhúng ảnh nền.
 2. Tài khoản + lưu trên máy chủ (hiện chỉ lưu trong trình duyệt và file `.json`).
