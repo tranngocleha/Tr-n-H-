@@ -70,6 +70,13 @@ footer{grid-column:1/-1;display:flex;align-items:center;gap:18px;padding:0 12px;
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(720px,94vw)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 td select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+body.ro #left,body.ro #bUndo,body.ro #bRedo,body.ro #bNew,body.ro #bOpen,body.ro #bDemo,body.ro #addFloor{display:none}
+body.ro #app{grid-template-columns:0 minmax(0,1fr) 290px}
+body.ro #right{grid-column:3}
+body.ro #props input,body.ro #props select,body.ro #props button,body.ro #projName{pointer-events:none;opacity:.6}
+#roBar{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:6;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--accent);border-radius:99px;padding:5px 8px 5px 14px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+body.ro #roBar{display:flex}
+#stage{position:relative}
 .pf{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--dim)}
 .pf input,.pf select{width:118px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px;color:var(--text)}
 #dlg3 table{font-size:12px}#dlg3 h4{margin:14px 0 2px}
@@ -117,6 +124,7 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
     <button class="btn" id="bClrAuto" style="width:100%;justify-content:center">Xoá dây tự động</button>
     <h4>Phân tích</h4>
     <button class="btn" id="bStore" style="width:100%;justify-content:center">Lưu trữ &amp; PoE…</button>
+    <button class="btn" id="bShare" style="width:100%;justify-content:center;margin-top:6px">Chia sẻ…</button>
     <button class="btn" id="bDxf" style="width:100%;justify-content:center;margin-top:6px">Nhập DXF…</button>
     <button class="btn" id="bPdf" style="width:100%;justify-content:center;margin-top:6px">Xuất PDF…</button>
     <h4>Ảnh nền</h4>
@@ -133,6 +141,7 @@ td input{width:110px;text-align:right;background:var(--panel2);border:1px solid 
   <main id="stage">
     <canvas id="cv"></canvas>
     <div id="hud"></div>
+    <div id="roBar"><span>Chế độ chỉ xem</span><button class="btn pri" id="roEdit">Sao chép để chỉnh sửa</button></div>
   </main>
 
   <aside id="right"><div id="props"></div></aside>
@@ -315,7 +324,8 @@ function pushUndo(){undoS.push(JSON.stringify(S));if(undoS.length>100)undoS.shif
 function undo(){if(!undoS.length)return;redoS.push(JSON.stringify(S));S=JSON.parse(undoS.pop());sel=null;afterLoad(false)}
 function redo(){if(!redoS.length)return;undoS.push(JSON.stringify(S));S=JSON.parse(redoS.pop());sel=null;afterLoad(false)}
 function updBtns(){bUndo.disabled=!undoS.length;bRedo.disabled=!redoS.length}
-let saveT;function autosave(){clearTimeout(saveT);saveT=setTimeout(()=>{
+let RO=false;   // chế độ chỉ xem (mở từ liên kết chia sẻ): không sửa, không tự lưu
+let saveT;function autosave(){if(RO)return;clearTimeout(saveT);saveT=setTimeout(()=>{
   try{localStorage.setItem('khaosat:v1',JSON.stringify(S))}catch(e){}
   if(imgDirty){imgDirty=false;try{localStorage.setItem('khaosat:img',JSON.stringify(usedImgs()))}
     catch(e){toast('Ảnh nền quá lớn để tự lưu trong trình duyệt — hãy dùng "Lưu .json"')}}
@@ -1044,6 +1054,7 @@ let panning=null,spaceDown=false;
 cv.addEventListener('pointerdown',e=>{
   cv.setPointerCapture(e.pointerId);
   const[sx,sy]=evPos(e),[wx,wy]=s2w(sx,sy),X=snap(wx),Y=snap(wy);
+  if(RO){const h=hit(sx,sy);sel=h&&h.kind!=='rot'&&h.kind!=='cpt'?{kind:h.kind,id:h.id}:null;renderProps();panning={sx,sy,ox:view.ox,oy:view.oy};draw();return}
   if(e.button===1||e.button===2||tool==='pan'||spaceDown){panning={sx,sy,ox:view.ox,oy:view.oy};cv.style.cursor='grabbing';return}
   if(tool==='place'){pushUndo();const d=addDevice(placeType,placeModel,X,Y);sel={kind:'dev',id:d.id};changed();return}
   if(tool==='opening'){const g=snapOpening(wx,wy);
@@ -1146,6 +1157,7 @@ cv.addEventListener('wheel',e=>{
   view.s=Math.max(8,Math.min(300,view.s*(e.deltaY<0?1.12:1/1.12)));view.ox=sx-wx*view.s;view.oy=sy-wy*view.s;draw();
 },{passive:false});
 addEventListener('keydown',e=>{
+  if(RO)return;
   if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   const k=e.key.toLowerCase();
   if(e.ctrlKey||e.metaKey){if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}else if(k==='s'){e.preventDefault();saveFile()}return}
@@ -1428,6 +1440,66 @@ function storeDialog(){
     if(e.type==='number'){if(isNaN(v)){storeDialog();return}v=Math.min(+e.max,Math.max(+e.min,v))}
     pushUndo();S.cfg[k]=v;autosave();renderProps();storeDialog()});
 }
+/* ============ Chia sẻ dự án ============ */
+// Không có máy chủ: toàn bộ dự án được nén (deflate) rồi nhét vào phần # của liên kết. Phần # không bao giờ gửi lên máy chủ web.
+const b64u={enc:u=>{let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}};
+async function streamBytes(u,Ctor){const c=new Ctor('deflate-raw'),w=c.writable.getWriter();w.write(u);w.close();return new Uint8Array(await new Response(c.readable).arrayBuffer())}
+async function shareEncode(images){
+  const raw=new TextEncoder().encode(JSON.stringify({...S,...(images?{images:usedImgs()}:{})},(k,v)=>typeof v==='number'?Math.round(v*1000)/1000:v));
+  return typeof CompressionStream==='function'?'z.'+b64u.enc(await streamBytes(raw,CompressionStream)):'r.'+b64u.enc(raw);
+}
+async function shareDecode(t){
+  if(t[0]==='z'&&typeof DecompressionStream!=='function')throw new Error('trình duyệt quá cũ, không giải nén được');
+  try{const u=b64u.dec(t.slice(2));return JSON.parse(new TextDecoder().decode(t[0]==='z'?await streamBytes(u,DecompressionStream):u))}
+  catch(e){throw new Error('liên kết bị cắt hoặc hỏng — hãy xin người gửi liên kết mới')}
+}
+function setRO(on){RO=on;document.body.classList.toggle('ro',on);if(on){tool='select';placeType=null;tmpWall=null;tmpRoom=null;tmpCable=null;renderTools()}resize()}
+async function shareBoot(){
+  const q=new URLSearchParams(location.hash.slice(1)),p=q.get('p'),ro=q.get('v')==='1';if(!p)return;
+  try{
+    const j=await shareDecode(p);if(!Array.isArray(j.floors)||!j.floors.length)throw new Error('dữ liệu không hợp lệ');
+    if(!ro&&!confirm('Mở dự án được chia sẻ? Dự án đang lưu trong trình duyệt này sẽ bị thay thế.')){RO=false;history.replaceState(null,'',location.pathname+location.search);return}
+    if(j.images){for(const[id,src]of Object.entries(j.images))regImg(id,src);delete j.images;imgDirty=true}
+    if(!ro)pushUndo();
+    S=j;sel=null;setRO(ro);afterLoad(!ro);fit();
+    if(!ro)history.replaceState(null,'',location.pathname+location.search);
+    toast(ro?'Đang xem dự án được chia sẻ (chỉ xem)':'Đã mở dự án được chia sẻ');
+  }catch(e){RO=false;document.body.classList.remove('ro');toast('Không mở được liên kết chia sẻ: '+e.message)}
+}
+roEdit.onclick=()=>{if(!confirm('Tạo bản sao để chỉnh sửa? Bản sao sẽ thay dự án đang lưu trong trình duyệt này.'))return;
+  setRO(false);history.replaceState(null,'',location.pathname+location.search);imgDirty=true;autosave();renderProps();toast('Đã chuyển sang chế độ chỉnh sửa')};
+addEventListener('hashchange',shareBoot);
+async function shareDialog(){
+  const d=document.getElementById('dlg'),st={ro:true,img:false},hasImg=S.floors.some(f=>f.bg),local=location.protocol==='file:';
+  d.style.width='min(660px,96vw)';d.addEventListener('close',()=>{d.style.width=''},{once:true});
+  const render=async()=>{
+    let code,err='';try{code=await shareEncode(st.img)}catch(e){err=e.message}
+    const url=err?'':`${location.href.split('#')[0]}#${st.ro?'v=1&':''}p=${code}`,n=url.length;
+    d.innerHTML=`<h3 style="margin:0 0 4px">Chia sẻ dự án — ${esc(S.name)}</h3>
+    <div class="lbl" style="text-transform:none;letter-spacing:0">Dự án được nén và nằm ngay trong liên kết — không tải lên máy chủ nào. Người nhận thấy đúng bản bạn chia sẻ ở thời điểm này; sửa tiếp sau đó thì cần gửi liên kết mới.</div>
+    <div style="margin:10px 0">
+      <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="shMode" value="1" ${st.ro?'checked':''}> Chỉ xem (khách hàng, đồng nghiệp — xem, in, xuất báo giá nhưng không sửa)</label>
+      <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="shMode" value="0" ${st.ro?'':'checked'}> Cho phép chỉnh sửa (người nhận mở thành một bản riêng)</label>
+      ${hasImg?`<label style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input type="checkbox" id="shImg" ${st.img?'checked':''}> Kèm ảnh nền (liên kết sẽ dài hơn nhiều)</label>`:''}
+    </div>
+    ${err?`<div class="warn">Không tạo được liên kết: ${esc(err)}</div>`:`<textarea id="shUrl" readonly rows="4" style="width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;font:11px var(--mono);word-break:break-all">${esc(url)}</textarea>
+    <div class="lbl" style="text-transform:none;letter-spacing:0;margin:4px 0">${n.toLocaleString('vi-VN')} ký tự${hasImg&&!st.img?' · ảnh nền không đi kèm — người nhận thấy tường, thiết bị nhưng không có ảnh nền':''}</div>`}
+    ${local?'<div class="warn">Trang đang mở từ một file trên máy (file://), liên kết này chỉ mở được trên máy này. Hãy đưa trang lên web rồi chia sẻ từ địa chỉ web.</div>':''}
+    ${n>8000&&n<=1500000?'<div class="warn">Liên kết dài — một số ứng dụng chat có thể cắt bớt. Nếu người nhận mở lỗi, hãy gửi file bằng nút "Lưu .json".</div>':''}
+    ${n>1500000?'<div class="warn">Liên kết quá dài, nhiều trình duyệt sẽ không mở được. Bỏ ảnh nền hoặc gửi file .json.</div>':''}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" id="shClose">Đóng</button>${navigator.share?'<button class="btn" id="shNative">Chia sẻ…</button>':''}<button class="btn pri" id="shCopy" ${err?'disabled':''}>Sao chép liên kết</button></div>`;
+    d.querySelectorAll('[name=shMode]').forEach(e=>e.onchange=()=>{st.ro=e.value==='1';render()});
+    if(d.querySelector('#shImg'))d.querySelector('#shImg').onchange=e=>{st.img=e.target.checked;render()};
+    d.querySelector('#shClose').onclick=()=>d.close();
+    if(d.querySelector('#shNative'))d.querySelector('#shNative').onclick=()=>navigator.share({title:S.name,url}).catch(()=>{});
+    d.querySelector('#shCopy').onclick=async()=>{const ta=d.querySelector('#shUrl');
+      try{await navigator.clipboard.writeText(url)}catch(e){ta.select();document.execCommand('copy')}toast('Đã sao chép liên kết')};
+    const ta=d.querySelector('#shUrl');if(ta)ta.onfocus=()=>ta.select();
+  };
+  await render();if(!d.open)d.showModal();
+}
+bShare.onclick=shareDialog;
 /* ============ Nhập bản vẽ DXF ============ */
 // Đọc DXF dạng chữ (ASCII): LINE, LWPOLYLINE, POLYLINE, ARC, CIRCLE, INSERT (block lồng nhau). Chưa hỗ trợ SPLINE, ELLIPSE, HATCH, TEXT, DXF nhị phân.
 const DXF_UNITS={mm:.001,cm:.01,m:1,in:.0254,ft:.3048};
@@ -1787,7 +1859,9 @@ try{const raw=localStorage.getItem('khaosat:v1');if(raw){const j=JSON.parse(raw)
 try{const im=JSON.parse(localStorage.getItem('khaosat:img')||'{}');for(const[id,src]of Object.entries(im))regImg(id,src)}catch(e){}
 renderTools();renderTabs();
 resize();
+{const q=new URLSearchParams(location.hash.slice(1));if(q.get('p')&&q.get('v')==='1')RO=true}
 if(loaded){afterLoad();fit()}else demo();
+shareBoot();
 </script>
 </body>
 </html>

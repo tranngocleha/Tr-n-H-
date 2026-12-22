@@ -73,6 +73,14 @@ Nút **Lưu trữ & PoE…** ở cột trái (nhóm *Phân tích*) mở hộp th
 - **Excel**: trang *Lưu trữ* (ô tham số B4:B7 là nguồn cho công thức GB/ngày, TB, số ổ) và trang *PoE* (SUMIF/COUNTIF theo nhãn "Tầng · tên").
 
 ---
+## Chia sẻ dự án
+Nút **Chia sẻ…** (cột trái, nhóm *Phân tích*) tạo một liên kết chứa **toàn bộ dự án**, không cần máy chủ hay tài khoản.
+- **Mã hoá**: `JSON.stringify(S)` (số làm tròn 3 chữ số) → nén `deflate-raw` bằng `CompressionStream` → base64url → đặt vào phần `#` của địa chỉ: `…/index.html#v=1&p=z.<dữ liệu>`. Phần `#` không bao giờ được gửi lên máy chủ web. Trình duyệt không có `CompressionStream` thì dùng tiền tố `r.` (không nén). Dự án mẫu 4,8 KB JSON → liên kết ≈ 1,7 nghìn ký tự.
+- **Hai chế độ**: `v=1` *Chỉ xem* — mở ra ở chế độ `RO`: ẩn cột công cụ, khoá kéo thả / xoá / phím tắt, tắt tự lưu (không đè dự án của người nhận), vẫn đổi tầng, bật lớp, xuất PNG / Excel / PDF / báo giá được; thanh trên bản vẽ có nút *Sao chép để chỉnh sửa*. Không có `v=1` — *Cho phép chỉnh sửa*: người nhận được hỏi xác nhận rồi dự án thay thế bản đang lưu, hash được xoá khỏi địa chỉ.
+- **Ảnh nền** mặc định không đi kèm (mỗi ảnh vài trăm KB làm liên kết dài hàng trăm nghìn ký tự); có tuỳ chọn *Kèm ảnh nền*. Hộp thoại cảnh báo khi liên kết > 8000 ký tự (một số ứng dụng chat cắt) hoặc > 1,5 triệu ký tự (trình duyệt không mở nổi), và gợi ý dùng file `.json` khi đó.
+- **Phải đưa trang lên web**: nếu trang mở bằng `file://` thì liên kết chỉ dùng được trên máy này (hộp thoại có cảnh báo). Nút *Chia sẻ…* của hệ điều hành hiện nếu trình duyệt có `navigator.share`.
+- Liên kết là ảnh chụp tại thời điểm tạo, không tự cập nhật khi bạn sửa tiếp. Liên kết bị cắt / hỏng báo "liên kết bị cắt hoặc hỏng".
+
 ## Nhập bản vẽ DXF
 Nút **Nhập DXF…** (cột trái, nhóm *Phân tích*) đọc file DXF dạng chữ (ASCII) và đưa vào tầng đang xem; không dùng thư viện, `parseDxf` tự đọc cặp mã nhóm / giá trị.
 - **Đọc được**: LINE, LWPOLYLINE và POLYLINE 2D (có cung `bulge`), ARC, CIRCLE, INSERT (block, có tỉ lệ / xoay, lồng tối đa 5 cấp; nét ở layer `0` trong block lấy layer của INSERT). **Chưa đọc**: SPLINE, ELLIPSE, HATCH, TEXT, kích thước, DXF nhị phân (báo rõ trong hộp thoại số đối tượng bị bỏ qua).
