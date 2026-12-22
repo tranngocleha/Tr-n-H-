@@ -82,6 +82,9 @@ Nút **Xuất DXF…** (cột trái, nhóm *Phân tích*) → `dxfBuild(opts)` g
 - **Chữ**: mặc định bỏ dấu tiếng Việt (mọi phần mềm đọc được); tuỳ chọn giữ dấu bằng mã `\U+XXXX` (AutoCAD, LibreOffice hiểu; một số trình xem miễn phí hiện nguyên mã).
 - Chưa có: ảnh nền, vùng sóng Wi-Fi, khối (BLOCK) cho ký hiệu thiết bị — ký hiệu vẽ bằng nét rời.
 
+## Đưa lên web (GitHub Pages)
+Ứng dụng là một file tĩnh nên đưa lên web không cần build. Trong repo: *Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `claude/admiring-ptolemy-wi6kqv`, thư mục `/ (root)` → Save*. Sau 1–2 phút ứng dụng mở ở `https://<tài-khoản>.github.io/<repo>/khao-sat/` (file `index.html` ở gốc repo tự chuyển sang đó). Dùng địa chỉ này để bấm *Chia sẻ…*: liên kết chia sẻ lấy đúng địa chỉ trang đang mở. Khi gộp nhánh vào nhánh chính, đổi *Branch* sang nhánh chính. Dữ liệu dự án vẫn nằm trong trình duyệt của từng người, GitHub chỉ phát file HTML.
+
 ## Chia sẻ dự án
 Nút **Chia sẻ…** (cột trái, nhóm *Phân tích*) tạo một liên kết chứa **toàn bộ dự án**, không cần máy chủ hay tài khoản.
 - **Mã hoá**: `JSON.stringify(S)` (số làm tròn 3 chữ số) → nén `deflate-raw` bằng `CompressionStream` → base64url → đặt vào phần `#` của địa chỉ: `…/index.html#v=1&p=z.<dữ liệu>`. Phần `#` không bao giờ được gửi lên máy chủ web. Trình duyệt không có `CompressionStream` thì dùng tiền tố `r.` (không nén). Dự án mẫu 4,8 KB JSON → liên kết ≈ 1,7 nghìn ký tự.
