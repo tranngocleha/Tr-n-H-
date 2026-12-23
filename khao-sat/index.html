@@ -1504,7 +1504,7 @@ bShare.onclick=shareDialog;
 /* ============ Xuất bản vẽ DXF ============ */
 // DXF dạng chữ, bản R12 (AC1009): mở được trong AutoCAD, LibreOffice, DraftSight, QCAD... Trục Y đảo lại (DXF hướng lên, ứng dụng hướng xuống).
 const DXF_TH={brick20:.2,brick10:.1,concrete:.18,drywall:.08,wood:.05,glass:.03,metal:.06};   // bề dày tường khi vẽ (m)
-const DXF_LAYERS={WALL:[7],DOOR:[30],WINDOW:[4],ROOM:[8],'ROOM-TEXT':[8],VOID:[9,'DASHED'],CAM:[1],'CAM-FOV':[1,'DASHED'],TABLE:[7],FRAME:[7],AP:[5],SPK:[2],EQUIP:[6],SHAFT:[3],'CABLE-CAT6':[140],'CABLE-AUDIO':[40],TEXT:[7]};
+const DXF_LAYERS={WALL:[7],DOOR:[30],WINDOW:[4],ROOM:[8],'ROOM-TEXT':[8],VOID:[9,'DASHED'],CAM:[1],'CAM-FOV':[1,'DASHED'],TABLE:[7],FRAME:[7],VIEWPORTS:[8],AP:[5],SPK:[2],EQUIP:[6],SHAFT:[3],'CABLE-CAT6':[140],'CABLE-AUDIO':[40],TEXT:[7]};
 function dxfBuild(o){
   const K={mm:1000,cm:100,m:1}[o.unit],multi=o.floors.length>1,body=[],used=new Set(),blocks=new Set(),ext=[1e18,1e18,-1e18,-1e18];let n=0,ox=0,oy=0,LP='';
   const noAcc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
@@ -1524,12 +1524,13 @@ function dxfBuild(o){
   const rect=(l,x,y,w,h,t)=>poly(l,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],true,0,t);
   const deg=a=>-a*180/Math.PI;   // góc theo hệ Y xuống → góc DXF
   const dseg=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l2)):0;return Math.hypot(px-ax-dx*t,py-ay-dy*t)};
-  const keepFl=S.cur;
+  const keepFl=S.cur;let pp=false;const sheets=[],pv=[],pb=[0,0,0,0];   // pb: khung bao paper space (mm)
   try{
   let cursor=null,tblY=0;
   const PAPER={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594]},STRIP=32,SC=[10,20,25,50,75,100,150,200,250,300,400,500,750,1000,1500,2000,5000];
   const[Wp,Hp]=o.frame?(PAPER[o.frame.paper]||PAPER.A3):[0,0],aw=Wp-40,ah=Hp-10-STRIP-5-10-5;
   const ps=!!(o.perSheet&&o.frame&&o.floors.length>1);   // mỗi tầng một tờ: tất cả tờ dùng chung một tỉ lệ, xếp cạnh nhau
+  pp=!!(o.paper&&o.frame);   // pp: khung + khung tên nằm trong paper space, nội dung nhìn qua viewport
   let perN=0;const probe=[];
   if(ps){let need=0;for(const fi of o.floors){const e=dxfBuild({...o,floors:[fi],frame:null,perSheet:false}).ext;probe.push(e);
       need=Math.max(need,(e[2]-e[0])/K*1000/aw,(e[3]-e[1])/K*1000/ah)}
@@ -1553,8 +1554,8 @@ function dxfBuild(o){
     for(const w of f.walls){bb(w.x1,w.y1);bb(w.x2,w.y2)}for(const r of f.rooms){bb(r.x,r.y);bb(r.x+r.w,r.y+r.h)}for(const d of f.devices)bb(d.x,d.y);for(const v of f.voids||[]){bb(v.x,v.y);bb(v.x+v.w,v.y+v.h)}
     if(x0>x1){x0=0;y0=0;x1=10;y1=6}
     let g0=null,sheetK=o.floors.indexOf(fi);
-    if(ps){const e=probe[sheetK],cx=sheetK*Wp*pmS*1.08+(25+aw/2)*pmS,cy=(10+STRIP+5+ah/2)*pmS;
-      ox=(cx-(e[0]+e[2])/2)/K;oy=-(cy-(e[1]+e[3])/2)/K;g0=ext.slice();ext[0]=ext[1]=1e18;ext[2]=ext[3]=-1e18}
+    if(ps){const e=probe[sheetK],cx=pp?sheetK*(Wp-30+20)*pmS:sheetK*Wp*pmS*1.08+(25+aw/2)*pmS,cy=(10+STRIP+5+ah/2)*pmS;   // pp: các tầng cách nhau đúng bề rộng viewport + 20 mm giấy để viewport không thấy tầng bên cạnh
+      ox=(cx-(e[0]+e[2])/2)/K;oy=pp?0:-(cy-(e[1]+e[3])/2)/K;g0=ext.slice();ext[0]=ext[1]=1e18;ext[2]=ext[3]=-1e18}
     else{if(cursor===null){cursor=x0;tblY=y0}ox=cursor-x0;cursor+=x1-x0+4}
     text(L('TEXT'),x0,y0-.8,.3,f.name);
     // ---- Tường
@@ -1621,7 +1622,8 @@ function dxfBuild(o){
     if(o.cables)for(const c of f.cables){const A=f.devices.find(d=>d.id===c.from),B=f.devices.find(d=>d.id===c.to),
       pts=[A&&[A.x,A.y],...(c.pts||[]),B&&[B.x,B.y]].filter(Boolean);poly(L(c.type==='audio'?'CABLE-AUDIO':'CABLE-CAT6'),pts,false,0)}
     if(ps){if(o.table)drawTable([fi],x1+4,y0);const E=ext.slice();
-      drawFrame(E,perN,`${sheetK+1}/${o.floors.length}`,o.frame.userTitle?o.frame.title:'Mat bang thiet bi - '+f.name);
+      if(pp){sheets.push({E,title:o.frame.userTitle?o.frame.title:'Mat bang thiet bi - '+f.name})}
+      else drawFrame(E,perN,`${sheetK+1}/${o.floors.length}`,o.frame.userTitle?o.frame.title:'Mat bang thiet bi - '+f.name);
       for(let i=0;i<2;i++){ext[i]=Math.min(g0[i],ext[i]);ext[i+2]=Math.max(g0[i+2],ext[i+2])}}
   }
   // ---- Bảng thiết bị: gom theo model (giống báo giá), đặt bên phải bản vẽ
@@ -1650,14 +1652,15 @@ function dxfBuild(o){
   }
   if(o.table&&cursor!==null&&!ps){ox=0;oy=0;drawTable(o.floors,cursor,tblY)}
   // ---- Khung bản vẽ + khung tên: khổ giấy cố định, tỉ lệ chọn sao cho toàn bộ nội dung vừa khung (đơn vị giấy = mm)
-  function drawFrame(E,Nfix,sheetTxt,titleTxt){if(!(E[0]<E[2]))return;LP='';const F=o.frame,Lf=L('FRAME');
+  const vp=(head,viewH,vcx,vcy)=>head+`\n1001\nACAD\n1000\nMVIEW\n1002\n{\n1070\n16\n1010\n0\n1020\n0\n1030\n0\n1010\n0\n1020\n0\n1030\n1\n1040\n0\n1040\n${num(viewH)}\n1040\n${num(vcx)}\n1040\n${num(vcy)}\n1040\n50\n1040\n0\n1040\n0\n1070\n0\n1070\n100\n1070\n0\n1070\n0\n1070\n0\n1070\n0\n1070\n0\n1070\n0\n1040\n0\n1040\n0\n1040\n0\n1040\n10\n1040\n10\n1040\n10\n1040\n10\n1070\n0\n1002\n{\n1002\n}\n1002\n}`;
+  function drawFrame(E,Nfix,sheetTxt,titleTxt,k){if(!(E[0]<E[2]))return;LP='';const F=o.frame,Lf=L('FRAME'),sp=pp?'67\n1\n':'';
     const cw=(E[2]-E[0])/K*1000,ch=(E[3]-E[1])/K*1000,need=Math.max(cw/aw,ch/ah);
-    const N=Nfix||+F.scale||SC.find(v=>v>=need)||SC[SC.length-1],pm=N/1000*K;   // pm = đơn vị bản vẽ trên 1 mm giấy
-    const X0=(E[0]+E[2])/2-(25+aw/2)*pm,Y0=(E[1]+E[3])/2-(10+STRIP+5+ah/2)*pm;
-    const rl=(x1,y1,x2,y2)=>{body.push(`0\nLINE\n8\n${Lf}\n10\n${num(X0+x1*pm)}\n20\n${num(Y0+y1*pm)}\n30\n0\n11\n${num(X0+x2*pm)}\n21\n${num(Y0+y2*pm)}\n31\n0`);n++};
-    const rt=(x,y,h,t,mx)=>{t=String(t);body.push(`0\nTEXT\n8\n${Lf}\n10\n${num(X0+x*pm)}\n20\n${num(Y0+y*pm)}\n30\n0\n40\n${num(h*pm)}\n1\n${tx(mx?t.slice(0,Math.max(1,Math.floor(mx/(h*.62)))):t)}`);n++};
-    const rp=(x1,y1,x2,y2,w)=>{body.push(`0\nPOLYLINE\n8\n${Lf}\n66\n1\n10\n0\n20\n0\n30\n0\n70\n1\n40\n${num(w*pm)}\n41\n${num(w*pm)}`);
-      for(const[x,y]of[[x1,y1],[x2,y1],[x2,y2],[x1,y2]])body.push(`0\nVERTEX\n8\n${Lf}\n10\n${num(X0+x*pm)}\n20\n${num(Y0+y*pm)}\n30\n0`);body.push(`0\nSEQEND\n8\n${Lf}`);n++};
+    const N=Nfix||+F.scale||SC.find(v=>v>=need)||SC[SC.length-1],pm=pp?1:N/1000*K;   // pm = đơn vị bản vẽ trên 1 mm giấy (paper space: chính là mm giấy)
+    const X0=pp?(k||0)*(Wp+20):(E[0]+E[2])/2-(25+aw/2)*pm,Y0=pp?0:(E[1]+E[3])/2-(10+STRIP+5+ah/2)*pm;
+    const rl=(x1,y1,x2,y2)=>{body.push(`0\nLINE\n${sp}8\n${Lf}\n10\n${num(X0+x1*pm)}\n20\n${num(Y0+y1*pm)}\n30\n0\n11\n${num(X0+x2*pm)}\n21\n${num(Y0+y2*pm)}\n31\n0`);n++};
+    const rt=(x,y,h,t,mx)=>{t=String(t);body.push(`0\nTEXT\n${sp}8\n${Lf}\n10\n${num(X0+x*pm)}\n20\n${num(Y0+y*pm)}\n30\n0\n40\n${num(h*pm)}\n1\n${tx(mx?t.slice(0,Math.max(1,Math.floor(mx/(h*.62)))):t)}`);n++};
+    const rp=(x1,y1,x2,y2,w)=>{body.push(`0\nPOLYLINE\n${sp}8\n${Lf}\n66\n1\n10\n0\n20\n0\n30\n0\n70\n1\n40\n${num(w*pm)}\n41\n${num(w*pm)}`);
+      for(const[x,y]of[[x1,y1],[x2,y1],[x2,y2],[x1,y2]])body.push(`0\nVERTEX\n${sp}8\n${Lf}\n10\n${num(X0+x*pm)}\n20\n${num(Y0+y*pm)}\n30\n0`);body.push(`0\nSEQEND\n${sp}8\n${Lf}`);n++};
     rp(0,0,Wp,Hp,.18);rp(20,10,Wp-10,Hp-10,.7);
     const xr=Wp-10,yb=10,yt=10+STRIP,ym=yb+STRIP/2,c1=20+70,c4=xr-45,c3=c4-45;
     rl(20,yt,xr,yt);rl(20,ym,xr,ym);for(const x of[c1,c3,c4])rl(x,yb,x,yt);
@@ -1666,15 +1669,26 @@ function dxfBuild(o){
     cell(c1,c3,ym,'DU AN',F.project||'-',5);cell(c1,c3,yb,'BAN VE',titleTxt||F.title||'-',5);
     cell(c3,c4,ym,'TI LE','1:'+N,4.2);cell(c3,c4,yb,'NGAY',F.date||'',4.2);
     cell(c4,xr,ym,'KHO GIAY',F.paper,4.2);cell(c4,xr,yb,'SO TO',sheetTxt||'1/1',4.2);
-    for(const[x,y]of[[X0,Y0],[X0+Wp*pm,Y0+Hp*pm]]){ext[0]=Math.min(ext[0],x);ext[1]=Math.min(ext[1],y);ext[2]=Math.max(ext[2],x);ext[3]=Math.max(ext[3],y)}
-    o.frameInfo={paper:F.paper,scale:N,fit:need<=SC[SC.length-1],sheets:ps?o.floors.length:1};
+    if(pp){   // viewport 1:N nhìn đúng vùng nội dung của tờ này
+      const vx0=X0+20,vx1=X0+Wp-10,vy0=10+STRIP,vy1=Hp-10,vw=vx1-vx0,vh=vy1-vy0,id=pv.length+2;
+      pv.push(vp(`0\nVIEWPORT\n67\n1\n8\n${L('VIEWPORTS')}\n10\n${num((vx0+vx1)/2)}\n20\n${num((vy0+vy1)/2)}\n30\n0\n40\n${num(vw)}\n41\n${num(vh)}\n68\n${id}\n69\n${id}`,vh*N/1000*K,(E[0]+E[2])/2,(E[1]+E[3])/2));
+      pb[0]=Math.min(pb[0],X0);pb[2]=Math.max(pb[2],X0+Wp);pb[3]=Math.max(pb[3],Hp)}
+    else for(const[x,y]of[[X0,Y0],[X0+Wp*pm,Y0+Hp*pm]]){ext[0]=Math.min(ext[0],x);ext[1]=Math.min(ext[1],y);ext[2]=Math.max(ext[2],x);ext[3]=Math.max(ext[3],y)}
+    o.frameInfo={paper:F.paper,scale:N,fit:need<=SC[SC.length-1],sheets:ps?o.floors.length:1,inPaper:pp};
   }
-  if(o.frame&&!ps&&ext[0]<ext[2])drawFrame(ext.slice(),0,'1/1');
+  if(pp){if(!ps&&ext[0]<ext[2])sheets.push({E:ext.slice(),title:o.frame.title});
+    let need=0;for(const sh of sheets)need=Math.max(need,(sh.E[2]-sh.E[0])/K*1000/aw,(sh.E[3]-sh.E[1])/K*1000/ah);
+    const Np=+o.frame.scale||perN||SC.find(v=>v>=need)||SC[SC.length-1];pb[1]=0;pb[0]=0;
+    sheets.forEach((sh,k)=>drawFrame(sh.E,Np,`${k+1}/${sheets.length}`,sh.title,k));
+    if(sheets.length){const W=pb[2],H=pb[3];   // viewport số 1 = chính paper space (AutoCAD luôn có)
+      pv.unshift(vp(`0\nVIEWPORT\n67\n1\n8\n${L('VIEWPORTS')}\n10\n${num(W/2)}\n20\n${num(H/2)}\n30\n0\n40\n${num(W)}\n41\n${num(H)}\n68\n1\n69\n1`,H,W/2,H/2));
+      body.push(...pv)}}
+  else if(o.frame&&!ps&&ext[0]<ext[2])drawFrame(ext.slice(),0,'1/1');
   }finally{S.cur=keepFl}
   // ---- ghép file
   const lays=[...used].sort(),ins={mm:4,cm:5,m:6}[o.unit],e=ext[0]>ext[2]?[0,0,1,1]:ext;
   const lay=nm=>DXF_LAYERS[nm.replace(/^T\d+-/,'')]||[7];
-  const head=`0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n${ins}\n9\n$EXTMIN\n10\n${num(e[0])}\n20\n${num(e[1])}\n9\n$EXTMAX\n10\n${num(e[2])}\n20\n${num(e[3])}\n0\nENDSEC\n`;
+  const head=`0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n${ins}${pp&&sheets.length?`\n9\n$TILEMODE\n70\n0\n9\n$PEXTMIN\n10\n0\n20\n0\n9\n$PEXTMAX\n10\n${num(pb[2])}\n20\n${num(pb[3])}`:''}\n9\n$EXTMIN\n10\n${num(e[0])}\n20\n${num(e[1])}\n9\n$EXTMAX\n10\n${num(e[2])}\n20\n${num(e[3])}\n0\nENDSEC\n`;
   const tables=`0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLTYPE\n70\n2\n0\nLTYPE\n2\nCONTINUOUS\n70\n0\n3\nSolid line\n72\n65\n73\n0\n40\n0\n`+
     `0\nLTYPE\n2\nDASHED\n70\n0\n3\nDashed\n72\n65\n73\n2\n40\n${num(.225*K)}\n49\n${num(.15*K)}\n49\n${num(-.075*K)}\n0\nENDTAB\n`+
     `0\nTABLE\n2\nLAYER\n70\n${lays.length+1}\n0\nLAYER\n2\n0\n70\n0\n62\n7\n6\nCONTINUOUS\n`+lays.map(nm=>{const[c,t]=lay(nm);return`0\nLAYER\n2\n${nm}\n70\n0\n62\n${c}\n6\n${t||'CONTINUOUS'}`}).join('\n')+`\n0\nENDTAB\n`+
@@ -1694,7 +1708,7 @@ function dxfBuild(o){
   return{txt,n,layers:lays.length,frame:o.frameInfo||null,ext:ext.slice()};
 }
 function dxfExportDialog(){
-  const d=document.getElementById('dlg'),st={unit:'mm',wall:'double',scope:'cur',accent:'0',block:true,table:true,frame:false,sheets:'per',paper:(S.titleBlock&&S.titleBlock.paper)||'A3',scale:'auto',project:S.name||'',title:'',company:(S.titleBlock&&S.titleBlock.company)||'',author:(S.titleBlock&&S.titleBlock.author)||'',rooms:true,voids:true,devs:true,fov:false,cables:true};
+  const d=document.getElementById('dlg'),st={unit:'mm',wall:'double',scope:'cur',accent:'0',block:true,table:true,frame:false,paper_:true,sheets:'per',paper:(S.titleBlock&&S.titleBlock.paper)||'A3',scale:'auto',project:S.name||'',title:'',company:(S.titleBlock&&S.titleBlock.company)||'',author:(S.titleBlock&&S.titleBlock.author)||'',rooms:true,voids:true,devs:true,fov:false,cables:true};
   d.style.width='min(560px,96vw)';d.addEventListener('close',()=>{d.style.width=''},{once:true});
   const cb=(k,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:5px 0"><input type="checkbox" data-k="${k}" ${st[k]?'checked':''}> ${t}</label>`;
   const sel=(k,opts)=>`<select data-s="${k}">${opts.map(([v,t])=>`<option value="${v}" ${st[k]===v?'selected':''}>${t}</option>`).join('')}</select>`;
@@ -1710,6 +1724,7 @@ function dxfExportDialog(){
   <div style="margin:6px 0">${cb('frame','Khung bản vẽ + khung tên (khổ giấy, tỉ lệ tự chọn cho vừa nội dung)')}
     <div id="dxFrame" style="display:${st.frame?'grid':'none'};grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 0 24px">
       <label class="pf">Khổ giấy${sel('paper',[['A4','A4'],['A3','A3'],['A2','A2'],['A1','A1']])}</label>
+      <label class="pf" style="grid-column:1/-1;flex-direction:row;gap:8px;align-items:center"><input type="checkbox" data-k="paper_" ${st.paper_?'checked':''} style="width:auto"> Đặt khung vào paper space (viewport đúng tỉ lệ, bấm đúp để chỉnh)</label>
       <label class="pf">Số tờ${sel('sheets',[['per','Mỗi tầng một tờ (khi xuất tất cả tầng)'],['one','Một tờ cho tất cả']])}</label>
       <label class="pf">Tỉ lệ${sel('scale',[['auto','Tự chọn'],...[20,25,50,75,100,150,200,250,300,400,500].map(v=>[String(v),'1:'+v])])}</label>
       <label class="pf">Tên dự án<input data-t="project" value="${esc(st.project)}"></label>
@@ -1723,10 +1738,10 @@ function dxfExportDialog(){
   d.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{st[e.dataset.s]=e.value});
   d.querySelector('#dxClose').onclick=()=>d.close();
   d.querySelector('#dxGo').onclick=()=>{
-    const r=dxfBuild({unit:st.unit,wall:st.wall,floors:st.scope==='all'?S.floors.map((_,i)=>i):[S.cur],rooms:st.rooms,voids:st.voids,devs:st.devs,fov:st.fov,cables:st.cables,block:st.block,table:st.table,perSheet:st.scope==='all'&&st.sheets==='per',frame:st.frame?{userTitle:!!st.title,paper:st.paper,scale:st.scale==='auto'?0:+st.scale,project:st.project,company:st.company,author:st.author,date:new Date().toLocaleDateString('en-GB'),title:st.title||('Mat bang thiet bi - '+(st.scope==='all'?'tat ca cac tang':fl().name))}:null,accent:st.accent==='1'});
+    const r=dxfBuild({unit:st.unit,wall:st.wall,floors:st.scope==='all'?S.floors.map((_,i)=>i):[S.cur],rooms:st.rooms,voids:st.voids,devs:st.devs,fov:st.fov,cables:st.cables,block:st.block,table:st.table,perSheet:st.scope==='all'&&st.sheets==='per',paper:st.paper_,frame:st.frame?{userTitle:!!st.title,paper:st.paper,scale:st.scale==='auto'?0:+st.scale,project:st.project,company:st.company,author:st.author,date:new Date().toLocaleDateString('en-GB'),title:st.title||('Mat bang thiet bi - '+(st.scope==='all'?'tat ca cac tang':fl().name))}:null,accent:st.accent==='1'});
     dl(`${fname()}${st.scope==='all'?'':'-t'+(S.cur+1)}.dxf`,new Blob([r.txt],{type:'application/dxf'}));d.close();
     if(st.frame){S.titleBlock={paper:st.paper,company:st.company,author:st.author};autosave()}
-    toast(`Đã xuất DXF: ${r.n} đối tượng, ${r.layers} lớp${r.frame?` · khung ${r.frame.paper} tỉ lệ 1:${r.frame.scale}${r.frame.sheets>1?` · ${r.frame.sheets} tờ`:''}`:''}`)};
+    toast(`Đã xuất DXF: ${r.n} đối tượng, ${r.layers} lớp${r.frame?` · khung ${r.frame.paper} tỉ lệ 1:${r.frame.scale}${r.frame.sheets>1?` · ${r.frame.sheets} tờ`:''}${r.frame.inPaper?' (paper space)':''}`:''}`)};
   if(!d.open)d.showModal();
 }
 bDxfOut.onclick=dxfExportDialog;
