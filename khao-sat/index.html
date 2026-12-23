@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KhảoSát — Thiết kế camera · Wi-Fi · Âm thanh</title>
+<meta name="claude:search" content="Công cụ khảo sát mặt bằng: vẽ tường, cửa, phòng rồi đặt camera, Wi-Fi, loa, đầu ghi trên bản vẽ. Tính vùng nhìn, sóng Wi-Fi, đi dây, lưu trữ, PoE, báo giá và xuất Excel, PDF, DXF. Giao diện tối, giống phần mềm CAD đơn giản; còn gọi là phần mềm thiết kế hệ thống camera, mạng, âm thanh.">
 <meta name="description" content="Vẽ mặt bằng, đặt camera / Wi-Fi / loa, xem vùng phủ và xuất báo giá.">
 <style>
 :root{
@@ -1180,7 +1181,14 @@ function fit(){
   view.s=Math.max(8,Math.min(120,Math.min((W-pad*2)/Math.max(1,x1-x0),(H-pad*2)/Math.max(1,y1-y0))));
   view.ox=(W-(x1-x0)*view.s)/2-x0*view.s;view.oy=(H-(y1-y0)*view.s)/2-y0*view.s;draw();
 }
-function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+// Khi chạy trong trang artifact (khung cách ly, cấm tải trực tiếp) thì lưu qua khả năng `downloads` của nền tảng; định dạng ngoài danh sách cho phép (như .dxf) được đóng gói .zip.
+let DLCAP=null;try{if(window.claude&&claude.use)claude.use('downloads').then(x=>{DLCAP=x}).catch(()=>{})}catch(e){}
+const DL_OK=/\.(gif|png|jpe?g|webp|mp4|webm|txt|json|md|docx|pptx|epub|csv|ttf|html|svg|pdf|xlsx|zip|ics|mp3)$/i;
+function dl(name,blob){
+  if(DLCAP){(async()=>{try{let n=name,b=blob;
+    if(!DL_OK.test(n)){b=zipStore([{name:n,data:new Uint8Array(await blob.arrayBuffer())}]);n=n.replace(/\.[^.]+$/,'')+'.zip';toast('Đã đóng gói .zip — giải nén để lấy '+name)}
+    await DLCAP.save({filename:n,data:b})}catch(e){if(!e||e.code!=='declined')toast('Không lưu được file: '+((e&&e.message)||e))}})();return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 const asc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const fname=()=>asc(S.name||'')||'du-an';
 function saveFile(){dl(fname()+'.json',new Blob([JSON.stringify({...S,images:usedImgs()},null,1)],{type:'application/json'}));toast('Đã lưu file dự án')}
