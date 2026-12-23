@@ -1504,7 +1504,7 @@ bShare.onclick=shareDialog;
 /* ============ Xuất bản vẽ DXF ============ */
 // DXF dạng chữ, bản R12 (AC1009): mở được trong AutoCAD, LibreOffice, DraftSight, QCAD... Trục Y đảo lại (DXF hướng lên, ứng dụng hướng xuống).
 const DXF_TH={brick20:.2,brick10:.1,concrete:.18,drywall:.08,wood:.05,glass:.03,metal:.06};   // bề dày tường khi vẽ (m)
-const DXF_LAYERS={WALL:[7],DOOR:[30],WINDOW:[4],ROOM:[8],'ROOM-TEXT':[8],VOID:[9,'DASHED'],CAM:[1],'CAM-FOV':[1,'DASHED'],AP:[5],SPK:[2],EQUIP:[6],SHAFT:[3],'CABLE-CAT6':[140],'CABLE-AUDIO':[40],TEXT:[7]};
+const DXF_LAYERS={WALL:[7],DOOR:[30],WINDOW:[4],ROOM:[8],'ROOM-TEXT':[8],VOID:[9,'DASHED'],CAM:[1],'CAM-FOV':[1,'DASHED'],TABLE:[7],AP:[5],SPK:[2],EQUIP:[6],SHAFT:[3],'CABLE-CAT6':[140],'CABLE-AUDIO':[40],TEXT:[7]};
 function dxfBuild(o){
   const K={mm:1000,cm:100,m:1}[o.unit],multi=o.floors.length>1,body=[],used=new Set(),blocks=new Set(),ext=[1e18,1e18,-1e18,-1e18];let n=0,ox=0,LP='';
   const noAcc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D');
@@ -1526,7 +1526,7 @@ function dxfBuild(o){
   const dseg=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy,t=l2?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l2)):0;return Math.hypot(px-ax-dx*t,py-ay-dy*t)};
   const keepFl=S.cur;
   try{
-  let cursor=null;
+  let cursor=null,tblY=0;
   const rec=new Map();   // camera → đầu ghi lưu hình (đúng phân bổ ở hộp thoại Lưu trữ)
   try{for(const nv of allocRecording().nv)for(const c of nv.cams)rec.set(c.d.id,nvrLabel(nv.f,nv.d))}catch(e){}
   let poe={sw:[]},sto={nvs:[]};try{poe=poeCalc();sto=storageCalc()}catch(e){}
@@ -1544,7 +1544,7 @@ function dxfBuild(o){
     let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;const bb=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
     for(const w of f.walls){bb(w.x1,w.y1);bb(w.x2,w.y2)}for(const r of f.rooms){bb(r.x,r.y);bb(r.x+r.w,r.y+r.h)}for(const d of f.devices)bb(d.x,d.y);for(const v of f.voids||[]){bb(v.x,v.y);bb(v.x+v.w,v.y+v.h)}
     if(x0>x1){x0=0;y0=0;x1=10;y1=6}
-    if(cursor===null)cursor=x0;ox=cursor-x0;cursor+=x1-x0+4;
+    if(cursor===null){cursor=x0;tblY=y0}ox=cursor-x0;cursor+=x1-x0+4;
     text(L('TEXT'),x0,y0-.8,.3,f.name);
     // ---- Tường
     const ws=f.walls.map(w=>({w,len:wallLen(w),t:(DXF_TH[w.mat]||.1)/2})).filter(a=>a.len>1e-6);
@@ -1610,6 +1610,30 @@ function dxfBuild(o){
     if(o.cables)for(const c of f.cables){const A=f.devices.find(d=>d.id===c.from),B=f.devices.find(d=>d.id===c.to),
       pts=[A&&[A.x,A.y],...(c.pts||[]),B&&[B.x,B.y]].filter(Boolean);poly(L(c.type==='audio'?'CABLE-AUDIO':'CABLE-CAT6'),pts,false,0)}
   }
+  // ---- Bảng thiết bị: gom theo model (giống báo giá), đặt bên phải bản vẽ
+  if(o.table&&cursor!==null){ox=0;LP='';
+    const grp=new Map(),len={cat6:0,audio:0};
+    for(const fi of o.floors){const g=S.floors[fi];
+      for(const d of g.devices){if(d.type==='shaft')continue;const m=findModel(d.type,d.model),k=d.model;
+        const r=grp.get(k)||{t:d.type==='nvr'?({nvr:'Dau ghi',switch:'Switch',amp:'Amply'}[roleOf(d)]||'Thiet bi'):({cam:'Camera',ap:'Wi-Fi',spk:'Loa'}[d.type]),name:m.name,qty:0,price:S.prices[k]??m.price??0,w:0,ord:['cam','ap','spk','nvr'].indexOf(d.type)};
+        r.qty++;r.w+=poeW(d);grp.set(k,r)}
+      for(const c of g.cables)len[c.type]+=cableMeters(c,g)}
+    const rows=[...grp.values()].sort((a,b)=>a.ord-b.ord||a.t.localeCompare(b.t)),money=v=>Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+    const cols=[['STT',.7,0],['Loai',1.9,0],['Model',5.2,0],['SL',.9,1],['Don gia (VND)',2.6,1],['Thanh tien (VND)',2.9,1],['PoE (W)',1.5,1]];   // [tiêu đề, rộng (m), canh phải]
+    const W=cols.reduce((a,c)=>a+c[1],0),RH=.46,TH=.2,Lt=L('TABLE'),X0=cursor,Y0=tblY+.9,nR=rows.length+2+(len.cat6||len.audio?2:0);
+    text(Lt,X0,Y0-.55,.3,'BANG THIET BI - '+(S.name||''));
+    const cell=(ci,ri,t,hdr)=>{let x=X0;for(let i=0;i<ci;i++)x+=cols[i][1];const w=cols[ci][1],y=Y0+ri*RH+RH*.7;
+      if(cols[ci][2]&&!hdr){const a=P(x+w-.1,y);body.push(`0\nTEXT\n8\n${Lt}\n10\n${a[0]}\n20\n${a[1]}\n30\n0\n40\n${num(TH*K)}\n1\n${tx(t)}\n72\n2\n11\n${a[0]}\n21\n${a[1]}\n31\n0`);n++}
+      else text(Lt,x+.1,y,TH,String(t).slice(0,Math.floor((w-.15)/(TH*.62))))};
+    cols.forEach((c,i)=>cell(i,0,c[0],true));
+    let tq=0,tm=0,tw=0;
+    rows.forEach((r,i)=>{const sum=r.qty*r.price;tq+=r.qty;tm+=sum;tw+=r.w;[i+1,r.t,r.name,r.qty,money(r.price),money(sum),num(r.w)].forEach((v,ci)=>cell(ci,i+1,v))});
+    cell(2,rows.length+1,'TONG THIET BI');cell(3,rows.length+1,tq);cell(5,rows.length+1,money(tm));cell(6,rows.length+1,num(tw));
+    let r2=rows.length+2;
+    if(len.cat6||len.audio){cell(2,r2,'Cap mang Cat6 (m)');cell(5,r2,len.cat6.toFixed(1));cell(2,r2+1,'Day loa (m)');cell(5,r2+1,len.audio.toFixed(1))}
+    for(let i=0;i<=nR;i++)line(Lt,X0,Y0+i*RH,X0+W,Y0+i*RH);
+    let xx=X0;for(let i=0;i<=cols.length;i++){line(Lt,xx,Y0,xx,Y0+nR*RH);if(i<cols.length)xx+=cols[i][1]}
+  }
   }finally{S.cur=keepFl}
   // ---- ghép file
   const lays=[...used].sort(),ins={mm:4,cm:5,m:6}[o.unit],e=ext[0]>ext[2]?[0,0,1,1]:ext;
@@ -1634,7 +1658,7 @@ function dxfBuild(o){
   return{txt,n,layers:lays.length};
 }
 function dxfExportDialog(){
-  const d=document.getElementById('dlg'),st={unit:'mm',wall:'double',scope:'cur',accent:'0',block:true,rooms:true,voids:true,devs:true,fov:false,cables:true};
+  const d=document.getElementById('dlg'),st={unit:'mm',wall:'double',scope:'cur',accent:'0',block:true,table:true,rooms:true,voids:true,devs:true,fov:false,cables:true};
   d.style.width='min(560px,96vw)';d.addEventListener('close',()=>{d.style.width=''},{once:true});
   const cb=(k,t)=>`<label style="display:flex;gap:8px;align-items:center;margin:5px 0"><input type="checkbox" data-k="${k}" ${st[k]?'checked':''}> ${t}</label>`;
   const sel=(k,opts)=>`<select data-s="${k}">${opts.map(([v,t])=>`<option value="${v}" ${st[k]===v?'selected':''}>${t}</option>`).join('')}</select>`;
@@ -1646,14 +1670,14 @@ function dxfExportDialog(){
     <label class="pf">Chữ tiếng Việt${sel('accent',[['0','Bỏ dấu (mở được ở mọi phần mềm)'],['1','Giữ dấu (AutoCAD, LibreOffice)']])}</label>
     <label class="pf">Phạm vi${sel('scope',[['cur','Tầng hiện tại'],['all','Tất cả tầng (xếp cạnh nhau)']])}</label>
   </div>
-  <div style="margin:6px 0">${cb('rooms','Phòng + tên + diện tích')}${cb('voids','Giếng trời')}${cb('devs','Thiết bị (camera, Wi-Fi, loa, đầu ghi, trục) + nhãn')}${cb('block','Ký hiệu thiết bị dạng BLOCK (KS_CAM, KS_AP… — sửa một chỗ, đổi tất cả)')}${cb('fov','Vùng nhìn camera (đã trừ tường che)')}${cb('cables','Dây cáp')}</div>
+  <div style="margin:6px 0">${cb('rooms','Phòng + tên + diện tích')}${cb('voids','Giếng trời')}${cb('devs','Thiết bị (camera, Wi-Fi, loa, đầu ghi, trục) + nhãn')}${cb('block','Ký hiệu thiết bị dạng BLOCK (KS_CAM, KS_AP… — sửa một chỗ, đổi tất cả)')}${cb('table','Bảng thiết bị (theo model, số lượng, đơn giá, công suất, chiều dài dây) đặt bên phải bản vẽ')}${cb('fov','Vùng nhìn camera (đã trừ tường che)')}${cb('cables','Dây cáp')}</div>
   <div class="lbl" style="text-transform:none;letter-spacing:0">Cửa đi, cửa sổ luôn được xuất (cắt lỗ trên tường). Tên lớp: WALL, DOOR, WINDOW, ROOM, CAM, CAM-FOV, AP, SPK, EQUIP, SHAFT, CABLE-CAT6, CABLE-AUDIO… Khi xuất nhiều tầng, lớp có tiền tố T1-, T2-…</div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="dxClose">Hủy</button><button class="btn pri" id="dxGo">Tải file .dxf</button></div>`;
   d.querySelectorAll('[data-k]').forEach(e=>e.onchange=()=>{st[e.dataset.k]=e.checked});
   d.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{st[e.dataset.s]=e.value});
   d.querySelector('#dxClose').onclick=()=>d.close();
   d.querySelector('#dxGo').onclick=()=>{
-    const r=dxfBuild({unit:st.unit,wall:st.wall,floors:st.scope==='all'?S.floors.map((_,i)=>i):[S.cur],rooms:st.rooms,voids:st.voids,devs:st.devs,fov:st.fov,cables:st.cables,block:st.block,accent:st.accent==='1'});
+    const r=dxfBuild({unit:st.unit,wall:st.wall,floors:st.scope==='all'?S.floors.map((_,i)=>i):[S.cur],rooms:st.rooms,voids:st.voids,devs:st.devs,fov:st.fov,cables:st.cables,block:st.block,table:st.table,accent:st.accent==='1'});
     dl(`${fname()}${st.scope==='all'?'':'-t'+(S.cur+1)}.dxf`,new Blob([r.txt],{type:'application/dxf'}));d.close();toast(`Đã xuất DXF: ${r.n} đối tượng, ${r.layers} lớp`)};
   if(!d.open)d.showModal();
 }
