@@ -10,6 +10,9 @@ internal sealed class MainForm : Form
     private readonly PictureBox _screen = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Black };
     private readonly ToolStripStatusLabel _status = new();
     private readonly System.Windows.Forms.Timer _refresh = new() { Interval = 1000 };
+    private readonly System.Windows.Forms.Timer _autoScan = new() { Interval = 5000 };
+    private readonly MachineList _list = new();
+    private bool _scanning;
     private AgentClient? _viewer;
     private bool _busy;
 
@@ -20,12 +23,14 @@ internal sealed class MainForm : Form
         AutoScaleMode = AutoScaleMode.Dpi;
         _machines.Columns.Add("Tên máy", 140);
         _machines.Columns.Add("Địa chỉ", 120);
+        _machines.Columns.Add("Trạng thái", 90);
+        _machines.Width = 370;
 
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(6) };
         bar.Controls.Add(_password);
-        AddButton(bar, "Tìm máy", ScanAsync);
+        AddButton(bar, "Tìm máy", () => ScanAsync(report: true));
         bar.Controls.Add(_address);
-        AddButton(bar, "Thêm", () => { AddMachine(_address.Text.Trim(), _address.Text.Trim(), Ports.Control); return Task.CompletedTask; });
+        AddButton(bar, "Thêm", () => { AddManual(_address.Text.Trim()); return Task.CompletedTask; });
         AddButton(bar, "Xem màn hình", ViewAsync);
         AddButton(bar, "Dừng xem", () => { StopViewing(); return Task.CompletedTask; });
         AddButton(bar, "Khóa máy", () => SendAsync(Command.Lock));
@@ -41,6 +46,8 @@ internal sealed class MainForm : Form
         Controls.Add(bar);
         Controls.Add(status);
         _refresh.Tick += async (_, _) => await RefreshScreenAsync();
+        _autoScan.Tick += async (_, _) => await ScanAsync(report: false);
+        Shown += async (_, _) => { _autoScan.Start(); await ScanAsync(report: false); };
     }
 
     private void AddButton(Control parent, string text, Func<Task> action)
@@ -56,19 +63,51 @@ internal sealed class MainForm : Form
         parent.Controls.Add(button);
     }
 
-    private void AddMachine(string name, string address, int port)
+    private void AddManual(string address)
     {
-        if (address.Length == 0 || _machines.Items.ContainsKey(address)) return;
-        var item = new ListViewItem([name, address]) { Name = address, Tag = new DiscoveredAgent(name, address, port) };
-        _machines.Items.Add(item);
+        if (address.Length == 0) return;
+        _list.AddManual(address, Ports.Control);
+        ShowMachines();
     }
 
-    private async Task ScanAsync()
+    private async Task ScanAsync(bool report)
     {
-        _status.Text = "Đang tìm...";
-        var found = await Discovery.ScanAsync(TimeSpan.FromSeconds(2));
-        foreach (var agent in found) AddMachine(agent.Name, agent.Address, agent.Port);
-        _status.Text = $"Tìm thấy {found.Count} máy.";
+        if (_scanning) return;
+        _scanning = true;
+        try
+        {
+            if (report) _status.Text = "Đang tìm...";
+            var found = await Discovery.ScanAsync(TimeSpan.FromSeconds(2));
+            if (IsDisposed) return;
+            _list.Update(found, DateTime.UtcNow);
+            ShowMachines();
+            if (report) _status.Text = $"Tìm thấy {found.Count} máy.";
+        }
+        catch (System.Net.Sockets.SocketException e) { _status.Text = $"Không quét được mạng: {e.Message}"; }
+        finally { _scanning = false; }
+    }
+
+    /// <summary>Cập nhật tại chỗ để không mất các dòng đang chọn.</summary>
+    private void ShowMachines()
+    {
+        var now = DateTime.UtcNow;
+        var current = _list.All.ToDictionary(m => m.Agent.Address);
+        _machines.BeginUpdate();
+        foreach (var item in _machines.Items.Cast<ListViewItem>().Where(i => !current.ContainsKey(i.Name)).ToList())
+            item.Remove();
+        foreach (var machine in current.Values.OrderBy(m => m.Agent.Name))
+        {
+            var (name, address, _) = machine.Agent;
+            var item = _machines.Items[address]
+                       ?? _machines.Items.Add(new ListViewItem([name, address, ""]) { Name = address });
+            var online = machine.IsOnline(now);
+            var state = online switch { true => "Trực tuyến", false => "Mất kết nối", null => "Thêm tay" };
+            item.Tag = machine.Agent;
+            if (item.Text != name) item.Text = name;
+            if (item.SubItems[2].Text != state) item.SubItems[2].Text = state;
+            item.ForeColor = online == false ? Color.Gray : SystemColors.WindowText;
+        }
+        _machines.EndUpdate();
     }
 
     private List<DiscoveredAgent> Selected() =>
@@ -162,6 +201,7 @@ internal sealed class MainForm : Form
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        _autoScan.Stop();
         StopViewing();
         base.OnFormClosed(e);
     }

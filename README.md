@@ -21,7 +21,7 @@ dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:Pu
 ## Sử dụng
 
 1. Chạy agent trên từng máy, đặt mật khẩu quản trị (ít nhất 10 ký tự). Khi Windows hỏi tường lửa, chỉ cho phép trên mạng riêng (Private). Cổng: TCP 47800, UDP 47801.
-2. Chạy bảng điều khiển, nhập mật khẩu, bấm **Tìm máy** (hoặc thêm theo IP).
+2. Chạy bảng điều khiển và nhập mật khẩu. Máy đang chạy agent tự hiện trong danh sách (quét 5 giây một lần); máy không thấy quá 20 giây được ghi "Mất kết nối". Quét tự động chỉ thấy máy cùng mạng con; máy khác mạng thì thêm theo IP.
 3. Chọn máy (giữ Ctrl để chọn nhiều) rồi bấm lệnh.
 
 Đổi mật khẩu: thoát agent, xóa `%LOCALAPPDATA%\LanAdmin\agent.json`, chạy lại.
