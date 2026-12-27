@@ -6,6 +6,8 @@ Chạy không tham số để mở cửa sổ remote, hoặc truyền lệnh:
     python samsung_remote.py info
     python samsung_remote.py volup volup mute
     python samsung_remote.py --ip 10.10.254.20 home
+    python samsung_remote.py open:youtube
+    python samsung_remote.py cleanup
 
 Chỉ dùng thư viện có sẵn của Python 3.8+.
 """
@@ -20,6 +22,7 @@ import re
 import select
 import socket
 import ssl
+import statistics
 import struct
 import sys
 import threading
@@ -33,6 +36,12 @@ CONFIG_PATH = Path.home() / ".samsung_remote.json"
 CONNECT_TIMEOUT = 5
 ALLOW_TIMEOUT = 40  # thời gian chờ người dùng bấm "Cho phép" trên tivi
 KEY_DELAY = 0.3
+APP_LIST_TIMEOUT = 5
+APP_OPEN_TIMEOUT = 30
+POWER_HOLD = 7         # giữ phím nguồn lâu cỡ này thì tivi khởi động lại hẳn
+RESTART_OFF_TIMEOUT = 15
+RESTART_ON_TIMEOUT = 120
+POLL_DELAY = 0.5
 
 KEYS = {
     "power": "KEY_POWER", "source": "KEY_SOURCE", "home": "KEY_HOME",
@@ -44,6 +53,18 @@ KEYS = {
     "play": "KEY_PLAY", "pause": "KEY_PAUSE", "stop": "KEY_STOP",
     **{str(n): "KEY_%d" % n for n in range(10)},
 }
+
+# Dùng khi tivi không cho đọc danh sách ứng dụng (thường gặp ở đời mới). Một ứng
+# dụng có thể có nhiều mã tùy đời máy và khu vực. Mã lấy từ cộng đồng, không
+# phải tài liệu chính thức của Samsung.
+KNOWN_APPS = [
+    ("YouTube", ["111299001912"]),
+    ("Netflix", ["3201907018807", "11101200001"]),
+    ("Prime Video", ["3201910019365", "3201512006785"]),
+    ("Disney+", ["3201901017640", "3202009021709", "3202204027038"]),
+    ("Spotify", ["3201606009684"]),
+    ("Internet", ["org.tizen.browser"]),
+]
 
 
 class TvError(Exception):
@@ -205,15 +226,152 @@ class SamsungTv:
         return device
 
     def _get_info(self):
+        return self._http("GET", "/api/v2/")[1]
+
+    def _http(self, method, path):
+        """Trả về (mã trạng thái, dữ liệu, giây để nối mạng, giây chờ tivi trả lời)."""
         # http.client không dùng proxy hệ thống, đúng ý với địa chỉ trong LAN.
         connection = http.client.HTTPConnection(self.ip, 8001, timeout=CONNECT_TIMEOUT)
         try:
-            connection.request("GET", "/api/v2/")
-            return json.loads(connection.getresponse().read())
+            start = time.perf_counter()
+            connection.connect()
+            connected = time.perf_counter()
+            connection.request(method, path)
+            response = connection.getresponse()
+            body = response.read()
+            done = time.perf_counter()
+            return response.status, json.loads(body or b"null"), connected - start, done - connected
         except http.client.HTTPException as error:
             raise ValueError(str(error)) from None
         finally:
             connection.close()
+
+    def _app(self, method, app_id):
+        """Gọi API ứng dụng; trả về None nếu tivi không có ứng dụng đó."""
+        path = "/api/v2/applications/" + urllib.parse.quote(app_id, safe="")
+        try:
+            status, data = self._http(method, path)[:2]
+        except ValueError:
+            return None
+        except OSError as error:
+            raise TvError("Tivi không trả lời: %s" % error) from None
+        return data if status == 200 else None
+
+    def apps(self):
+        """Danh sách [(tên, mã)] các ứng dụng trên tivi, có lưu lại để lần sau mở nhanh."""
+        self.info()
+        found = self._installed_apps()
+        if not found:
+            found = []
+            for name, ids in KNOWN_APPS:
+                match = next((i for i in ids if isinstance(self._app("GET", i), dict)), None)
+                if match:
+                    found.append((name, match))
+        if not found:
+            raise TvError("Tivi đời này không cho đọc danh sách ứng dụng qua mạng.")
+        found.sort(key=lambda app: app[0].casefold())
+        save_config(self.ip, apps=found)
+        return found
+
+    def _installed_apps(self):
+        self._send_message({"method": "ms.channel.emit",
+                            "params": {"event": "ed.installedApp.get", "to": "host"}})
+        deadline = time.monotonic() + APP_LIST_TIMEOUT
+        try:
+            while True:
+                message = json.loads(self.ws.receive(max(0.01, deadline - time.monotonic())))
+                if message.get("event") == "ed.installedApp.get":
+                    return [(str(app["name"]), str(app["appId"]))
+                            for app in message["data"]["data"]]
+        except socket.timeout:
+            # Có thể mới nhận được nửa tin nhắn, nên không dùng tiếp kết nối này.
+            self.close()
+        except (OSError, ConnectionLost, ValueError, KeyError, TypeError, AttributeError):
+            self.close()
+        return []
+
+    def find_app(self, text):
+        wanted = text.casefold()
+        apps = saved_apps(self.ip) or self.apps()
+        for matches in (lambda a: wanted in (a[1].casefold(), a[0].casefold()),
+                        lambda a: wanted in a[0].casefold()):
+            for app in apps:
+                if matches(app):
+                    return app
+        raise TvError("Không thấy ứng dụng \"%s\" trên tivi. Có: %s."
+                      % (text, ", ".join(name for name, _ in apps)))
+
+    def open_app(self, app_id):
+        """Mở ứng dụng không qua menu; trả về số giây tới khi hiện, hoặc None nếu không rõ."""
+        start = time.monotonic()
+        if self._app("POST", app_id) is None:
+            raise TvError("Tivi không mở được ứng dụng này. Hãy tải lại danh sách ứng dụng.")
+        while time.monotonic() - start < APP_OPEN_TIMEOUT:
+            state = self._app("GET", app_id)
+            if isinstance(state, dict) and state.get("visible"):
+                return time.monotonic() - start
+            time.sleep(POLL_DELAY)
+        return None
+
+    def close_background_apps(self):
+        """Đóng ứng dụng đang chạy mà không hiện trên màn hình.
+
+        Trả về (tên các ứng dụng đã đóng, tên các ứng dụng không đóng được).
+        """
+        closed, failed, readable = [], [], False
+        for name, app_id in self.apps():
+            state = self._app("GET", app_id)
+            if not isinstance(state, dict) or "running" not in state:
+                continue
+            readable = True
+            if not state["running"] or state.get("visible"):
+                continue
+            self._app("DELETE", app_id)
+            time.sleep(POLL_DELAY)
+            after = self._app("GET", app_id)
+            still_running = isinstance(after, dict) and after.get("running")
+            (failed if still_running else closed).append(name)
+        if not readable:
+            raise TvError("Tivi đời này không cho biết ứng dụng nào đang chạy.")
+        return closed, failed
+
+    def measure(self, count=10):
+        """Trung vị (mili giây nối mạng, mili giây chờ tivi xử lý)."""
+        self.info()
+        try:
+            samples = [self._http("GET", "/api/v2/")[2:] for _ in range(count)]
+        except (OSError, ValueError) as error:
+            raise TvError("Tivi ngừng trả lời khi đang đo: %s" % error) from None
+        return tuple(statistics.median(column) * 1000 for column in zip(*samples))
+
+    def restart(self):
+        """Giữ phím nguồn như trên remote thật, rồi xem tivi có tắt và bật lại không."""
+        self.send_key("KEY_POWER", "Press")
+        time.sleep(POWER_HOLD)
+        try:
+            self._send_key("KEY_POWER", "Release")
+        except (OSError, ConnectionLost):
+            pass  # tivi đã bắt đầu khởi động lại
+        self.close()
+        if not self._wait_for(lambda state: state != "on", RESTART_OFF_TIMEOUT):
+            raise TvError("Tivi không khởi động lại theo lệnh này. Hãy giữ nút nguồn trên "
+                          "remote thật khoảng 10 giây, hoặc rút điện 1 phút.")
+        if not self._wait_for(lambda state: state == "on", RESTART_ON_TIMEOUT):
+            raise TvError("Tivi đã tắt nhưng không tự bật lại. Hãy bật bằng nút Bật "
+                          "hoặc remote thật.")
+
+    def _wait_for(self, condition, timeout):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                # Tivi đời cũ không báo PowerState; trả lời được thì coi như đang bật.
+                state = str(self.info().get("PowerState", "on")).lower()
+            except TvError:
+                state = "offline"
+            if condition(state):
+                return True
+            time.sleep(POLL_DELAY)
+        return False
 
     def connect(self):
         self.close()
@@ -259,27 +417,27 @@ class SamsungTv:
             if event == "ms.channel.timeOut":
                 raise TvError("Hết thời gian chờ. Thử lại và bấm Cho phép trên tivi.")
 
-    def send_key(self, key):
+    def send_key(self, key, action="Click"):
+        self._send_message(key_message(key, action))
+
+    def _send_key(self, key, action):
+        self.ws.send(json.dumps(key_message(key, action)))
+
+    def _send_message(self, message):
+        text = json.dumps(message)
         if self.ws:
             try:
                 self.ws.drain()
-                self._send(key)
+                self.ws.send(text)
                 return
             except (OSError, ConnectionLost):
                 pass  # kết nối cũ đã hỏng, nối lại một lần
         self.connect()
         try:
-            self._send(key)
+            self.ws.send(text)
         except OSError as error:
             self.close()
             raise TvError("Mất kết nối với tivi: %s" % error) from None
-
-    def _send(self, key):
-        self.ws.send(json.dumps({
-            "method": "ms.remote.control",
-            "params": {"Cmd": "Click", "DataOfCmd": key, "Option": "false",
-                       "TypeOfRemote": "SendRemoteKey"},
-        }))
 
     def turn_on(self):
         """Gửi gói Wake-on-LAN; tivi không xác nhận gói này."""
@@ -305,6 +463,21 @@ class SamsungTv:
         if self.ws:
             self.ws.close()
             self.ws = None
+
+
+def key_message(key, action):
+    return {
+        "method": "ms.remote.control",
+        "params": {"Cmd": action, "DataOfCmd": key, "Option": "false",
+                   "TypeOfRemote": "SendRemoteKey"},
+    }
+
+
+def saved_apps(ip):
+    try:
+        return [(str(name), str(app_id)) for name, app_id in load_config()[ip]["apps"]]
+    except (KeyError, TypeError, ValueError):
+        return []
 
 
 def parse_mac(text):
@@ -333,13 +506,22 @@ SHORTCUTS = {
     "<Return>": "ok", "<BackSpace>": "back", "<Escape>": "exit",
     "<Prior>": "chup", "<Next>": "chdown", "<Home>": "home",
 }
+WAITING = {
+    "connect": "Đang kết nối. Nếu tivi hỏi, hãy chọn Cho phép.",
+    "apps": "Đang đọc danh sách ứng dụng…",
+    "open": "Đang mở ứng dụng…",
+    "cleanup": "Đang dọn ứng dụng chạy nền…",
+    "speed": "Đang đo…",
+    "restart": "Đang khởi động lại tivi, chờ khoảng 1–2 phút…",
+}
 
 
 class RemoteWindow:
     def __init__(self, ip):
         import tkinter as tk
-        from tkinter import ttk
+        from tkinter import messagebox, ttk
 
+        self.messagebox = messagebox
         self.jobs = queue.Queue()
         self.results = queue.Queue()
         self.root = tk.Tk()
@@ -367,12 +549,56 @@ class RemoteWindow:
 
         for sequence, command in SHORTCUTS.items():
             self.root.bind(sequence, lambda event, name=command: self.shortcut(name))
+        self.build_apps(tk, ttk)
+        self.show_apps(saved_apps(ip))
         self.root.focus_set()
         threading.Thread(target=self.work, daemon=True).start()
         self.root.after(100, self.show_results)
 
+    def build_apps(self, tk, ttk):
+        frame = ttk.Frame(self.root, padding=(0, 12, 12, 12))
+        frame.grid(row=0, column=1, sticky="ns")
+        frame.rowconfigure(1, weight=1)
+        ttk.Label(frame, text="Ứng dụng (bấm đúp để mở thẳng)").grid(
+            row=0, column=0, columnspan=2, sticky="w")
+        self.app_list = tk.Listbox(frame, width=30, activestyle="none")
+        self.app_list.grid(row=1, column=0, sticky="ns", pady=4)
+        scroll = ttk.Scrollbar(frame, command=self.app_list.yview)
+        scroll.grid(row=1, column=1, sticky="ns", pady=4)
+        self.app_list.configure(yscrollcommand=scroll.set)
+        self.app_list.bind("<Double-Button-1>", lambda event: self.open_selected())
+        self.app_list.bind("<Return>", lambda event: self.open_selected() or "break")
+        for row, (label, action) in enumerate([
+                ("Mở ứng dụng", self.open_selected),
+                ("Tải danh sách ứng dụng", lambda: self.press("apps")),
+                ("Dọn ứng dụng chạy nền", lambda: self.press("cleanup")),
+                ("Đo tốc độ", lambda: self.press("speed")),
+                ("Khởi động lại tivi", self.confirm_restart)], start=2):
+            ttk.Button(frame, text=label, takefocus=False, command=action).grid(
+                row=row, column=0, columnspan=2, sticky="ew", pady=2, ipady=3)
+
+    def show_apps(self, apps):
+        self.apps = apps
+        self.app_list.delete(0, "end")
+        for name, _ in apps:
+            self.app_list.insert("end", name)
+
+    def open_selected(self):
+        selected = self.app_list.curselection()
+        if selected:
+            self.press("open:" + self.apps[selected[0]][1])
+        else:
+            self.status.set("Chọn một ứng dụng trong danh sách trước. "
+                            "Danh sách trống thì bấm Tải danh sách ứng dụng.")
+
+    def confirm_restart(self):
+        if self.messagebox.askyesno("Khởi động lại tivi",
+                                    "Tivi sẽ tắt rồi bật lại, mất khoảng 1–2 phút. Tiếp tục?"):
+            self.press("restart")
+
     def shortcut(self, command):
-        if self.root.focus_get() is not self.ip_entry:  # đang gõ IP thì không gửi phím
+        # Đang gõ IP hoặc chọn trong danh sách thì phím không dành cho tivi.
+        if self.root.focus_get() is self.root:
             self.press(command)
 
     def press(self, command):
@@ -380,8 +606,9 @@ class RemoteWindow:
         # Tivi chậm trả lời thì bỏ bớt, tránh dồn hàng chục phím rồi chạy một lượt.
         if self.jobs.qsize() < 10:
             self.jobs.put((self.ip.get().strip(), command))
-        if command == "connect":
-            self.status.set("Đang kết nối. Nếu tivi hỏi, hãy chọn Cho phép.")
+        waiting = WAITING.get(command.split(":")[0])
+        if waiting:
+            self.status.set(waiting)
 
     def work(self):
         tv = None
@@ -393,6 +620,8 @@ class RemoteWindow:
                         tv.close()
                     tv = SamsungTv(check_ip(ip))
                 self.results.put(run_command(tv, command))
+                if command in ("apps", "cleanup"):
+                    self.results.put(saved_apps(ip))
             except TvError as error:
                 self.results.put(str(error))
             except Exception as error:  # luồng này chết thì mọi nút đều hỏng
@@ -400,7 +629,11 @@ class RemoteWindow:
 
     def show_results(self):
         while not self.results.empty():
-            self.status.set(self.results.get())
+            result = self.results.get()
+            if isinstance(result, list):
+                self.show_apps(result)
+            else:
+                self.status.set(result)
         self.root.after(100, self.show_results)
 
 
@@ -426,19 +659,40 @@ def run_command(tv, command):
     if command == "on":
         tv.turn_on()
         return "Đã gửi lệnh bật tivi. Chờ khoảng 10 giây."
+    if command == "apps":
+        return "Ứng dụng trên tivi:\n" + "\n".join("  " + name for name, _ in tv.apps())
+    if command.startswith("open:"):
+        name, app_id = tv.find_app(command[5:])
+        seconds = tv.open_app(app_id)
+        if seconds is None:
+            return "Đã gửi lệnh mở %s, nhưng tivi chưa báo là đã hiện." % name
+        return "%s đã mở sau %.1f giây." % (name, seconds)
+    if command == "speed":
+        return "Mạng: %.0f ms. Tivi xử lý: %.0f ms." % tv.measure()
+    if command == "cleanup":
+        before = tv.measure()[1]
+        closed, failed = tv.close_background_apps()
+        lines = ["Đã đóng: " + ", ".join(closed) if closed else "Không đóng ứng dụng nào."]
+        if failed:
+            lines.append("Tivi không cho đóng: " + ", ".join(failed))
+        lines.append("Tivi xử lý: trước %.0f ms, sau %.0f ms." % (before, tv.measure()[1]))
+        return "\n".join(lines)
+    if command == "restart":
+        tv.restart()
+        return "Tivi đã khởi động lại. Chờ thêm 1–2 phút rồi hãy thử menu."
     tv.send_key(KEYS[command])
     return "Đã gửi: %s" % command
 
 
 def main():
-    commands = ["info", "connect", "on", *KEYS]
+    commands = ["info", "connect", "on", "apps", "speed", "cleanup", "restart", *KEYS]
     parser = argparse.ArgumentParser(
         description="Điều khiển tivi Samsung qua mạng LAN. Không có lệnh thì mở cửa sổ remote.",
-        epilog="Các lệnh: " + ", ".join(commands))
+        epilog="Các lệnh: " + ", ".join(commands) + ", open:TÊN_ỨNG_DỤNG")
     parser.add_argument("--ip", default=DEFAULT_IP, help="IP của tivi (mặc định %(default)s)")
     parser.add_argument("commands", nargs="*", metavar="lệnh")
     args = parser.parse_args()
-    unknown = [name for name in args.commands if name not in commands]
+    unknown = [name for name in args.commands if name not in commands and not re.match("open:.", name)]
     if unknown:
         parser.error("không có lệnh: %s" % ", ".join(unknown))
 

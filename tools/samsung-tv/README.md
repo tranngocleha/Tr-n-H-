@@ -23,6 +23,20 @@ python samsung_remote.py volup volup mute
 python samsung_remote.py --help
 ```
 
+## Khi menu và ứng dụng chậm
+
+Phần **Ứng dụng** bên phải cửa sổ giúp giảm chờ đợi:
+
+| Nút | Lệnh | Việc làm |
+|---|---|---|
+| **Tải danh sách ứng dụng** | `apps` | Đọc danh sách trên tivi và lưu lại cho lần sau |
+| **Mở ứng dụng** (hoặc bấm đúp) | `open:youtube` | Mở thẳng, không qua menu |
+| **Dọn ứng dụng chạy nền** | `cleanup` | Đóng ứng dụng đang chạy mà không hiện trên màn hình |
+| **Đo tốc độ** | `speed` | Tách thời gian chờ mạng và thời gian tivi xử lý |
+| **Khởi động lại tivi** | `restart` | Giữ phím nguồn 7 giây, rồi kiểm tra tivi có bật lại không |
+
+Công cụ không xóa được bộ nhớ đệm, không dọn được dung lượng và không tăng được sức mạnh phần cứng: tivi không cho làm các việc này qua mạng. Tùy đời máy, tivi có thể từ chối một số lệnh ở trên; chương trình sẽ báo khi đó.
+
 ## Lưu ý
 
 - **Bật** dùng Wake-on-LAN: phải kết nối thành công ít nhất một lần, tivi phải bật mục *Bật nguồn bằng thiết bị di động*, và máy tính phải cùng mạng con với tivi.
