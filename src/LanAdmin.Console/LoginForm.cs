@@ -90,8 +90,7 @@ internal static class LoginForm
             layout.Controls.Add(box);
             return box;
         }).ToArray();
-        var ok = new Button { Text = "Đồng ý", Size = new Size(336, 34), Margin = new Padding(3, 12, 3, 3) };
-        Theme.Style(ok, Theme.Kind.Primary);
+        var ok = new FlatButton { Text = "Đồng ý", Kind = Theme.Kind.Primary, Size = new Size(336, 36), Margin = new Padding(3, 12, 3, 3) };
         layout.Controls.Add(ok);
 
         string? result = null;

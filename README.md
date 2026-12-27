@@ -23,7 +23,7 @@ dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:Pu
 1. Chạy agent trên từng máy, đặt mật khẩu quản trị (ít nhất 10 ký tự). Khi Windows hỏi tường lửa, chỉ cho phép trên mạng riêng (Private). Cổng: TCP 47800 và 47802, UDP 47801.
 2. Chạy bảng điều khiển. Lần đầu, đặt mật khẩu (trùng mật khẩu quản trị của agent); các lần sau nhập mật khẩu đó để mở. Máy đang chạy agent tự hiện trong danh sách (quét 5 giây một lần); máy không thấy quá 20 giây được ghi "Mất kết nối". Quét tự động chỉ thấy máy cùng mạng con; máy khác mạng thì thêm theo IP.
 3. Chọn máy (giữ Ctrl để chọn nhiều) rồi bấm lệnh. **Khởi động lại** cho chọn: sau 30 giây, 1 phút, 5 phút (bấm **Hủy tắt** để hủy) hoặc ngay lập tức (mất việc chưa lưu). Agent bản cũ luôn chờ 30 giây.
-4. Xem nhiều máy: bấm **Xem nhiều máy** (chọn từ 2 máy để chỉ xem các máy đó, tối đa 36). Bấm đúp một ô để mở máy đó. Cập nhật khoảng 2 giây một lần.
+4. Xem nhiều máy: bấm **Nhiều máy** (chọn từ 2 máy để chỉ xem các máy đó, tối đa 36). Bấm đúp một ô để mở máy đó. Cập nhật khoảng 2 giây một lần.
 5. Gửi file: chọn một hoặc nhiều máy, bấm **Gửi file** (chọn được nhiều file, mỗi file tối đa 2 GB). File nằm ở thư mục `LanAdmin nhận` trên Desktop máy đó; trùng tên thì thêm số, không ghi đè, không tự mở.
 6. Điều khiển chuột/bàn phím: bấm **Xem màn hình**, rồi bật nút **Điều khiển**. Cả Agent và Console phải cùng bản mới.
 
@@ -39,10 +39,19 @@ Việc chặn chỉ có tác dụng khi người dùng máy đó dùng **tài kh
 
 Đổi mật khẩu: bản cài cố định thì chạy bản exe mới tải về với tham số `--install`; bản chạy trực tiếp thì xóa `%LOCALAPPDATA%\LanAdmin\agent.json` rồi chạy lại.
 
+## Thống kê sử dụng
+
+Chọn một máy, mở mục **Thống kê** ở thanh bên trái và chọn ngày. Trang này hiện tổng thời gian dùng, ứng dụng dùng nhiều và từng cửa sổ kèm thời gian; với trình duyệt, tiêu đề cửa sổ cho biết tên trang web (không phải địa chỉ đầy đủ).
+
+- Agent ghi cửa sổ đang ở phía trước mỗi 5 giây, không ghi phím gõ. Lúc khóa máy hoặc không chạm chuột, phím quá 5 phút thì không tính.
+- Dữ liệu nằm ở `%LOCALAPPDATA%\LanAdmin\activity` trên máy được quản lý, giữ 30 ngày, riêng cho từng tài khoản Windows. Người dùng máy xóa hoặc sửa được.
+- Chỉ có dữ liệu từ lúc agent bản mới chạy. Tablet chưa hỗ trợ.
+- Hãy thông báo cho người dùng rằng hoạt động trên máy được ghi lại.
+
 ## Chặn website và ứng dụng
 
 1. Trên máy được quản lý, **Cài cố định** (xem mục Chặn gỡ) bằng bản agent này. Máy đã cài bản cũ thì chạy exe mới với tham số `--install`.
-2. Trên bảng điều khiển, chọn một hoặc nhiều máy, bấm **Chặn web/ứng dụng**. Hộp thoại hiện danh sách của máy đầu tiên; bấm **Áp dụng** sẽ ghi đè danh sách đó lên mọi máy đã chọn. Xóa hết hai ô để bỏ chặn.
+2. Trên bảng điều khiển, chọn một hoặc nhiều máy, bấm **Chặn web/app**. Hộp thoại hiện danh sách của máy đầu tiên; bấm **Áp dụng** sẽ ghi đè danh sách đó lên mọi máy đã chọn. Xóa hết hai ô để bỏ chặn.
 
 Website bị chặn bằng file `hosts`, ứng dụng bị tắt trong khoảng 2 giây sau khi mở. Tiến trình chặn chạy quyền SYSTEM (tác vụ `LanAdmin Blocker`, cổng TCP 47802), giữ nguyên danh sách sau khi khởi động lại. Gỡ agent thì bỏ chặn.
 

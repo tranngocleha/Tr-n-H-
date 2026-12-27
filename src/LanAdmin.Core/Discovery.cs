@@ -63,6 +63,13 @@ public static class Discovery
     private static IEnumerable<IPAddress> BroadcastAddresses()
     {
         var addresses = new HashSet<IPAddress> { IPAddress.Broadcast };
+        try { AddSubnets(addresses); }
+        catch (NetworkInformationException) { } // Không đọc được card mạng: vẫn còn địa chỉ quảng bá chung.
+        return addresses;
+    }
+
+    private static void AddSubnets(HashSet<IPAddress> addresses)
+    {
         foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
         {
             if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
@@ -74,6 +81,5 @@ public static class Discovery
                 addresses.Add(new IPAddress(address.Select((b, i) => (byte)(b | ~mask[i])).ToArray()));
             }
         }
-        return addresses;
     }
 }

@@ -21,6 +21,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
     private readonly List<string> _admins = [];
     private readonly AgentServer _server;
     private readonly CancellationTokenSource _stop = new();
+    private readonly ActivityRecorder _activity = new();
 
     public AgentContext(AgentCredential credential, IPAddress address)
     {
@@ -51,7 +52,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
                 (_, _) => WithPassword("cài cố định", () => Installation.RunElevated("--install")));
         }
         menu.Items.Add("Thoát agent...", null, (_, _) => WithPassword("thoát agent", ExitThread));
-        _tray = new NotifyIcon { Icon = SystemIcons.Shield, Text = "LanAdmin: máy này đang được quản lý", ContextMenuStrip = menu, Visible = true };
+        _tray = new NotifyIcon { Icon = SystemIcons.Shield, Text = "LanAdmin: máy được quản lý, có ghi lại hoạt động", ContextMenuStrip = menu, Visible = true };
 
         _bannerText = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White };
         _banner = new BannerForm { BackColor = Color.Firebrick, Size = new Size(520, 34) };
@@ -103,6 +104,8 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         scaled.Save(buffer, encoder, options);
         return buffer.ToArray();
     }
+
+    public ActivityEntry[] GetActivity(DateOnly day) => _activity.Log.Get(day);
 
     public string ReceiveFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "LanAdmin nhận");
 
@@ -164,6 +167,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
     {
         _stop.Cancel();
         _server.Dispose();
+        _activity.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
         _banner.Dispose();

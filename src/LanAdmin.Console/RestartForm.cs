@@ -24,10 +24,8 @@ internal static class RestartForm
         var mode = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 320 };
         mode.Items.AddRange([.. Modes.Select(m => (object)m.Text)]);
         mode.SelectedIndex = 0;
-        var ok = new Button { Text = "Khởi động lại", Size = new Size(160, 34), DialogResult = DialogResult.OK };
-        var cancel = new Button { Text = "Hủy", Size = new Size(100, 34), DialogResult = DialogResult.Cancel };
-        Theme.Style(ok, Theme.Kind.Danger);
-        Theme.Style(cancel);
+        var ok = new FlatButton { Text = "Khởi động lại", Kind = Theme.Kind.Danger, Look = ButtonLook.Outline, Size = new Size(160, 34), DialogResult = DialogResult.OK };
+        var cancel = new FlatButton { Text = "Hủy", Look = ButtonLook.Outline, Size = new Size(100, 34), DialogResult = DialogResult.Cancel };
         var buttons = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 18, 0, 0) };
         buttons.Controls.Add(ok);
         buttons.Controls.Add(cancel);

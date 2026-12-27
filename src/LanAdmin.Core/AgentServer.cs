@@ -26,6 +26,7 @@ public interface IAgentActions
     void SendInput(IReadOnlyList<InputEvent> events);
     /// <summary>Gọi khi quản trị viên kết nối/ngắt, để người dùng máy luôn được biết.</summary>
     void SessionChanged(string adminAddress, bool connected);
+    ActivityEntry[] GetActivity(DateOnly day) => throw new NotSupportedException("Máy này chưa hỗ trợ thống kê.");
     BlockList GetBlocks() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     void SetBlocks(BlockList blocks) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
 }
@@ -205,6 +206,9 @@ public sealed class AgentServer : IDisposable
                     break;
                 case Command.FileChunk: files.Append(request.Data ?? []); break;
                 case Command.FileEnd: _actions.FileReceived(files.Finish(request.Data ?? [])); break;
+                case Command.GetActivity:
+                    if (!ActivityLog.TryParse(request.Text, out var day)) return new Packet(Command.Error, "Ngày không hợp lệ.");
+                    return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetActivity(day)));
                 case Command.GetBlocks:
                     return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetBlocks()));
                 case Command.SetBlocks:

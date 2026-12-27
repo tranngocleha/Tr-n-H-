@@ -2,180 +2,22 @@ using LanAdmin.Core;
 
 namespace LanAdmin.Console;
 
-internal sealed class MainForm : Form
+internal sealed partial class MainForm : Form
 {
     private string _password;
-    private readonly TextBox _address = new() { Width = 150, PlaceholderText = "Địa chỉ IP" };
-    private readonly ListView _machines = new()
-    {
-        Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = true, HideSelection = false,
-        BorderStyle = BorderStyle.None, HeaderStyle = ColumnHeaderStyle.Nonclickable,
-    };
-    private readonly Label _machinesTitle = new() { Dock = DockStyle.Top, Height = 40, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly TextBox _address = new() { BorderStyle = BorderStyle.FixedSingle, PlaceholderText = "Thêm bằng địa chỉ IP", Dock = DockStyle.Fill };
+    private readonly MachineListBox _machines = new() { Dock = DockStyle.Fill };
+    private readonly Label _machinesTitle = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = Theme.Font(12F, bold: true) };
     private readonly PictureBox _screen = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Theme.Screen };
-    private readonly ToolStripStatusLabel _status = new("Sẵn sàng.") { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly Label _status = new() { Dock = DockStyle.Bottom, Height = 30, Text = "Sẵn sàng", TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Muted, AutoEllipsis = true };
     private readonly System.Windows.Forms.Timer _refresh = new() { Interval = 1000 };
     private readonly System.Windows.Forms.Timer _autoScan = new() { Interval = 5000 };
     private readonly MachineList _list = new();
     private bool _scanning;
     private AgentClient? _viewer;
-    private readonly CheckBox _control = new() { Text = "Điều khiển chuột, phím", Appearance = Appearance.Button, TextAlign = ContentAlignment.MiddleCenter };
+    private readonly FlatButton _control = new() { Text = "Điều khiển", Look = ButtonLook.Tile, Glyph = Symbol.Mouse, Toggle = true };
     private readonly RemoteControl _remote;
     private bool _busy;
-
-    public MainForm(string password)
-    {
-        _password = password;
-        SuspendLayout();
-        Text = "LanAdmin - Bảng điều khiển";
-        Font = new Font("Segoe UI", 10F);
-        AutoScaleDimensions = new SizeF(96, 96);
-        AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(1280, 760);
-        MinimumSize = new Size(1000, 600);
-        StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Theme.Window;
-        ForeColor = Theme.Text;
-
-        var center = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10) };
-        center.Controls.Add(_screen);
-        var status = new StatusStrip { BackColor = Theme.Surface, SizingGrip = false };
-        status.Items.Add(_status);
-
-        // Điều khiển thêm sau được neo trước: thanh trạng thái và tiêu đề chiếm hết chiều ngang.
-        Controls.Add(center);
-        Controls.Add(BuildActions());
-        Controls.Add(BuildSidebar());
-        Controls.Add(BuildHeader());
-        Controls.Add(status);
-        ResumeLayout(false);
-
-        _screen.Paint += PaintPlaceholder;
-        _screen.Resize += (_, _) => _screen.Invalidate();
-        _remote = new RemoteControl(this, _screen, () => _viewer, message => _status.Text = message);
-        _control.CheckedChanged += (_, _) =>
-        {
-            _control.ForeColor = _control.Checked ? Color.White : Theme.Text;
-            SetControl(_control.Checked);
-        };
-        _refresh.Tick += async (_, _) => await RefreshScreenAsync();
-        _autoScan.Tick += async (_, _) => await ScanAsync(report: false);
-        Shown += async (_, _) => { _autoScan.Start(); await ScanAsync(report: false); };
-    }
-
-    private Control BuildHeader()
-    {
-        var header = new TableLayoutPanel { Dock = DockStyle.Top, Height = 60, BackColor = Theme.Header, ColumnCount = 2, Padding = new Padding(14, 0, 8, 0) };
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        header.Controls.Add(new Label { Text = "LanAdmin", AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15F) }, 0, 0);
-
-        var tools = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right };
-        _address.Margin = new Padding(12, 6, 3, 3);
-        AddButton(tools, "Tìm máy", () => ScanAsync(report: true), Theme.Kind.Primary, 100);
-        tools.Controls.Add(_address);
-        AddButton(tools, "Thêm", () => { AddManual(_address.Text.Trim()); return Task.CompletedTask; }, width: 80);
-        AddButton(tools, "Đổi mật khẩu", ChangePasswordAsync, width: 130);
-        header.Controls.Add(tools, 1, 0);
-        return header;
-    }
-
-    private Control BuildSidebar()
-    {
-        var sidebar = new Panel { Dock = DockStyle.Left, Width = 350, BackColor = Theme.Surface, Padding = new Padding(10, 4, 6, 6) };
-        _machines.Columns.Add("Tên máy", 130);
-        _machines.Columns.Add("Địa chỉ", 105);
-        _machines.Columns.Add("Trạng thái", 95);
-        _machines.SelectedIndexChanged += (_, _) => ShowCount();
-        _machines.DoubleClick += async (_, _) =>
-        {
-            try { await ViewAsync(); }
-            catch (Exception e) { _status.Text = e.Message; }
-        };
-        _machinesTitle.Font = new Font("Segoe UI Semibold", 11F);
-        var hint = new Label { Dock = DockStyle.Bottom, Height = 44, ForeColor = Theme.Muted, Text = "Ctrl + bấm: chọn nhiều máy\nBấm đúp: xem màn hình" };
-        sidebar.Controls.Add(_machines);
-        sidebar.Controls.Add(_machinesTitle);
-        sidebar.Controls.Add(hint);
-        ShowCount();
-        return sidebar;
-    }
-
-    private Control BuildActions()
-    {
-        var panel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Right, Width = 228, BackColor = Theme.Surface, Padding = new Padding(10, 4, 6, 6),
-            FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true,
-        };
-
-        AddSection(panel, "Màn hình");
-        AddButton(panel, "Xem màn hình", ViewAsync, Theme.Kind.Primary);
-        AddButton(panel, "Xem nhiều máy", () => { ShowWall(); return Task.CompletedTask; });
-        Theme.Style(_control);
-        _control.FlatAppearance.CheckedBackColor = Theme.Accent;
-        _control.Size = new Size(190, 34);
-        panel.Controls.Add(_control);
-        AddButton(panel, "Dừng xem", () => { StopViewing(); return Task.CompletedTask; });
-
-        AddSection(panel, "Gửi tới máy");
-        AddButton(panel, "Gửi tin nhắn", MessageAsync);
-        AddButton(panel, "Gửi file", SendFilesAsync);
-
-        AddSection(panel, "Quản lý");
-        AddButton(panel, "Chặn web/ứng dụng", BlockAsync);
-        AddButton(panel, "Khóa máy", () => SendAsync(Command.Lock));
-        AddButton(panel, "Thông tin tablet", InfoAsync);
-
-        AddSection(panel, "Nguồn");
-        AddButton(panel, "Khởi động lại", RestartAsync, Theme.Kind.Danger);
-        AddButton(panel, "Tắt máy", () => ConfirmAndSendAsync(Command.Shutdown, "Tắt"), Theme.Kind.Danger);
-        AddButton(panel, "Hủy tắt", () => SendAsync(Command.CancelShutdown));
-        return panel;
-    }
-
-    private static void AddSection(Control parent, string title) => parent.Controls.Add(new Label
-    {
-        Text = title.ToUpper(), AutoSize = true, ForeColor = Theme.Muted,
-        Font = new Font("Segoe UI Semibold", 8.5F), Margin = new Padding(3, 10, 3, 2),
-    });
-
-    private void AddButton(Control parent, string text, Func<Task> action, Theme.Kind kind = Theme.Kind.Normal, int width = 190)
-    {
-        var button = new Button { Text = text, Size = new Size(width, 34) };
-        Theme.Style(button, kind);
-        button.Click += async (_, _) =>
-        {
-            button.Enabled = false;
-            try { await action(); }
-            catch (Exception e) { _status.Text = e.Message; }
-            finally { button.Enabled = true; }
-        };
-        parent.Controls.Add(button);
-    }
-
-    private void ShowCount()
-    {
-        var selected = _machines.SelectedItems.Count;
-        _machinesTitle.Text = $"Máy tính ({_machines.Items.Count})" + (selected > 0 ? $" - đã chọn {selected}" : "");
-    }
-
-    /// <summary>Hướng dẫn hiện ở giữa khi chưa xem máy nào.</summary>
-    private void PaintPlaceholder(object? sender, PaintEventArgs e)
-    {
-        if (_screen.Image != null) return;
-        var text = _machines.Items.Count == 0
-            ? "Chưa thấy máy nào\n\nBấm \"Tìm máy\" hoặc nhập địa chỉ IP rồi bấm \"Thêm\""
-            : "Chưa xem máy nào\n\nChọn một máy rồi bấm \"Xem màn hình\"";
-        TextRenderer.DrawText(e.Graphics, text, Font, _screen.ClientRectangle, Color.FromArgb(170, 180, 196),
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
-    }
-
-    protected override void OnLoad(EventArgs e)
-    {
-        base.OnLoad(e);
-        foreach (ColumnHeader column in _machines.Columns) column.Width = column.Width * DeviceDpi / 96; // Cột không tự co giãn theo DPI.
-    }
 
     private void AddManual(string address)
     {
@@ -207,30 +49,24 @@ internal sealed class MainForm : Form
         var now = DateTime.UtcNow;
         var current = _list.All.ToDictionary(m => m.Agent.Address);
         _machines.BeginUpdate();
-        foreach (var item in _machines.Items.Cast<ListViewItem>().Where(i => !current.ContainsKey(i.Name)).ToList())
-            item.Remove();
+        foreach (var row in _machines.Items.Cast<MachineRow>().Where(r => !current.ContainsKey(r.Agent.Address)).ToList())
+            _machines.Items.Remove(row);
         foreach (var machine in current.Values.OrderBy(m => m.Agent.Name))
         {
-            var (name, address, _) = machine.Agent;
-            var item = _machines.Items[address]
-                       ?? _machines.Items.Add(new ListViewItem([name, address, ""]) { Name = address });
-            var online = machine.IsOnline(now);
-            var state = online switch { true => "Trực tuyến", false => "Mất kết nối", null => "Thêm tay" };
-            item.Tag = machine.Agent;
-            if (item.Text != name) item.Text = name;
-            if (item.SubItems[2].Text != state) item.SubItems[2].Text = state;
-            item.UseItemStyleForSubItems = false;
-            foreach (ListViewItem.ListViewSubItem part in item.SubItems) part.ForeColor = online == false ? Theme.Muted : Theme.Text;
-            if (online == true) item.SubItems[2].ForeColor = Theme.Online;
+            var row = _machines.Find(machine.Agent.Address);
+            if (row == null) _machines.Items.Add(row = new MachineRow(machine.Agent));
+            row.Agent = machine.Agent;
+            row.Online = machine.IsOnline(now);
         }
         _machines.EndUpdate();
+        _machines.Invalidate();
         ShowCount();
         _screen.Invalidate();
     }
 
     private List<DiscoveredAgent> Selected() =>
         _machines.SelectedItems.Count > 0
-            ? [.. _machines.SelectedItems.Cast<ListViewItem>().Select(i => (DiscoveredAgent)i.Tag!)]
+            ? [.. _machines.SelectedItems.Cast<MachineRow>().Select(r => r.Agent)]
             : throw new InvalidOperationException("Hãy chọn máy trong danh sách.");
 
     private Task<AgentClient> ConnectAsync(DiscoveredAgent agent)
@@ -273,8 +109,8 @@ internal sealed class MainForm : Form
             wall!.Close();
             try
             {
-                _machines.SelectedItems.Clear();
-                if (_machines.Items[agent.Address] is { } item) item.Selected = true;
+                _machines.ClearSelected();
+                if (_machines.Find(agent.Address) is { } row) _machines.SelectedItem = row;
                 await ViewAsync();
             }
             catch (Exception e) { _status.Text = e.Message; }
