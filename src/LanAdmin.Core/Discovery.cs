@@ -1,0 +1,85 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Text;
+
+namespace LanAdmin.Core;
+
+public sealed record DiscoveredAgent(string Name, string Address, int Port);
+
+/// <summary>Tìm agent trong cùng mạng con bằng UDP broadcast.</summary>
+public static class Discovery
+{
+    private const string Query = "LANADMIN?";
+    private const string Answer = "LANADMIN!";
+
+    public static async Task RespondAsync(int controlPort, CancellationToken ct, int discoveryPort = Ports.Discovery)
+    {
+        using var udp = new UdpClient(discoveryPort);
+        var reply = Encoding.UTF8.GetBytes($"{Answer}|{controlPort}|{Environment.MachineName}");
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                var request = await udp.ReceiveAsync(ct);
+                if (Encoding.UTF8.GetString(request.Buffer) == Query)
+                    await udp.SendAsync(reply, request.RemoteEndPoint, ct);
+            }
+            catch (OperationCanceledException) { return; }
+            catch (SocketException) { }
+        }
+    }
+
+    public static async Task<IReadOnlyList<DiscoveredAgent>> ScanAsync(TimeSpan wait, int discoveryPort = Ports.Discovery)
+    {
+        using var udp = new UdpClient(0) { EnableBroadcast = true };
+        var query = Encoding.UTF8.GetBytes(Query);
+        foreach (var target in BroadcastAddresses())
+        {
+            try { await udp.SendAsync(query, new IPEndPoint(target, discoveryPort)); }
+            catch (SocketException) { }
+        }
+
+        var found = new Dictionary<string, DiscoveredAgent>();
+        using var timeout = new CancellationTokenSource(wait);
+        while (!timeout.IsCancellationRequested)
+        {
+            try
+            {
+                var result = await udp.ReceiveAsync(timeout.Token);
+                var parts = Encoding.UTF8.GetString(result.Buffer).Split('|', 3);
+                if (parts.Length == 3 && parts[0] == Answer && int.TryParse(parts[1], out var port) && port is > 0 and < 65536)
+                {
+                    var address = result.RemoteEndPoint.Address.ToString();
+                    found[address] = new DiscoveredAgent(parts[2], address, port);
+                }
+            }
+            catch (OperationCanceledException) { break; }
+            catch (SocketException) { }
+        }
+        return [.. found.Values.OrderBy(a => a.Name)];
+    }
+
+    private static IEnumerable<IPAddress> BroadcastAddresses()
+    {
+        var addresses = new HashSet<IPAddress> { IPAddress.Broadcast };
+        try { AddSubnets(addresses); }
+        catch (NetworkInformationException) { } // Không đọc được card mạng: vẫn còn địa chỉ quảng bá chung.
+        return addresses;
+    }
+
+    private static void AddSubnets(HashSet<IPAddress> addresses)
+    {
+        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (nic.OperationalStatus != OperationalStatus.Up || nic.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+            foreach (var ip in nic.GetIPProperties().UnicastAddresses)
+            {
+                if (ip.Address.AddressFamily != AddressFamily.InterNetwork) continue;
+                var address = ip.Address.GetAddressBytes();
+                var mask = ip.IPv4Mask.GetAddressBytes();
+                addresses.Add(new IPAddress(address.Select((b, i) => (byte)(b | ~mask[i])).ToArray()));
+            }
+        }
+    }
+}
