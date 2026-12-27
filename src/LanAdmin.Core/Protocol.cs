@@ -7,9 +7,11 @@ public static class Ports
 {
     public const int Control = 47800;
     public const int Discovery = 47801;
+    /// <summary>Tiến trình chặn web/ứng dụng (chạy quyền SYSTEM).</summary>
+    public const int Blocker = 47802;
 }
 
-public enum Command { Hello, Auth, Screenshot, Lock, Message, Shutdown, Restart, CancelShutdown, Ok, Error, Input, FileStart, FileChunk, FileEnd }
+public enum Command { Hello, Auth, Screenshot, Lock, Message, Shutdown, Restart, CancelShutdown, Ok, Error, Input, FileStart, FileChunk, FileEnd, SetBlocks, GetBlocks }
 
 public sealed record Packet(Command Command, string? Text = null, byte[]? Data = null);
 

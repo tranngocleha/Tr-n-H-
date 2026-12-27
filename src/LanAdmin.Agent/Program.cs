@@ -8,6 +8,14 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--blocker"])
+        {
+            // Chỉ bản cài cố định: mật khẩu và danh sách chặn phải nằm nơi người dùng không sửa được.
+            if (Installation.IsCurrentProcess && Installation.Load(Installation.ConfigPath) is { } saved)
+                Blocker.Run(saved, Installation.BlockListPath);
+            return;
+        }
+
         ApplicationConfiguration.Initialize();
 
         if (args is ["--install"] or ["--uninstall"])

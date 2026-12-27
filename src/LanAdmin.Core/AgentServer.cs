@@ -25,6 +25,8 @@ public interface IAgentActions
     void SendInput(IReadOnlyList<InputEvent> events);
     /// <summary>Gọi khi quản trị viên kết nối/ngắt, để người dùng máy luôn được biết.</summary>
     void SessionChanged(string adminAddress, bool connected);
+    BlockList GetBlocks() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
+    void SetBlocks(BlockList blocks) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
 }
 
 public sealed record AgentCredential(byte[] Salt, byte[] Key)
@@ -55,8 +57,12 @@ public sealed class AgentServer : IDisposable
     private readonly ConcurrentDictionary<IPAddress, (int Count, DateTime Last)> _failures = new();
     private readonly SemaphoreSlim _slots = new(16);
 
-    public AgentServer(AgentCredential credential, IAgentActions actions, IPAddress address, int port)
+    private readonly Command[]? _allowed;
+
+    /// <param name="allowed">Nếu có, chỉ nhận các lệnh này.</param>
+    public AgentServer(AgentCredential credential, IAgentActions actions, IPAddress address, int port, Command[]? allowed = null)
     {
+        _allowed = allowed;
         _credential = credential;
         _actions = actions;
         _listener = new TcpListener(address, port);
@@ -163,6 +169,8 @@ public sealed class AgentServer : IDisposable
 
     private Packet Execute(Packet request, HeldInputs held, FileReceiver files)
     {
+        if (_allowed != null && !_allowed.Contains(request.Command))
+            return new Packet(Command.Error, "Lệnh không được hỗ trợ.");
         try
         {
             switch (request.Command)
@@ -194,6 +202,13 @@ public sealed class AgentServer : IDisposable
                     break;
                 case Command.FileChunk: files.Append(request.Data ?? []); break;
                 case Command.FileEnd: _actions.FileReceived(files.Finish(request.Data ?? [])); break;
+                case Command.GetBlocks:
+                    return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetBlocks()));
+                case Command.SetBlocks:
+                    var blocks = JsonSerializer.Deserialize<BlockList>(request.Text ?? "null");
+                    if (blocks?.Sites == null || blocks.Apps == null) return new Packet(Command.Error, "Thiếu danh sách chặn.");
+                    _actions.SetBlocks(BlockList.Create(blocks.Sites, blocks.Apps));
+                    break;
                 default: return new Packet(Command.Error, "Lệnh không được hỗ trợ.");
             }
             return new Packet(Command.Ok);

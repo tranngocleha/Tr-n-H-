@@ -40,6 +40,7 @@ internal sealed class MainForm : Form
         AddButton(bar, "Khóa máy", () => SendAsync(Command.Lock));
         AddButton(bar, "Gửi tin nhắn", MessageAsync);
         AddButton(bar, "Gửi file", SendFilesAsync);
+        AddButton(bar, "Chặn web/ứng dụng", BlockAsync);
         AddButton(bar, "Tắt máy", () => ConfirmAndSendAsync(Command.Shutdown, "Tắt"));
         AddButton(bar, "Khởi động lại", () => ConfirmAndSendAsync(Command.Restart, "Khởi động lại"));
         AddButton(bar, "Hủy tắt", () => SendAsync(Command.CancelShutdown));
@@ -298,6 +299,27 @@ internal sealed class MainForm : Form
         form.Controls.Add(box);
         form.Controls.Add(send);
         return form.ShowDialog(this) == DialogResult.OK ? SendAsync(Command.Message, box.Text, targets) : Task.CompletedTask;
+    }
+
+    /// <summary>Lấy danh sách của máy đầu tiên để sửa, rồi áp cho mọi máy đang chọn.</summary>
+    private async Task BlockAsync()
+    {
+        var targets = Selected().Select(a => a with { Port = Ports.Blocker }).ToList();
+        if (_password.Text.Length == 0) throw new InvalidOperationException("Hãy nhập mật khẩu quản trị.");
+        _status.Text = $"Đang đọc danh sách chặn của {targets[0].Name}...";
+        BlockList current;
+        try
+        {
+            using var client = await ConnectAsync(targets[0]);
+            current = System.Text.Json.JsonSerializer.Deserialize<BlockList>(await client.SendAsync(Command.GetBlocks)) ?? BlockList.Empty;
+        }
+        catch (Exception e) when (e is System.Net.Sockets.SocketException or OperationCanceledException)
+        {
+            throw new InvalidOperationException($"{targets[0].Name}: chưa bật chức năng chặn. Máy đó cần \"Cài cố định\" bằng bản agent mới.");
+        }
+        _status.Text = "";
+        if (BlockForm.Edit(this, current, targets.Count) is { } blocks)
+            await SendAsync(Command.SetBlocks, System.Text.Json.JsonSerializer.Serialize(blocks), targets);
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)
