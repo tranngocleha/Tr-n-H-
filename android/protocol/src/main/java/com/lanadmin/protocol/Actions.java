@@ -5,7 +5,7 @@ public interface Actions {
     byte[] captureScreen(int maxWidth) throws Exception;
     void lock() throws Exception;
     void showMessage(String text) throws Exception;
-    void restart() throws Exception;
+    void restart(int delaySeconds) throws Exception;
     void cancelRestart() throws Exception;
     BlockList getBlocks() throws Exception;
     void setBlocks(BlockList blocks) throws Exception;

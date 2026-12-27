@@ -18,7 +18,7 @@ public class AgentTests
         public byte[] CaptureScreen(int maxWidth) { Width = maxWidth; return [1, 2, 3]; }
         public void Lock() => Calls.Add("lock");
         public void ShowMessage(string text) => Calls.Add("msg:" + text);
-        public void Shutdown(bool restart) => Calls.Add(restart ? "restart" : "shutdown");
+        public void Shutdown(bool restart, int delaySeconds) => Calls.Add($"{(restart ? "restart" : "shutdown")}:{delaySeconds}");
         public void CancelShutdown() => throw new InvalidOperationException("không có lịch tắt");
         public void SendInput(IReadOnlyList<InputEvent> events)
         {
@@ -53,11 +53,13 @@ public class AgentTests
             await client.SendAsync(Command.Message, "Xin chào");
             await client.SendAsync(Command.Shutdown);
             await client.SendAsync(Command.Restart);
+            await client.SendAsync(Command.Restart, "0");
+            await client.SendAsync(Command.Restart, "99999");
             await Assert.ThrowsAsync<InvalidOperationException>(() => client.SendAsync(Command.CancelShutdown));
             await Assert.ThrowsAsync<InvalidOperationException>(() => client.SendAsync(Command.Message, "  "));
         }
         await actions.Disconnected.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Equal(["connected", "lock", "msg:Xin chào", "shutdown", "restart", "disconnected"], actions.Calls);
+        Assert.Equal(["connected", "lock", "msg:Xin chào", "shutdown:30", "restart:30", "restart:0", "restart:600", "disconnected"], actions.Calls);
     }
 
     [Fact]

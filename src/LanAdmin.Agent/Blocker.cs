@@ -103,6 +103,6 @@ internal sealed class Blocker : IAgentActions
     public byte[] CaptureScreen(int maxWidth) => throw new NotSupportedException();
     public void Lock() => throw new NotSupportedException();
     public void ShowMessage(string text) => throw new NotSupportedException();
-    public void Shutdown(bool restart) => throw new NotSupportedException();
+    public void Shutdown(bool restart, int delaySeconds) => throw new NotSupportedException();
     public void CancelShutdown() => throw new NotSupportedException();
 }

@@ -58,7 +58,7 @@ public class BlockingTests
         public byte[] CaptureScreen(int maxWidth) => [1];
         public void Lock() => Assert.Fail("lock");
         public void ShowMessage(string text) { }
-        public void Shutdown(bool restart) { }
+        public void Shutdown(bool restart, int delaySeconds) { }
         public void CancelShutdown() { }
     }
 

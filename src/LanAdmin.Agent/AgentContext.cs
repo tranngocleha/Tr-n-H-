@@ -9,8 +9,6 @@ namespace LanAdmin.Agent;
 /// <summary>Biểu tượng khay hệ thống + dải cảnh báo hiện suốt thời gian quản trị viên đang kết nối.</summary>
 internal sealed class AgentContext : ApplicationContext, IAgentActions
 {
-    private const int ShutdownDelaySeconds = 30;
-
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool LockWorkStation();
 
@@ -130,8 +128,14 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         form.Show();
     });
 
-    public void Shutdown(bool restart) => RunShutdown(restart ? "/r" : "/s", "/t", ShutdownDelaySeconds.ToString(),
-        "/c", $"Quản trị viên sẽ {(restart ? "khởi động lại" : "tắt")} máy sau {ShutdownDelaySeconds} giây. Hãy lưu công việc.");
+    public void Shutdown(bool restart, int delaySeconds)
+    {
+        var verb = restart ? "khởi động lại" : "tắt";
+        // Chờ lớn hơn 0 thì Windows tự ép đóng ứng dụng khi hết giờ; "ngay" thì cần /f.
+        if (delaySeconds == 0) RunShutdown(restart ? "/r" : "/s", "/t", "0", "/f");
+        else RunShutdown(restart ? "/r" : "/s", "/t", delaySeconds.ToString(),
+            "/c", $"Quản trị viên sẽ {verb} máy sau {delaySeconds} giây. Hãy lưu công việc.");
+    }
 
     public void CancelShutdown() => RunShutdown("/a");
 

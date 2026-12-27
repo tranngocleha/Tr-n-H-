@@ -21,8 +21,8 @@ dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:Pu
 ## Sử dụng
 
 1. Chạy agent trên từng máy, đặt mật khẩu quản trị (ít nhất 10 ký tự). Khi Windows hỏi tường lửa, chỉ cho phép trên mạng riêng (Private). Cổng: TCP 47800 và 47802, UDP 47801.
-2. Chạy bảng điều khiển và nhập mật khẩu. Máy đang chạy agent tự hiện trong danh sách (quét 5 giây một lần); máy không thấy quá 20 giây được ghi "Mất kết nối". Quét tự động chỉ thấy máy cùng mạng con; máy khác mạng thì thêm theo IP.
-3. Chọn máy (giữ Ctrl để chọn nhiều) rồi bấm lệnh.
+2. Chạy bảng điều khiển. Lần đầu, đặt mật khẩu (trùng mật khẩu quản trị của agent); các lần sau nhập mật khẩu đó để mở. Máy đang chạy agent tự hiện trong danh sách (quét 5 giây một lần); máy không thấy quá 20 giây được ghi "Mất kết nối". Quét tự động chỉ thấy máy cùng mạng con; máy khác mạng thì thêm theo IP.
+3. Chọn máy (giữ Ctrl để chọn nhiều) rồi bấm lệnh. **Khởi động lại** cho chọn: sau 30 giây, 1 phút, 5 phút (bấm **Hủy tắt** để hủy) hoặc ngay lập tức (mất việc chưa lưu). Agent bản cũ luôn chờ 30 giây.
 4. Xem nhiều máy: bấm **Xem nhiều máy** (chọn từ 2 máy để chỉ xem các máy đó, tối đa 36). Bấm đúp một ô để mở máy đó. Cập nhật khoảng 2 giây một lần.
 5. Gửi file: chọn một hoặc nhiều máy, bấm **Gửi file** (chọn được nhiều file, mỗi file tối đa 2 GB). File nằm ở thư mục `LanAdmin nhận` trên Desktop máy đó; trùng tên thì thêm số, không ghi đè, không tự mở.
 6. Điều khiển chuột/bàn phím: bấm **Xem màn hình**, rồi bật nút **Điều khiển**. Cả Agent và Console phải cùng bản mới.
@@ -98,6 +98,7 @@ Trang web mở bên trong ứng dụng khác (ví dụ liên kết trong Zalo, F
 
 ## Bảo mật
 
+- Bảng điều khiển chỉ lưu khóa suy ra từ mật khẩu (`%LOCALAPPDATA%\LanAdmin\console.json`), sai 5 lần thì tự đóng. Quên mật khẩu thì xóa file này rồi đặt lại; làm vậy không cho thêm quyền gì trên agent vì agent vẫn đòi đúng mật khẩu.
 - Kết nối mã hóa TLS; xác thực hai chiều bằng mật khẩu, gắn với chứng chỉ của agent.
 - Sai mật khẩu 5 lần thì địa chỉ đó bị chặn 5 phút.
 - File `agent.json` chứa khóa suy ra từ mật khẩu: ai đọc được file này thì điều khiển được các máy dùng cùng file.

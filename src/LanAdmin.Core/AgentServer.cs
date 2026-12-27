@@ -16,7 +16,8 @@ public interface IAgentActions
     byte[] CaptureScreen(int maxWidth);
     void Lock();
     void ShowMessage(string text);
-    void Shutdown(bool restart);
+    /// <param name="delaySeconds">0 là làm ngay, không chờ người dùng lưu việc.</param>
+    void Shutdown(bool restart, int delaySeconds);
     void CancelShutdown();
     /// <summary>Thư mục lưu file quản trị viên gửi tới.</summary>
     string ReceiveFolder { get; }
@@ -45,6 +46,8 @@ public sealed record AgentCredential(byte[] Salt, byte[] Key)
 public sealed class AgentServer : IDisposable
 {
     public const int MaxImageWidth = 1600;
+    public const int DefaultShutdownDelay = 30;
+    public const int MaxShutdownDelay = 600;
     private const int MaxFailures = 5;
     private static readonly TimeSpan LockoutTime = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(15);
@@ -185,8 +188,8 @@ public sealed class AgentServer : IDisposable
                         return new Packet(Command.Error, "Tin nhắn phải từ 1 đến 1000 ký tự.");
                     _actions.ShowMessage(text);
                     break;
-                case Command.Shutdown: _actions.Shutdown(restart: false); break;
-                case Command.Restart: _actions.Shutdown(restart: true); break;
+                case Command.Shutdown: _actions.Shutdown(restart: false, Delay(request.Text)); break;
+                case Command.Restart: _actions.Shutdown(restart: true, Delay(request.Text)); break;
                 case Command.CancelShutdown: _actions.CancelShutdown(); break;
                 case Command.Input:
                     var events = JsonSerializer.Deserialize<List<InputEvent>>(request.Text ?? "[]");
@@ -218,6 +221,9 @@ public sealed class AgentServer : IDisposable
             return new Packet(Command.Error, e.Message);
         }
     }
+
+    private static int Delay(string? text) =>
+        int.TryParse(text, out var seconds) ? Math.Clamp(seconds, 0, MaxShutdownDelay) : DefaultShutdownDelay;
 
     private static X509Certificate2 CreateCertificate()
     {

@@ -147,7 +147,7 @@ public final class AgentServer implements AutoCloseable {
                     actions.showMessage(text);
                     break;
                 case RESTART:
-                    actions.restart();
+                    actions.restart(delay(request.text));
                     break;
                 case CANCEL_SHUTDOWN:
                     actions.cancelRestart();
@@ -177,6 +177,14 @@ public final class AgentServer implements AutoCloseable {
             return Math.max(160, Math.min(MAX_IMAGE_WIDTH, Integer.parseInt(text)));
         } catch (NumberFormatException e) {
             return MAX_IMAGE_WIDTH;
+        }
+    }
+
+    private static int delay(String text) {
+        try {
+            return Math.max(0, Math.min(600, Integer.parseInt(text)));
+        } catch (NumberFormatException e) {
+            return 30;
         }
     }
 

@@ -222,12 +222,13 @@ public final class AgentService extends Service implements Actions {
     }
 
     @Override
-    public synchronized void restart() {
+    public synchronized void restart(int delaySeconds) {
         if (!policy.isOwner()) throw new IllegalStateException("Cần Device Owner để khởi động lại.");
         cancelPending();
         pendingRestart = policy::reboot;
-        main.postDelayed(pendingRestart, 30_000);
-        main.post(() -> Toast.makeText(this, "Quản trị viên sẽ khởi động lại máy sau 30 giây. Hãy lưu công việc.",
+        // Chờ ít nhất 1 giây để kịp trả lời bảng điều khiển trước khi máy tắt.
+        main.postDelayed(pendingRestart, Math.max(1, delaySeconds) * 1000L);
+        main.post(() -> Toast.makeText(this, "Quản trị viên sẽ khởi động lại máy sau " + delaySeconds + " giây. Hãy lưu công việc.",
                 Toast.LENGTH_LONG).show());
     }
 

@@ -6,6 +6,6 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
+        if (LoginForm.SignIn() is { } password) Application.Run(new MainForm(password));
     }
 }

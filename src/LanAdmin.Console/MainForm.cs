@@ -4,7 +4,7 @@ namespace LanAdmin.Console;
 
 internal sealed class MainForm : Form
 {
-    private readonly TextBox _password = new() { UseSystemPasswordChar = true, Width = 200, PlaceholderText = "Mật khẩu quản trị" };
+    private string _password;
     private readonly TextBox _address = new() { Width = 150, PlaceholderText = "Địa chỉ IP" };
     private readonly ListView _machines = new()
     {
@@ -23,8 +23,9 @@ internal sealed class MainForm : Form
     private readonly RemoteControl _remote;
     private bool _busy;
 
-    public MainForm()
+    public MainForm(string password)
     {
+        _password = password;
         SuspendLayout();
         Text = "LanAdmin - Bảng điều khiển";
         Font = new Font("Segoe UI", 10F);
@@ -70,12 +71,11 @@ internal sealed class MainForm : Form
         header.Controls.Add(new Label { Text = "LanAdmin", AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15F) }, 0, 0);
 
         var tools = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right };
-        _password.Margin = new Padding(3, 6, 12, 3);
         _address.Margin = new Padding(12, 6, 3, 3);
-        tools.Controls.Add(_password);
         AddButton(tools, "Tìm máy", () => ScanAsync(report: true), Theme.Kind.Primary, 100);
         tools.Controls.Add(_address);
         AddButton(tools, "Thêm", () => { AddManual(_address.Text.Trim()); return Task.CompletedTask; }, width: 80);
+        AddButton(tools, "Đổi mật khẩu", ChangePasswordAsync, width: 130);
         header.Controls.Add(tools, 1, 0);
         return header;
     }
@@ -128,7 +128,7 @@ internal sealed class MainForm : Form
         AddButton(panel, "Thông tin tablet", InfoAsync);
 
         AddSection(panel, "Nguồn");
-        AddButton(panel, "Khởi động lại", () => ConfirmAndSendAsync(Command.Restart, "Khởi động lại"), Theme.Kind.Danger);
+        AddButton(panel, "Khởi động lại", RestartAsync, Theme.Kind.Danger);
         AddButton(panel, "Tắt máy", () => ConfirmAndSendAsync(Command.Shutdown, "Tắt"), Theme.Kind.Danger);
         AddButton(panel, "Hủy tắt", () => SendAsync(Command.CancelShutdown));
         return panel;
@@ -166,7 +166,7 @@ internal sealed class MainForm : Form
         if (_screen.Image != null) return;
         var text = _machines.Items.Count == 0
             ? "Chưa thấy máy nào\n\nBấm \"Tìm máy\" hoặc nhập địa chỉ IP rồi bấm \"Thêm\""
-            : "Chưa xem máy nào\n\nNhập mật khẩu, chọn một máy rồi bấm \"Xem màn hình\"";
+            : "Chưa xem máy nào\n\nChọn một máy rồi bấm \"Xem màn hình\"";
         TextRenderer.DrawText(e.Graphics, text, Font, _screen.ClientRectangle, Color.FromArgb(170, 180, 196),
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
     }
@@ -235,7 +235,7 @@ internal sealed class MainForm : Form
 
     private Task<AgentClient> ConnectAsync(DiscoveredAgent agent)
     {
-        var password = _password.Text;
+        var password = _password;
         return Task.Run(() => AgentClient.ConnectAsync(agent.Address, agent.Port, password));
     }
 
@@ -260,7 +260,6 @@ internal sealed class MainForm : Form
             ? Selected()
             : [.. _list.All.Where(m => m.IsOnline(now) != false).Select(m => m.Agent).OrderBy(a => a.Name)];
         if (targets.Count == 0) throw new InvalidOperationException("Chưa có máy nào để xem.");
-        if (_password.Text.Length == 0) throw new InvalidOperationException("Hãy nhập mật khẩu quản trị.");
         if (targets.Count > WallForm.MaxMachines)
         {
             _status.Text = $"Chỉ hiện {WallForm.MaxMachines}/{targets.Count} máy đầu tiên.";
@@ -269,7 +268,7 @@ internal sealed class MainForm : Form
 
         StopViewing();
         WallForm? wall = null;
-        wall = new WallForm(targets, _password.Text, async agent =>
+        wall = new WallForm(targets, _password, async agent =>
         {
             wall!.Close();
             try
@@ -350,6 +349,25 @@ internal sealed class MainForm : Form
         if (errors.Count > 0) MessageBox.Show(string.Join(Environment.NewLine, errors), "Lỗi");
     }
 
+    private Task RestartAsync()
+    {
+        var targets = Selected();
+        return RestartForm.Ask(this, targets.Count) is { } seconds
+            ? SendAsync(Command.Restart, seconds.ToString(), targets)
+            : Task.CompletedTask;
+    }
+
+    private Task ChangePasswordAsync()
+    {
+        if (LoginForm.Change(this) is { } password)
+        {
+            StopViewing();
+            _password = password;
+            _status.Text = "Đã đổi mật khẩu bảng điều khiển. Mật khẩu trên các máy được quản lý không đổi.";
+        }
+        return Task.CompletedTask;
+    }
+
     private Task ConfirmAndSendAsync(Command command, string verb)
     {
         var targets = Selected();
@@ -360,7 +378,6 @@ internal sealed class MainForm : Form
     private async Task SendFilesAsync()
     {
         var targets = Selected();
-        if (_password.Text.Length == 0) throw new InvalidOperationException("Hãy nhập mật khẩu quản trị.");
         using var dialog = new OpenFileDialog { Multiselect = true, Title = $"Chọn file gửi tới {targets.Count} máy" };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         var files = dialog.FileNames;
@@ -424,7 +441,6 @@ internal sealed class MainForm : Form
     private async Task BlockAsync()
     {
         var targets = Selected().Select(a => a with { Port = Ports.Blocker }).ToList();
-        if (_password.Text.Length == 0) throw new InvalidOperationException("Hãy nhập mật khẩu quản trị.");
         _status.Text = $"Đang đọc danh sách chặn của {targets[0].Name}...";
         BlockList current;
         try
