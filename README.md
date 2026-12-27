@@ -24,6 +24,8 @@ dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:Pu
 2. Chạy bảng điều khiển và nhập mật khẩu. Máy đang chạy agent tự hiện trong danh sách (quét 5 giây một lần); máy không thấy quá 20 giây được ghi "Mất kết nối". Quét tự động chỉ thấy máy cùng mạng con; máy khác mạng thì thêm theo IP.
 3. Chọn máy (giữ Ctrl để chọn nhiều) rồi bấm lệnh.
 
+Agent tự chạy khi đăng nhập Windows. Tắt: bấm chuột phải biểu tượng khiên ở khay, bỏ chọn **Tự khởi động cùng Windows**. Hãy đặt file exe ở thư mục cố định (ví dụ `C:\LanAdmin`) trước khi chạy lần đầu.
+
 Đổi mật khẩu: thoát agent, xóa `%LOCALAPPDATA%\LanAdmin\agent.json`, chạy lại.
 
 ## Bảo mật
@@ -35,7 +37,7 @@ dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:Pu
 
 ## Giới hạn của bản đầu tiên
 
-- Agent chạy trong phiên đăng nhập của người dùng, chưa tự khởi động cùng Windows, và người dùng thoát được.
+- Agent chạy trong phiên đăng nhập của người dùng (không chạy ở màn hình đăng nhập), và người dùng thoát được.
 - Không xem được khi máy đang khóa hoặc đang ở màn hình UAC.
 - Màn hình cập nhật khoảng 1 giây một lần; chưa điều khiển chuột/bàn phím, chuyển file, chặn web.
 

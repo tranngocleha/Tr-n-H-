@@ -27,6 +27,20 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
     {
         _ = _ui.Handle; // Tạo handle trên luồng giao diện để BeginInvoke dùng được.
         var menu = new ContextMenuStrip();
+        var autoStart = new ToolStripMenuItem("Tự khởi động cùng Windows") { Checked = AutoStart.Enabled };
+        autoStart.Click += (_, _) =>
+        {
+            try
+            {
+                AutoStart.Set(!autoStart.Checked);
+                autoStart.Checked = !autoStart.Checked;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                MessageBox.Show($"Không đổi được cài đặt: {e.Message}", "LanAdmin Agent");
+            }
+        };
+        menu.Items.Add(autoStart);
         menu.Items.Add("Thoát agent", null, (_, _) => ExitThread());
         _tray = new NotifyIcon { Icon = SystemIcons.Shield, Text = "LanAdmin: máy này đang được quản lý", ContextMenuStrip = menu, Visible = true };
 
@@ -37,6 +51,12 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         _server = new AgentServer(credential, this, address, Ports.Control);
         _server.Start();
         _ = RunDiscoveryAsync();
+
+        try { AutoStart.Apply(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            _tray.ShowBalloonTip(5000, "LanAdmin", $"Không bật được tự khởi động: {e.Message}", ToolTipIcon.Warning);
+        }
     }
 
     private async Task RunDiscoveryAsync()
