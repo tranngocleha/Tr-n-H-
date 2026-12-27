@@ -39,6 +39,7 @@ internal sealed class MainForm : Form
         AddButton(bar, "Xem nhiều máy", () => { ShowWall(); return Task.CompletedTask; });
         AddButton(bar, "Khóa máy", () => SendAsync(Command.Lock));
         AddButton(bar, "Gửi tin nhắn", MessageAsync);
+        AddButton(bar, "Gửi file", SendFilesAsync);
         AddButton(bar, "Tắt máy", () => ConfirmAndSendAsync(Command.Shutdown, "Tắt"));
         AddButton(bar, "Khởi động lại", () => ConfirmAndSendAsync(Command.Restart, "Khởi động lại"));
         AddButton(bar, "Hủy tắt", () => SendAsync(Command.CancelShutdown));
@@ -242,6 +243,50 @@ internal sealed class MainForm : Form
         var targets = Selected();
         var answer = MessageBox.Show($"{verb} {targets.Count} máy đã chọn?", "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
         return answer == DialogResult.Yes ? SendAsync(command, targets: targets) : Task.CompletedTask;
+    }
+
+    private async Task SendFilesAsync()
+    {
+        var targets = Selected();
+        if (_password.Text.Length == 0) throw new InvalidOperationException("Hãy nhập mật khẩu quản trị.");
+        using var dialog = new OpenFileDialog { Multiselect = true, Title = $"Chọn file gửi tới {targets.Count} máy" };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        var files = dialog.FileNames;
+        if (files.Any(f => new FileInfo(f).Length > FileTransfer.MaxSize))
+            throw new InvalidOperationException("Mỗi file tối đa 2 GB.");
+
+        var total = files.Sum(f => new FileInfo(f).Length) * targets.Count;
+        var sent = new long[targets.Count];
+        var done = 0;
+        void Show() => _status.Text = $"Đang gửi: {(total == 0 ? 100 : sent.Sum() * 100 / total)}% ({done}/{targets.Count} máy xong)";
+        Show();
+
+        using var slots = new SemaphoreSlim(5); // Gửi song song vừa phải để không nghẽn mạng.
+        var results = await Task.WhenAll(targets.Select(async (agent, index) =>
+        {
+            await slots.WaitAsync();
+            try
+            {
+                using var client = await ConnectAsync(agent);
+                long finished = 0;
+                foreach (var file in files)
+                {
+                    var before = finished;
+                    await client.SendFileAsync(file, new Progress<long>(bytes => { sent[index] = Math.Max(sent[index], before + bytes); Show(); }));
+                    finished += new FileInfo(file).Length;
+                }
+                return null;
+            }
+            catch (Exception e) { return $"{agent.Name}: {e.Message}"; }
+            finally { done++; slots.Release(); }
+        }));
+
+        var errors = results.OfType<string>().ToList();
+        var summary = $"Đã gửi {files.Length} file tới {targets.Count - errors.Count}/{targets.Count} máy.";
+        _status.Text = summary;
+        // Progress<T> có thể báo muộn; đặt lại dòng trạng thái sau khi chúng chạy xong.
+        BeginInvoke(() => _status.Text = summary);
+        if (errors.Count > 0) MessageBox.Show(string.Join(Environment.NewLine, errors), "Lỗi");
     }
 
     private Task MessageAsync()

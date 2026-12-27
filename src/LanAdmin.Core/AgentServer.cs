@@ -18,6 +18,10 @@ public interface IAgentActions
     void ShowMessage(string text);
     void Shutdown(bool restart);
     void CancelShutdown();
+    /// <summary>Thư mục lưu file quản trị viên gửi tới.</summary>
+    string ReceiveFolder { get; }
+    /// <summary>Báo cho người dùng máy biết có file mới.</summary>
+    void FileReceived(string path);
     void SendInput(IReadOnlyList<InputEvent> events);
     /// <summary>Gọi khi quản trị viên kết nối/ngắt, để người dùng máy luôn được biết.</summary>
     void SessionChanged(string adminAddress, bool connected);
@@ -85,6 +89,7 @@ public sealed class AgentServer : IDisposable
     {
         string? session = null;
         var held = new HeldInputs();
+        using var files = new FileReceiver(_actions.ReceiveFolder);
         try
         {
             using var _ = client;
@@ -104,7 +109,7 @@ public sealed class AgentServer : IDisposable
             while (!_stop.IsCancellationRequested)
             {
                 var request = await Wire.ReadAsync(tls, ct: _stop.Token);
-                await Wire.WriteAsync(tls, Execute(request, held), _stop.Token);
+                await Wire.WriteAsync(tls, Execute(request, held, files), _stop.Token);
             }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or AuthenticationException
@@ -156,7 +161,7 @@ public sealed class AgentServer : IDisposable
         return f.Count >= MaxFailures;
     }
 
-    private Packet Execute(Packet request, HeldInputs held)
+    private Packet Execute(Packet request, HeldInputs held, FileReceiver files)
     {
         try
         {
@@ -182,6 +187,13 @@ public sealed class AgentServer : IDisposable
                     foreach (var e in events) held.Track(e);
                     _actions.SendInput(events);
                     break;
+                case Command.FileStart:
+                    var offer = JsonSerializer.Deserialize<FileOffer>(request.Text ?? "null");
+                    if (offer == null) return new Packet(Command.Error, "Thiếu thông tin file.");
+                    files.Start(offer);
+                    break;
+                case Command.FileChunk: files.Append(request.Data ?? []); break;
+                case Command.FileEnd: _actions.FileReceived(files.Finish(request.Data ?? [])); break;
                 default: return new Packet(Command.Error, "Lệnh không được hỗ trợ.");
             }
             return new Packet(Command.Ok);

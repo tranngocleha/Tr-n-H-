@@ -106,6 +106,11 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         return buffer.ToArray();
     }
 
+    public string ReceiveFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "LanAdmin nhận");
+
+    public void FileReceived(string path) => _ui.BeginInvoke(() =>
+        _tray.ShowBalloonTip(5000, "Đã nhận file từ quản trị viên", path, ToolTipIcon.Info));
+
     public void SendInput(IReadOnlyList<InputEvent> events) => InputSender.Send(events);
 
     public void Lock()

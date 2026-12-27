@@ -55,7 +55,29 @@ public sealed class AgentClient : IDisposable
         }
     }
 
-    public async Task<byte[]?> SendAsync(Command command, string? text = null, CancellationToken ct = default)
+    public Task<byte[]?> SendAsync(Command command, string? text = null, CancellationToken ct = default) =>
+        SendPacketAsync(new Packet(command, text), ct);
+
+    /// <param name="progress">Nhận số byte đã gửi.</param>
+    public async Task SendFileAsync(string path, IProgress<long>? progress = null, CancellationToken ct = default)
+    {
+        await using var file = File.OpenRead(path);
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var offer = new FileOffer(Path.GetFileName(path), file.Length);
+        await SendAsync(Command.FileStart, System.Text.Json.JsonSerializer.Serialize(offer), ct);
+        var buffer = new byte[FileTransfer.ChunkSize];
+        int read;
+        while ((read = await file.ReadAsync(buffer, ct)) > 0)
+        {
+            var chunk = buffer[..read];
+            hash.AppendData(chunk);
+            await SendPacketAsync(new Packet(Command.FileChunk, Data: chunk), ct);
+            progress?.Report(file.Position);
+        }
+        await SendPacketAsync(new Packet(Command.FileEnd, Data: hash.GetHashAndReset()), ct);
+    }
+
+    private async Task<byte[]?> SendPacketAsync(Packet packet, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(20));
@@ -65,7 +87,7 @@ public sealed class AgentClient : IDisposable
             Packet reply;
             try
             {
-                await Wire.WriteAsync(_tls, new Packet(command, text), timeout.Token);
+                await Wire.WriteAsync(_tls, packet, timeout.Token);
                 reply = await Wire.ReadAsync(_tls, ct: timeout.Token);
             }
             catch

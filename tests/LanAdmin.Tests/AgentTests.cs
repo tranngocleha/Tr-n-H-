@@ -8,11 +8,13 @@ public class AgentTests
 {
     private const string Password = "mat-khau-thu-nghiem";
 
-    private sealed class FakeActions : IAgentActions
+    internal sealed class FakeActions : IAgentActions
     {
         public readonly List<string> Calls = [];
         public readonly TaskCompletionSource Disconnected = new();
         public int Width;
+        public string ReceiveFolder { get; init; } = Path.GetTempPath();
+        public void FileReceived(string path) => Calls.Add("file:" + Path.GetFileName(path));
         public byte[] CaptureScreen(int maxWidth) { Width = maxWidth; return [1, 2, 3]; }
         public void Lock() => Calls.Add("lock");
         public void ShowMessage(string text) => Calls.Add("msg:" + text);

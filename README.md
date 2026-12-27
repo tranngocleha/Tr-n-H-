@@ -24,7 +24,8 @@ dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:Pu
 2. Chạy bảng điều khiển và nhập mật khẩu. Máy đang chạy agent tự hiện trong danh sách (quét 5 giây một lần); máy không thấy quá 20 giây được ghi "Mất kết nối". Quét tự động chỉ thấy máy cùng mạng con; máy khác mạng thì thêm theo IP.
 3. Chọn máy (giữ Ctrl để chọn nhiều) rồi bấm lệnh.
 4. Xem nhiều máy: bấm **Xem nhiều máy** (chọn từ 2 máy để chỉ xem các máy đó, tối đa 36). Bấm đúp một ô để mở máy đó. Cập nhật khoảng 2 giây một lần.
-5. Điều khiển chuột/bàn phím: bấm **Xem màn hình**, rồi bật nút **Điều khiển**. Cả Agent và Console phải cùng bản mới.
+5. Gửi file: chọn một hoặc nhiều máy, bấm **Gửi file** (chọn được nhiều file, mỗi file tối đa 2 GB). File nằm ở thư mục `LanAdmin nhận` trên Desktop máy đó; trùng tên thì thêm số, không ghi đè, không tự mở.
+6. Điều khiển chuột/bàn phím: bấm **Xem màn hình**, rồi bật nút **Điều khiển**. Cả Agent và Console phải cùng bản mới.
 
 Agent tự chạy khi đăng nhập Windows. Tắt: bấm chuột phải biểu tượng khiên ở khay, bỏ chọn **Tự khởi động cùng Windows**. Hãy đặt file exe ở thư mục cố định (ví dụ `C:\LanAdmin`) trước khi chạy lần đầu.
 
@@ -49,7 +50,7 @@ Việc chặn chỉ có tác dụng khi người dùng máy đó dùng **tài kh
 
 - Agent chạy trong phiên đăng nhập của người dùng (không chạy ở màn hình đăng nhập), và người dùng thoát được.
 - Không xem được khi máy đang khóa hoặc đang ở màn hình UAC.
-- Màn hình cập nhật khoảng 1 giây một lần (nhanh hơn khi đang điều khiển); chưa chuyển file, chặn web.
+- Màn hình cập nhật khoảng 1 giây một lần (nhanh hơn khi đang điều khiển); chưa lấy file từ máy được quản lý, chưa chặn web.
 - Không điều khiển được cửa sổ chạy quyền Administrator, hộp thoại UAC, màn hình khóa; không gửi được Ctrl+Alt+Del. Phím Windows, Alt+Tab có thể tác động lên máy quản trị.
 - Gõ tiếng Việt: tắt bộ gõ trên máy quản trị, bật trên máy được điều khiển.
 
