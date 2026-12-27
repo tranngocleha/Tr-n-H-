@@ -15,6 +15,8 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool LockWorkStation();
 
+    private readonly AgentCredential _credential;
+    private bool _asking;
     private readonly Control _ui = new();
     private readonly NotifyIcon _tray;
     private readonly Form _banner;
@@ -25,23 +27,33 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
 
     public AgentContext(AgentCredential credential, IPAddress address)
     {
+        _credential = credential;
         _ = _ui.Handle; // Tạo handle trên luồng giao diện để BeginInvoke dùng được.
         var menu = new ContextMenuStrip();
-        var autoStart = new ToolStripMenuItem("Tự khởi động cùng Windows") { Checked = AutoStart.Enabled };
-        autoStart.Click += (_, _) =>
+        if (Installation.IsCurrentProcess)
         {
-            try
+            menu.Items.Add("Gỡ agent...", null, (_, _) => Installation.RunElevated("--uninstall"));
+        }
+        else
+        {
+            var autoStart = new ToolStripMenuItem("Tự khởi động cùng Windows") { Checked = AutoStart.Enabled };
+            autoStart.Click += (_, _) => WithPassword("đổi tự khởi động", () =>
             {
-                AutoStart.Set(!autoStart.Checked);
-                autoStart.Checked = !autoStart.Checked;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
-            {
-                MessageBox.Show($"Không đổi được cài đặt: {e.Message}", "LanAdmin Agent");
-            }
-        };
-        menu.Items.Add(autoStart);
-        menu.Items.Add("Thoát agent", null, (_, _) => ExitThread());
+                try
+                {
+                    AutoStart.Set(!autoStart.Checked);
+                    autoStart.Checked = !autoStart.Checked;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+                {
+                    MessageBox.Show($"Không đổi được cài đặt: {e.Message}", "LanAdmin Agent");
+                }
+            });
+            menu.Items.Add(autoStart);
+            menu.Items.Add("Cài cố định, chặn gỡ (cần Administrator)...", null,
+                (_, _) => WithPassword("cài cố định", () => Installation.RunElevated("--install")));
+        }
+        menu.Items.Add("Thoát agent...", null, (_, _) => WithPassword("thoát agent", ExitThread));
         _tray = new NotifyIcon { Icon = SystemIcons.Shield, Text = "LanAdmin: máy này đang được quản lý", ContextMenuStrip = menu, Visible = true };
 
         _bannerText = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White };
@@ -52,11 +64,23 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         _server.Start();
         _ = RunDiscoveryAsync();
 
-        try { AutoStart.Apply(); }
+        try
+        {
+            if (Installation.IsCurrentProcess) AutoStart.Remove();
+            else AutoStart.Apply();
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
             _tray.ShowBalloonTip(5000, "LanAdmin", $"Không bật được tự khởi động: {e.Message}", ToolTipIcon.Warning);
         }
+    }
+
+    private void WithPassword(string action, Action then)
+    {
+        if (_asking) return; // Đang có một hộp thoại mật khẩu.
+        _asking = true;
+        try { if (PasswordForm.Confirm(_credential, action)) then(); }
+        finally { _asking = false; }
     }
 
     private async Task RunDiscoveryAsync()

@@ -31,6 +31,8 @@ public sealed record AgentCredential(byte[] Salt, byte[] Key)
         var salt = Auth.NewRandom();
         return new AgentCredential(salt, Auth.DeriveKey(password, salt));
     }
+
+    public bool Verify(string password) => Auth.Matches(Key, Auth.DeriveKey(password, Salt));
 }
 
 public sealed class AgentServer : IDisposable

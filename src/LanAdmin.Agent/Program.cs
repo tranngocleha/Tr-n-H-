@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using LanAdmin.Core;
 
 namespace LanAdmin.Agent;
@@ -7,28 +6,43 @@ namespace LanAdmin.Agent;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+
+        if (args is ["--install"] or ["--uninstall"])
+        {
+            try
+            {
+                if (args[0] == "--install") Installation.Install();
+                else Installation.Uninstall();
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            {
+                MessageBox.Show($"Không thực hiện được: {e.Message}", "LanAdmin Agent");
+            }
+            return;
+        }
 
         using var mutex = new Mutex(true, "LanAdmin.Agent", out var isFirst);
         if (!isFirst) return;
 
-        var configPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LanAdmin", "agent.json");
-        AgentCredential? credential = null;
-        try
+        if (Installation.Exists && !Installation.IsCurrentProcess)
         {
-            if (File.Exists(configPath)) credential = JsonSerializer.Deserialize<AgentCredential>(File.ReadAllText(configPath));
+            MessageBox.Show("Máy này đã cài agent cố định trong Program Files. Hãy đăng xuất rồi đăng nhập lại.", "LanAdmin Agent");
+            return;
         }
-        catch (JsonException) { }
 
+        var configPath = Installation.ConfigPath;
+        var credential = Installation.Load(configPath);
         if (credential == null)
         {
-            var password = SetupForm.AskPassword();
+            // Bản cố định chỉ được đặt lại mật khẩu bằng cách cài đè (cần Administrator).
+            if (Installation.IsCurrentProcess) return;
+            var password = PasswordForm.AskNew();
             if (password == null) return;
             credential = AgentCredential.Create(password);
-            Directory.CreateDirectory(Path.GetDirectoryName(configPath)!);
-            File.WriteAllText(configPath, JsonSerializer.Serialize(credential));
+            Installation.Save(configPath, credential);
         }
 
         try

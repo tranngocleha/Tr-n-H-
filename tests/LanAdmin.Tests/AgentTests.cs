@@ -80,6 +80,14 @@ public class AgentTests
     }
 
     [Fact]
+    public void CredentialVerifiesOnlyTheRightPassword()
+    {
+        var credential = AgentCredential.Create(Password);
+        Assert.True(credential.Verify(Password));
+        Assert.False(credential.Verify("sai-mat-khau-123"));
+    }
+
+    [Fact]
     public void ShortPasswordIsRefused() => Assert.Throws<ArgumentException>(() => AgentCredential.Create("123456"));
 
     [Fact]

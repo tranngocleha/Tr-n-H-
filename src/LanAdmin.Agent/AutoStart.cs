@@ -24,6 +24,13 @@ internal static class AutoStart
         Apply();
     }
 
+    /// <summary>Bỏ mục tự khởi động của bản chạy trực tiếp, khi đã có bản cài cố định.</summary>
+    public static void Remove()
+    {
+        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+        key.DeleteValue(ValueName, throwOnMissingValue: false);
+    }
+
     /// <summary>Gọi mỗi lần khởi động để đường dẫn luôn đúng nếu file exe đã được chuyển chỗ.</summary>
     public static void Apply()
     {
