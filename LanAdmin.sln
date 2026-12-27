@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{632F2A5F-D078-4B49-A08C-33C30974C415}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LanAdmin.Core", "src\LanAdmin.Core\LanAdmin.Core.csproj", "{4AB5656A-D253-4979-BF2D-CC64A37004B1}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{4EFB50F1-C5D9-48AA-87E5-9FFD21DDF47A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LanAdmin.Tests", "tests\LanAdmin.Tests\LanAdmin.Tests.csproj", "{16C38CE6-E23C-4E2E-AAA7-471EDAEE0429}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4AB5656A-D253-4979-BF2D-CC64A37004B1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4AB5656A-D253-4979-BF2D-CC64A37004B1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4AB5656A-D253-4979-BF2D-CC64A37004B1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4AB5656A-D253-4979-BF2D-CC64A37004B1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{16C38CE6-E23C-4E2E-AAA7-471EDAEE0429}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{16C38CE6-E23C-4E2E-AAA7-471EDAEE0429}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{16C38CE6-E23C-4E2E-AAA7-471EDAEE0429}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{16C38CE6-E23C-4E2E-AAA7-471EDAEE0429}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{4AB5656A-D253-4979-BF2D-CC64A37004B1} = {632F2A5F-D078-4B49-A08C-33C30974C415}
+		{16C38CE6-E23C-4E2E-AAA7-471EDAEE0429} = {4EFB50F1-C5D9-48AA-87E5-9FFD21DDF47A}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,131 @@
+using System.Diagnostics;
+using System.Drawing.Imaging;
+using System.Net;
+using System.Runtime.InteropServices;
+using LanAdmin.Core;
+
+namespace LanAdmin.Agent;
+
+/// <summary>Biểu tượng khay hệ thống + dải cảnh báo hiện suốt thời gian quản trị viên đang kết nối.</summary>
+internal sealed class AgentContext : ApplicationContext, IAgentActions
+{
+    private const int ShutdownDelaySeconds = 30;
+    private const int MaxImageWidth = 1600;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool LockWorkStation();
+
+    private readonly Control _ui = new();
+    private readonly NotifyIcon _tray;
+    private readonly Form _banner;
+    private readonly Label _bannerText;
+    private readonly List<string> _admins = [];
+    private readonly AgentServer _server;
+    private readonly CancellationTokenSource _stop = new();
+
+    public AgentContext(AgentCredential credential, IPAddress address)
+    {
+        _ = _ui.Handle; // Tạo handle trên luồng giao diện để BeginInvoke dùng được.
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Thoát agent", null, (_, _) => ExitThread());
+        _tray = new NotifyIcon { Icon = SystemIcons.Shield, Text = "LanAdmin: máy này đang được quản lý", ContextMenuStrip = menu, Visible = true };
+
+        _bannerText = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White };
+        _banner = new BannerForm { BackColor = Color.Firebrick, Size = new Size(520, 34) };
+        _banner.Controls.Add(_bannerText);
+
+        _server = new AgentServer(credential, this, address, Ports.Control);
+        _server.Start();
+        _ = RunDiscoveryAsync();
+    }
+
+    private async Task RunDiscoveryAsync()
+    {
+        try { await Discovery.RespondAsync(Ports.Control, _stop.Token); }
+        catch (System.Net.Sockets.SocketException e)
+        {
+            _tray.ShowBalloonTip(5000, "LanAdmin", $"Không bật được chức năng tìm máy: {e.Message}", ToolTipIcon.Warning);
+        }
+    }
+
+    public byte[] CaptureScreen()
+    {
+        var bounds = SystemInformation.VirtualScreen;
+        using var full = new Bitmap(bounds.Width, bounds.Height);
+        using (var g = Graphics.FromImage(full)) g.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
+        var scale = Math.Min(1.0, (double)MaxImageWidth / bounds.Width);
+        using var scaled = new Bitmap(full, (int)(bounds.Width * scale), (int)(bounds.Height * scale));
+        using var buffer = new MemoryStream();
+        var encoder = ImageCodecInfo.GetImageEncoders().First(c => c.FormatID == ImageFormat.Jpeg.Guid);
+        using var options = new EncoderParameters(1);
+        options.Param[0] = new EncoderParameter(Encoder.Quality, 60L);
+        scaled.Save(buffer, encoder, options);
+        return buffer.ToArray();
+    }
+
+    public void Lock()
+    {
+        if (!LockWorkStation()) throw new InvalidOperationException("Không khóa được máy.");
+    }
+
+    public void ShowMessage(string text) => _ui.BeginInvoke(() =>
+    {
+        var form = new Form
+        {
+            Text = "Tin nhắn từ quản trị viên", ClientSize = new Size(420, 180), TopMost = true,
+            StartPosition = FormStartPosition.CenterScreen,
+        };
+        form.Controls.Add(new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, Text = text, ScrollBars = ScrollBars.Vertical });
+        form.FormClosed += (_, _) => form.Dispose();
+        form.Show();
+    });
+
+    public void Shutdown(bool restart) => RunShutdown(restart ? "/r" : "/s", "/t", ShutdownDelaySeconds.ToString(),
+        "/c", $"Quản trị viên sẽ {(restart ? "khởi động lại" : "tắt")} máy sau {ShutdownDelaySeconds} giây. Hãy lưu công việc.");
+
+    public void CancelShutdown() => RunShutdown("/a");
+
+    private static void RunShutdown(params string[] args)
+    {
+        var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe")) { CreateNoWindow = true, UseShellExecute = false };
+        foreach (var a in args) info.ArgumentList.Add(a);
+        using var process = Process.Start(info)!;
+        process.WaitForExit(5000);
+        if (process.HasExited && process.ExitCode != 0) throw new InvalidOperationException($"shutdown.exe trả mã lỗi {process.ExitCode}.");
+    }
+
+    public void SessionChanged(string adminAddress, bool connected) => _ui.BeginInvoke(() =>
+    {
+        if (connected) _admins.Add(adminAddress);
+        else _admins.Remove(adminAddress);
+
+        if (_admins.Count == 0) { _banner.Hide(); return; }
+        _bannerText.Text = $"Quản trị viên ({string.Join(", ", _admins.Distinct())}) đang xem/điều khiển máy này";
+        var area = Screen.PrimaryScreen!.WorkingArea;
+        _banner.Location = new Point(area.Left + (area.Width - _banner.Width) / 2, area.Top);
+        _banner.Show();
+    });
+
+    protected override void ExitThreadCore()
+    {
+        _stop.Cancel();
+        _server.Dispose();
+        _tray.Visible = false;
+        _tray.Dispose();
+        _banner.Dispose();
+        base.ExitThreadCore();
+    }
+
+    private sealed class BannerForm : Form
+    {
+        public BannerForm()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+        }
+
+        protected override bool ShowWithoutActivation => true;
+    }
+}

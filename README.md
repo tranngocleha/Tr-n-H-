@@ -1,0 +1,46 @@
+# LanAdmin
+
+Phần mềm quản lý máy tính Windows trong mạng LAN (công ty, lớp học, quán net).
+
+| Thành phần | Chạy ở đâu | Việc làm |
+|---|---|---|
+| `LanAdmin.Agent` | Máy được quản lý | Nhận lệnh, hiện biểu tượng ở khay và dải đỏ khi đang bị xem |
+| `LanAdmin.Console` | Máy quản trị | Tìm máy, xem màn hình, khóa, nhắn tin, tắt/khởi động lại |
+
+Chỉ cài trên máy bạn có quyền quản lý và hãy thông báo cho người dùng.
+
+## Đóng gói
+
+Cần [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+
+```bash
+dotnet publish src/LanAdmin.Agent -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish/agent
+dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish/console
+```
+
+## Sử dụng
+
+1. Chạy agent trên từng máy, đặt mật khẩu quản trị (ít nhất 10 ký tự). Khi Windows hỏi tường lửa, chỉ cho phép trên mạng riêng (Private). Cổng: TCP 47800, UDP 47801.
+2. Chạy bảng điều khiển, nhập mật khẩu, bấm **Tìm máy** (hoặc thêm theo IP).
+3. Chọn máy (giữ Ctrl để chọn nhiều) rồi bấm lệnh.
+
+Đổi mật khẩu: thoát agent, xóa `%LOCALAPPDATA%\LanAdmin\agent.json`, chạy lại.
+
+## Bảo mật
+
+- Kết nối mã hóa TLS; xác thực hai chiều bằng mật khẩu, gắn với chứng chỉ của agent.
+- Sai mật khẩu 5 lần thì địa chỉ đó bị chặn 5 phút.
+- File `agent.json` chứa khóa suy ra từ mật khẩu: ai đọc được file này thì điều khiển được các máy dùng cùng file.
+- Dùng mật khẩu dài: người trong LAN giả làm agent có thể thu dữ liệu để đoán mật khẩu yếu.
+
+## Giới hạn của bản đầu tiên
+
+- Agent chạy trong phiên đăng nhập của người dùng, chưa tự khởi động cùng Windows, và người dùng thoát được.
+- Không xem được khi máy đang khóa hoặc đang ở màn hình UAC.
+- Màn hình cập nhật khoảng 1 giây một lần; chưa điều khiển chuột/bàn phím, chuyển file, chặn web.
+
+## Kiểm thử
+
+```bash
+dotnet test tests/LanAdmin.Tests
+```
