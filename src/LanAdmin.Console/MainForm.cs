@@ -14,6 +14,8 @@ internal sealed class MainForm : Form
     private readonly MachineList _list = new();
     private bool _scanning;
     private AgentClient? _viewer;
+    private readonly CheckBox _control = new() { Text = "Điều khiển", Appearance = Appearance.Button, AutoSize = true };
+    private readonly RemoteControl _remote;
     private bool _busy;
 
     public MainForm()
@@ -33,6 +35,7 @@ internal sealed class MainForm : Form
         AddButton(bar, "Thêm", () => { AddManual(_address.Text.Trim()); return Task.CompletedTask; });
         AddButton(bar, "Xem màn hình", ViewAsync);
         AddButton(bar, "Dừng xem", () => { StopViewing(); return Task.CompletedTask; });
+        bar.Controls.Add(_control);
         AddButton(bar, "Khóa máy", () => SendAsync(Command.Lock));
         AddButton(bar, "Gửi tin nhắn", MessageAsync);
         AddButton(bar, "Tắt máy", () => ConfirmAndSendAsync(Command.Shutdown, "Tắt"));
@@ -45,6 +48,8 @@ internal sealed class MainForm : Form
         Controls.Add(_machines);
         Controls.Add(bar);
         Controls.Add(status);
+        _remote = new RemoteControl(this, _screen, () => _viewer, message => _status.Text = message);
+        _control.CheckedChanged += (_, _) => SetControl(_control.Checked);
         _refresh.Tick += async (_, _) => await RefreshScreenAsync();
         _autoScan.Tick += async (_, _) => await ScanAsync(report: false);
         Shown += async (_, _) => { _autoScan.Start(); await ScanAsync(report: false); };
@@ -153,9 +158,24 @@ internal sealed class MainForm : Form
         finally { _busy = false; }
     }
 
+    private void SetControl(bool on)
+    {
+        if (on && _viewer == null)
+        {
+            _status.Text = "Hãy bấm Xem màn hình trước khi điều khiển.";
+            _control.Checked = false;
+            return;
+        }
+        _remote.Enabled = on;
+        _refresh.Interval = on ? 200 : 1000; // Cập nhật nhanh hơn khi đang điều khiển.
+        if (on) { _screen.Focus(); _status.Text = "Đang điều khiển. Bỏ nút Điều khiển để dừng."; }
+    }
+
     private void StopViewing()
     {
         _refresh.Stop();
+        _remote.Reset();
+        _control.Checked = false;
         _viewer?.Dispose();
         _viewer = null;
         _screen.Image?.Dispose();
@@ -203,6 +223,7 @@ internal sealed class MainForm : Form
     {
         _autoScan.Stop();
         StopViewing();
+        _remote.Dispose();
         base.OnFormClosed(e);
     }
 }

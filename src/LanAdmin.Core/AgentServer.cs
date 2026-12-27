@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text.Json;
 
 namespace LanAdmin.Core;
 
@@ -16,6 +17,7 @@ public interface IAgentActions
     void ShowMessage(string text);
     void Shutdown(bool restart);
     void CancelShutdown();
+    void SendInput(IReadOnlyList<InputEvent> events);
     /// <summary>Gọi khi quản trị viên kết nối/ngắt, để người dùng máy luôn được biết.</summary>
     void SessionChanged(string adminAddress, bool connected);
 }
@@ -78,6 +80,7 @@ public sealed class AgentServer : IDisposable
     private async Task HandleAsync(TcpClient client)
     {
         string? session = null;
+        var held = new HeldInputs();
         try
         {
             using var _ = client;
@@ -97,17 +100,22 @@ public sealed class AgentServer : IDisposable
             while (!_stop.IsCancellationRequested)
             {
                 var request = await Wire.ReadAsync(tls, ct: _stop.Token);
-                await Wire.WriteAsync(tls, Execute(request), _stop.Token);
+                await Wire.WriteAsync(tls, Execute(request, held), _stop.Token);
             }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or AuthenticationException
-                                     or OperationCanceledException or SocketException or System.Text.Json.JsonException)
+                                     or OperationCanceledException or SocketException or JsonException)
         {
             // Mất kết nối hoặc dữ liệu sai: đóng phiên.
         }
         finally
         {
-            if (session != null) _actions.SessionChanged(session, false);
+            if (session != null)
+            {
+                try { _actions.SendInput(held.ReleaseAll()); }
+                catch (InvalidOperationException) { } // VD: máy đang khóa.
+                _actions.SessionChanged(session, false);
+            }
             _slots.Release();
         }
     }
@@ -144,7 +152,7 @@ public sealed class AgentServer : IDisposable
         return f.Count >= MaxFailures;
     }
 
-    private Packet Execute(Packet request)
+    private Packet Execute(Packet request, HeldInputs held)
     {
         try
         {
@@ -161,6 +169,13 @@ public sealed class AgentServer : IDisposable
                 case Command.Shutdown: _actions.Shutdown(restart: false); break;
                 case Command.Restart: _actions.Shutdown(restart: true); break;
                 case Command.CancelShutdown: _actions.CancelShutdown(); break;
+                case Command.Input:
+                    var events = JsonSerializer.Deserialize<List<InputEvent>>(request.Text ?? "[]");
+                    if (events == null || events.Count > InputEvent.MaxBatch || !events.All(e => e is { IsValid: true }))
+                        return new Packet(Command.Error, "Dữ liệu điều khiển không hợp lệ.");
+                    foreach (var e in events) held.Track(e);
+                    _actions.SendInput(events);
+                    break;
                 default: return new Packet(Command.Error, "Lệnh không được hỗ trợ.");
             }
             return new Packet(Command.Ok);

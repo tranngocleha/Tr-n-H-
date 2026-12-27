@@ -78,6 +78,9 @@ public sealed class AgentClient : IDisposable
         finally { _gate.Release(); }
     }
 
+    public Task SendInputAsync(IReadOnlyList<InputEvent> events, CancellationToken ct = default) =>
+        SendAsync(Command.Input, System.Text.Json.JsonSerializer.Serialize(events), ct);
+
     public bool Connected => _tcp.Client?.Connected == true;
 
     public void Dispose()

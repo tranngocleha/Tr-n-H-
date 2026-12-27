@@ -17,6 +17,10 @@ public class AgentTests
         public void ShowMessage(string text) => Calls.Add("msg:" + text);
         public void Shutdown(bool restart) => Calls.Add(restart ? "restart" : "shutdown");
         public void CancelShutdown() => throw new InvalidOperationException("không có lịch tắt");
+        public void SendInput(IReadOnlyList<InputEvent> events)
+        {
+            foreach (var e in events) Calls.Add($"{e.Kind}:{e.Code}");
+        }
         public void SessionChanged(string adminAddress, bool connected)
         {
             Calls.Add(connected ? "connected" : "disconnected");
@@ -48,6 +52,20 @@ public class AgentTests
         }
         await actions.Disconnected.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(["connected", "lock", "msg:Xin chào", "shutdown", "restart", "disconnected"], actions.Calls);
+    }
+
+    [Fact]
+    public async Task InputIsForwardedAndHeldKeysReleasedOnDisconnect()
+    {
+        var actions = new FakeActions();
+        using var server = Start(actions);
+        using (var client = await AgentClient.ConnectAsync("127.0.0.1", server.Port, Password))
+        {
+            await client.SendInputAsync([new(InputKind.KeyDown, Code: 17)]);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => client.SendInputAsync([new(InputKind.KeyDown, Code: 999)]));
+        }
+        await actions.Disconnected.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(["connected", "KeyDown:17", "KeyUp:17", "disconnected"], actions.Calls);
     }
 
     [Fact]

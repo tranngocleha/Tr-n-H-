@@ -83,6 +83,8 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         return buffer.ToArray();
     }
 
+    public void SendInput(IReadOnlyList<InputEvent> events) => InputSender.Send(events);
+
     public void Lock()
     {
         if (!LockWorkStation()) throw new InvalidOperationException("Không khóa được máy.");

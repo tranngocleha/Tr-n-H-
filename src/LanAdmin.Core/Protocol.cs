@@ -9,7 +9,7 @@ public static class Ports
     public const int Discovery = 47801;
 }
 
-public enum Command { Hello, Auth, Screenshot, Lock, Message, Shutdown, Restart, CancelShutdown, Ok, Error }
+public enum Command { Hello, Auth, Screenshot, Lock, Message, Shutdown, Restart, CancelShutdown, Ok, Error, Input }
 
 public sealed record Packet(Command Command, string? Text = null, byte[]? Data = null);
 
