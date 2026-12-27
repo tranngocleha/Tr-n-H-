@@ -17,6 +17,8 @@ const (
 	Feed
 	Room
 	Level
+	Amp  // hệ số khuếch đại, 1 = giữ nguyên
+	Mega // Siêu bass 0..1
 	Eq0
 	on       = Eq0 + 10
 	smallAmt = on + 1
@@ -25,7 +27,7 @@ const (
 	count    = on + 4
 )
 
-var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level",
+var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega",
 	"eq0", "eq1", "eq2", "eq3", "eq4", "eq5", "eq6", "eq7", "eq8", "eq9"}
 
 // Params là thông số do giao diện gửi xuống.
@@ -155,6 +157,7 @@ type Engine struct {
 	fk, rk             float64
 	rd                 [4]*delay
 	rl                 [4]float64
+	aenv, ak, ar       float64
 	lenv, atk, rls, lk float64
 	xo                 [2][2][4]biquad
 	hold, bg, bk, br   float64
@@ -187,7 +190,7 @@ func New(fs float64) *Engine {
 	}
 	k := func(sec float64) float64 { return 1 - math.Exp(-1/(fs*sec)) }
 	e.fk, e.rk = 1-math.Exp(-2*math.Pi*700/fs), 1-math.Exp(-2*math.Pi*4500/fs)
-	e.atk, e.rls, e.lk, e.bk, e.br = k(.004), k(.08), k(.15), k(.006), k(.15)
+	e.atk, e.rls, e.lk, e.bk, e.br, e.ak, e.ar = k(.004), k(.08), k(.15), k(.006), k(.15), k(.05), k(.6)
 	e.lim = newLimiter(fs, math.Pow(10, -1./20))
 	e.dry = [2]*delay{newDelay(float64(e.lim.n)), newDelay(float64(e.lim.n))}
 	return e
@@ -208,7 +211,7 @@ func (e *Engine) Set(p Params) {
 	}
 	t[soft] = math.Min(1, (p.V[Treble]+p.V[Voice])/4)
 	lo := math.Max(0, math.Max(math.Max(p.V[Eq0], p.V[Eq0+1]), math.Max(p.V[Eq0+2], p.V[Eq0+3])))
-	t[hug] = math.Min(1, (p.V[Sub]+p.V[Bass]+lo)/4+p.V[Deep]+p.V[Virt]+p.V[Level])
+	t[hug] = math.Min(1, (p.V[Sub]+p.V[Bass]+lo)/4+p.V[Deep]+p.V[Virt]+p.V[Level]+p.V[Mega]*2+math.Max(0, p.V[Amp]-1))
 	e.mode = p.Mode
 	if !e.ready {
 		e.ready, e.p, e.pmode = true, *t, p.Mode
@@ -225,12 +228,13 @@ func (e *Engine) update() {
 	for i, f := range eqF {
 		set(i, "PK", f, p[Eq0+i], 1.41)
 	}
-	sf, bf, mud := 55., 100., .12*p[Bass]
+	sub, bass := p[Sub]+11*p[Mega], p[Bass]+8*p[Mega]
+	sf, bf, mud := 55., 100., .12*bass
 	if small {
-		sf, bf, mud = 110, 180, .5*p[Bass]+.25*p[Sub]
+		sf, bf, mud = 110, 180, .5*bass+.25*sub
 	}
-	set(10, "LSC", sf, p[Sub], .8)
-	set(11, "PK", bf, p[Bass], .9)
+	set(10, "LSC", sf, sub, .8)
+	set(11, "PK", bf, bass, .9)
 	set(12, "PK", 300, -.35*p[Voice]-mud, 1)
 	set(13, "PK", 2800, p[Voice], .8)
 	set(14, "HSC", 8000, p[Treble], .7)
@@ -303,7 +307,7 @@ func (e *Engine) Process(L, R []float64) {
 		if e.venv > 1e-6 {
 			x = math.Max(-1, math.Min(1, b/e.venv))
 		}
-		b = run3(&e.vbp, e.venv*((2*x*x-1)*.8+(4*x*x*x-3*x)*.5)) * v(Virt) * 1.6
+		b = run3(&e.vbp, e.venv*((2*x*x-1)*.8+(4*x*x*x-3*x)*.5)) * (v(Virt) + .3*v(Mega)*v(smallAmt)) * 1.6
 
 		l += s
 		r += s
@@ -357,11 +361,19 @@ func (e *Engine) Process(L, R []float64) {
 		r -= er * ec
 
 		e.lenv += ((l*l+r*r)*.5 - e.lenv) * e.lk
-		lg := vol
+		lv0 := 1.
 		if lv := v(Level); lv > 0 {
 			over := 10*math.Log10(e.lenv+1e-9) + 30
-			lg *= math.Exp(lv * (8 - math.Max(0, over)*.65) * .11512925464970228)
+			lv0 = math.Exp(lv * (8 - math.Max(0, over)*.65) * .11512925464970228)
 		}
+
+		mega, en := v(Mega), (l*l+r*r)*.5
+		if en > e.aenv {
+			e.aenv += (en - e.aenv) * e.ak
+		} else {
+			e.aenv += (en - e.aenv) * e.ar
+		}
+		lg := lv0 * vol * math.Min(v(Amp)*math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega))), math.Max(1, (.17+.03*v(Amp)-.05*mega)/(math.Sqrt(e.aenv)*lv0+1e-9)))
 
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
 		if a >= e.hold {
@@ -373,9 +385,9 @@ func (e *Engine) Process(L, R []float64) {
 				e.hold *= .9995
 			}
 		}
-		bt := 1.
-		if e.hold > .5 {
-			bt = math.Pow(.5/e.hold, .85*p[hug])
+		bh, bt := .5+.16*mega, 1.
+		if e.hold > bh {
+			bt = math.Pow(bh/e.hold, .85*p[hug])
 		}
 		if bt < e.bg {
 			e.bg += (bt - e.bg) * e.bk

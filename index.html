@@ -47,6 +47,8 @@ h2{font-size:15px;font-weight:600;margin:0}
 .sl .top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline}
 .sl label{font-weight:600}
 .step{width:44px;height:44px;padding:0;font-size:22px;line-height:1;touch-action:manipulation;user-select:none}
+.boost{margin-top:0}.boost label{font-size:20px}.boost .val{font-size:20px}.boost .sl{margin-bottom:6px}
+.quick{grid-column:1/-1;display:flex;gap:8px;margin-top:4px}.quick .btn{flex:1;padding:8px 4px}
 .sl.off{opacity:.45}.sl.off *{cursor:not-allowed}
 .sl input,.eq input{appearance:none;-webkit-appearance:none;background:none;margin:0;cursor:pointer}
 .sl input{width:100%;height:44px;touch-action:pan-y}
@@ -106,6 +108,10 @@ body.drop .amp{outline:4px dashed var(--glow)}
   </div>
 
   <section class="block">
+    <div class="ctl boost" id="boost"></div>
+  </section>
+
+  <section class="block">
     <div class="row"><h2>Đang nghe bằng</h2>
       <div class="seg" id="modes">
         <button data-m="phone">Tai nghe</button><button data-m="small">Loa laptop / loa nhỏ</button><button data-m="big">Loa lớn / có sub</button>
@@ -159,12 +165,12 @@ function magDb(k, f, fs) {
 }
 /* Các bộ lọc chỉnh âm sắc ứng với thông số hiện tại */
 function toneStages(p) {
-  const small = p.mode === 'small';
+  const small = p.mode === 'small', sub = p.sub + 11 * p.mega, bass = p.bass + 8 * p.mega; // Siêu bass cộng thêm vào Sub và Bass
   return [
     ...EQ_F.map((f, i) => ['PK', f, p['eq' + i], 1.41]),
-    ['LSC', small ? 110 : 55, p.sub, .8],   // loa nhỏ không phát nổi 55 Hz nên dời lên dải nó phát được
-    ['PK', small ? 180 : 100, p.bass, .9],
-    ['PK', 300, -.35 * p.voice - (small ? .5 * p.bass + .25 * p.sub : .12 * p.bass), 1], // bớt đục để giọng nổi lên, bass gọn
+    ['LSC', small ? 110 : 55, sub, .8],   // loa nhỏ không phát nổi 55 Hz nên dời lên dải nó phát được
+    ['PK', small ? 180 : 100, bass, .9],
+    ['PK', 300, -.35 * p.voice - (small ? .5 * bass + .25 * sub : .12 * bass), 1], // bớt đục để giọng nổi lên, bass gọn
     ['PK', 2800, p.voice, .8],
     ['HSC', 8000, p.treble, .7],
   ];
@@ -216,7 +222,7 @@ class LoaXin {
     this.shp = B('HPQ', 160, .6);
     this.fd = [new Delay(fs * .00028), new Delay(fs * .00028)]; this.flp = [0, 0]; this.fk = 1 - Math.exp(-2 * Math.PI * 700 / fs);
     this.rhp = B('HPQ', 220, .7); this.rd = [.0231, .0317, .0413, .0539].map(s => new Delay(s * fs)); this.rl = [0, 0, 0, 0]; this.rk = 1 - Math.exp(-2 * Math.PI * 4500 / fs);
-    this.lenv = 0;
+    this.lenv = 0; this.aenv = 0; this.ak = 1 - Math.exp(-1 / (fs * .05)); this.ar = 1 - Math.exp(-1 / (fs * .6));
     // giữ bass trong khuôn: tách dải trầm (LR4), nén riêng để giọng không bị kéo xuống theo
     const X = f => [0, 1].map(() => [B('LPQ', f, .7071), B('LPQ', f, .7071), B('HPQ', f, .7071), B('HPQ', f, .7071)]);
     this.xo = { big: X(140), small: X(260) }; this.benv = 0; this.hold = 0; this.bg = 1; this.bk = 1 - Math.exp(-1 / (fs * .006)); this.br = 1 - Math.exp(-1 / (fs * .15));
@@ -226,7 +232,7 @@ class LoaXin {
     this.atk = 1 - Math.exp(-1 / (fs * .004)); this.rls = 1 - Math.exp(-1 / (fs * .08)); this.lk = 1 - Math.exp(-1 / (fs * .15));
     this.m = { l: 0, r: 0, g: 1 };
   }
-  set(p) { this.t = { ...p, on: p.bypass ? 0 : 1, small: p.mode === 'small' ? 1 : 0, soft: Math.min(1, (p.treble + p.voice) / 4), hug: Math.min(1, (p.sub + p.bass + Math.max(0, p.eq0, p.eq1, p.eq2, p.eq3)) / 4 + p.deep + p.virt + p.level), feed: p.mode === 'phone' ? p.feed : 0 }; if (!this.p) { this.p = { ...this.t }; this.update(); } }
+  set(p) { this.t = { ...p, on: p.bypass ? 0 : 1, small: p.mode === 'small' ? 1 : 0, soft: Math.min(1, (p.treble + p.voice) / 4), hug: Math.min(1, (p.sub + p.bass + Math.max(0, p.eq0, p.eq1, p.eq2, p.eq3)) / 4 + p.deep + p.virt + p.level + p.mega * 2 + Math.max(0, p.amp - 1)), feed: p.mode === 'phone' ? p.feed : 0 }; if (!this.p) { this.p = { ...this.t }; this.update(); } }
   update() { toneStages({ ...this.p, mode: this.t.mode }).forEach((s, i) => { this.tone[0][i].k = this.tone[1][i].k = coef(s[0], s[1], s[2], s[3], this.fs); }); }
   process(L, R, OL, OR) {
     const N = L.length;
@@ -251,7 +257,7 @@ class LoaXin {
       let b = this.vlp[2].run(this.vlp[1].run(this.vlp[0].run(mono))); a = Math.abs(b);
       this.venv += (a - this.venv) * (a > this.venv ? this.atk : this.rls);
       const x = this.venv > 1e-6 ? Math.max(-1, Math.min(1, b / this.venv)) : 0;
-      b = this.vbp[2].run(this.vbp[1].run(this.vbp[0].run(this.venv * ((2 * x * x - 1) * .8 + (4 * x * x * x - 3 * x) * .5)))) * v('virt') * 1.6;
+      b = this.vbp[2].run(this.vbp[1].run(this.vbp[0].run(this.venv * ((2 * x * x - 1) * .8 + (4 * x * x * x - 3 * x) * .5)))) * (v('virt') + .3 * v('mega') * v('small')) * 1.6;
 
       l += s; r += s;
       const sm = v('small'), hl = this.hp[0][1].run(this.hp[0][0].run(l)), hr = this.hp[1][1].run(this.hp[1][0].run(r));
@@ -280,11 +286,14 @@ class LoaXin {
       // đo độ to không tính bass, để tiếng trống không làm cả bài phập phồng
       const lv = v('level'); this.lenv += ((l * l + r * r) * .5 - this.lenv) * this.lk;
       const over = 10 * Math.log10(this.lenv + 1e-9) + 30, gdb = lv * (8 - Math.max(0, over) * .65);
-      const lg = Math.exp(gdb * .11512925464970228) * vol;
+      // khuếch đại: đoạn nhỏ được tăng đủ mức, đoạn đã to chỉ tăng tới ngưỡng để không vỡ tiếng; không bao giờ làm nhỏ đi
+      const amp = v('amp'), mega = v('mega'), en = (l * l + r * r) * .5; this.aenv += (en - this.aenv) * (en > this.aenv ? this.ak : this.ar);
+      const lv0 = Math.exp(gdb * .11512925464970228), room4 = (.17 + .03 * amp - .05 * mega) / (Math.sqrt(this.aenv) * lv0 + 1e-9);
+      const lg = lv0 * vol * Math.min(amp * Math.pow(pre, -Math.max(0, Math.min(1, (amp - 1) * 2 + mega))), Math.max(1, room4)); // pre: bù phần đã hạ để chừa chỗ cho bass
 
       a = Math.max(Math.abs(bl), Math.abs(br)) * lg;
       if (a >= this.hold) { this.hold = a; this.hn = 0; } else if (++this.hn > this.fs * .02) this.hold = a > this.hold * .5 ? a : this.hold * .9995; // giữ đỉnh qua nửa chu kỳ bass
-      const bt = this.hold > .5 ? Math.pow(.5 / this.hold, .85 * p.hug) : 1; this.bg += (bt - this.bg) * (bt < this.bg ? this.bk : this.br);
+      const bh = .5 + .16 * mega, bt = this.hold > bh ? Math.pow(bh / this.hold, .85 * p.hug) : 1; this.bg += (bt - this.bg) * (bt < this.bg ? this.bk : this.br);
       o[0] = (l + bl * this.bg) * lg; o[1] = (r + br * this.bg) * lg; this.lim.run(o);
       const yl = this.dry[0].run(L[i] * vol), yr = this.dry[1].run(R[i] * vol);
       const wl = yl + (o[0] - yl) * on, wr = yr + (o[1] - yr) * on;
@@ -306,11 +315,14 @@ if (typeof registerProcessor === 'function') registerProcessor('loa-xin', class 
 const $ = id => document.getElementById(id), audio = $('audio');
 // Bản Windows (LoaXin.exe) gắn window.NATIVE: bộ máy gốc xử lý mọi âm thanh trên máy, trang này là bảng điều khiển.
 const NAT = window.NATIVE; let nat = null;
-const KNOBS = [ // tên, nhãn, max, đơn vị, lớn?
+const KNOBS = [ // tên, nhãn, max, đơn vị, nhóm, min, các mức chọn nhanh
+  ['amp', 'Khuếch đại', 500, '%', 'boost', 100, [['100%', 100], ['200%', 200], ['300%', 300], ['500%', 500]]],
+  ['mega', 'Siêu bass', 100, '%', 'boost', 0, [['Tắt', 0], ['Vừa', 35], ['Mạnh', 70], ['Cực đại', 100]]],
   ['sub', 'Sub', 15, 'dB', 1], ['bass', 'Bass', 12, 'dB', 1], ['voice', 'Giọng hát', 9, 'dB', 1], ['treble', 'Treble', 12, 'dB', 1], ['vol', 'Âm lượng', 100, '%', 1],
   ['deep', 'Tạo sub sâu', 100, '%'], ['virt', 'Bass ảo', 100, '%'], ['width', 'Độ rộng', 100, '%'], ['room', 'Không gian phòng', 100, '%'], ['level', 'Đều tiếng', 100, '%'], ['feed', 'Như nghe loa', 100, '%'],
 ];
 const TIP = {
+  amp: 'Làm tiếng to hơn mức gốc. Đoạn nhỏ được tăng nhiều, đoạn đã to được giữ lại để không rè', mega: 'Tăng mạnh cả sub lẫn bass mà vẫn giữ giọng hát',
   sub: 'Độ rung sâu, quanh 55 Hz trở xuống', bass: 'Lực đánh của trống và bass, quanh 100 Hz', voice: 'Giọng rõ, tiến lên trước', treble: 'Độ sáng và chi tiết', vol: 'Âm lượng ra',
   deep: 'Tạo thêm tiếng trầm thấp hơn một quãng tám cho bài thiếu sub', virt: 'Giúp loa nhỏ nghe như có bass', width: 'Âm trường rộng hơn, bass vẫn ở giữa', room: 'Vang nhẹ như trong phòng nghe',
   level: 'Đoạn nhỏ to lên, đoạn to dịu xuống', feed: 'Chỉ cho tai nghe: trộn chéo hai tai để tiếng như phát từ loa trước mặt',
@@ -325,14 +337,14 @@ const PRESETS = {
   'Acoustic': [{ sub: 2, bass: 1.5, voice: 3, treble: 4, width: 30, room: 14 }, F],
   'Xem phim': [{ sub: 8, bass: 3, voice: 5, treble: 1.5, width: 50, room: 10, level: 35 }, F],
   'Nghe khuya': [{ sub: 3, bass: 2, voice: 4, level: 80 }, F],
-  'Nguyên bản': [{ virt: 0, feed: 0 }, F],
+  'Nguyên bản': [{ virt: 0, feed: 0, amp: 100, mega: 0 }, F],
 };
 const MODES = {
   phone: [{ virt: 0, feed: 35 }, 'Tai nghe phát được tiếng trầm rất sâu, nên sub được đẩy thẳng. “Như nghe loa” đưa tiếng ra khỏi giữa đầu.'],
   small: [{ virt: 65, feed: 0 }, 'Loa nhỏ không phát nổi dưới khoảng 80 Hz. Chương trình bỏ phần đó cho loa đỡ rè, rồi dùng “Bass ảo” để tai vẫn nghe ra tiếng trầm.'],
   big: [{ virt: 0, feed: 0 }, 'Đẩy sub thật ra loa. Tăng từ từ: loa nhỏ hơn 6 inch dễ đập màng khi vặn Sub quá cao.'],
 };
-let S = { mode: 'phone', preset: 'Loa xịn', vol: 80, virt: 0, feed: 35, ...TONE, ...PRESETS['Loa xịn'][0], eq: [...F] };
+let S = { mode: 'phone', preset: 'Loa xịn', vol: 80, amp: 150, mega: 0, virt: 0, feed: 35, ...TONE, ...PRESETS['Loa xịn'][0], eq: [...F] };
 try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) S = { ...S, ...o }; } catch { }
 let bypass = false, ctx, node, tap, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
 
@@ -458,19 +470,21 @@ $('demo').onclick = () => { let i = list.findIndex(t => t.demo); if (i < 0) i = 
 /* ---- thanh trượt, EQ, nút chọn ---- */
 const ui = {};
 function show() {
-  for (const [k, , max, u] of KNOBS) { const { el, inp, val } = ui[k]; inp.value = S[k]; el.style.setProperty('--v', S[k] / max); val.textContent = u === 'dB' ? `${S[k] > 0 ? '+' : ''}${(+S[k]).toLocaleString('vi')} dB` : `${Math.round(S[k])}%`; inp.setAttribute('aria-valuetext', val.textContent); }
+  for (const [k, , max, u, , min = 0, quick] of KNOBS) { const { el, inp, val } = ui[k]; inp.value = S[k]; el.style.setProperty('--v', (S[k] - min) / (max - min)); quick?.forEach(([, v], i) => el.querySelectorAll('.quick button')[i].setAttribute('aria-pressed', v === S[k])); val.textContent = u === 'dB' ? `${S[k] > 0 ? '+' : ''}${(+S[k]).toLocaleString('vi')} dB` : `${Math.round(S[k])}%`; inp.setAttribute('aria-valuetext', val.textContent); }
   const off = S.mode !== 'phone'; ui.feed.el.classList.toggle('off', off); ui.feed.el.querySelectorAll('input,button').forEach(x => x.disabled = off);
   S.eq.forEach((v, i) => { ui.eq[i].inp.value = v; ui.eq[i].num.textContent = (v > 0 ? '+' : '') + (+v).toLocaleString('vi'); });
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.mode)); $('modeHint').textContent = MODES[S.mode][1];
   document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', b.textContent === S.preset));
   push(); if (!ctx && !raf) draw();
 }
-for (const [k, name, max, u, big] of KNOBS) {
-  const el = document.createElement('div'), inc = u === 'dB' ? .5 : 1; el.className = 'sl'; el.title = TIP[k] + '. Bấm đúp vào thanh để về mặc định.';
-  el.innerHTML = `<div class="top"><label for="k-${k}">${name}</label><span class="val"></span></div><button class="btn step" aria-label="Giảm ${name}">−</button><input type="range" id="k-${k}" min="0" max="${max}" step="${inc}"><button class="btn step" aria-label="Tăng ${name}">+</button>`;
-  const inp = el.querySelector('input'), set = v => { S[k] = Math.max(0, Math.min(max, Math.round(v / inc) * inc)); if (k !== 'vol') S.preset = ''; show(); };
-  ui[k] = { el, inp, val: el.querySelector('.val') }; $(big ? 'main' : 'fx').append(el); inp.oninput = () => set(+inp.value);
-  inp.ondblclick = () => set(k === 'vol' ? (NAT ? 100 : 80) : MODES[S.mode][0][k] ?? 0);
+for (const [k, name, max, u, group, min = 0, quick] of KNOBS) {
+  const el = document.createElement('div'), inc = u === 'dB' ? .5 : k === 'amp' ? 10 : k === 'mega' ? 5 : 1; el.className = 'sl'; el.title = TIP[k] + '. Bấm đúp vào thanh để về mặc định.';
+  el.innerHTML = `<div class="top"><label for="k-${k}">${name}</label><span class="val"></span></div><button class="btn step" aria-label="Giảm ${name}">−</button><input type="range" id="k-${k}" min="${min}" max="${max}" step="${inc}"><button class="btn step" aria-label="Tăng ${name}">+</button>`;
+  const inp = el.querySelector('input'), set = v => { S[k] = Math.max(min, Math.min(max, Math.round(v / inc) * inc)); if (!['vol', 'amp', 'mega'].includes(k) || S.preset === 'Nguyên bản') S.preset = ''; show(); };
+  ui[k] = { el, inp, val: el.querySelector('.val') }; $(group === 'boost' ? 'boost' : group ? 'main' : 'fx').append(el);
+  if (quick) { const q = document.createElement('div'); q.className = 'quick'; for (const [t, v] of quick) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.setAttribute('aria-label', `${name}: ${t}`); b.onclick = () => set(v); q.append(b); } el.append(q); }
+  inp.oninput = () => set(+inp.value);
+  inp.ondblclick = () => set(k === 'vol' ? (NAT ? 100 : 80) : k === 'amp' ? 150 : MODES[S.mode][0][k] ?? 0);
   el.querySelectorAll('.step').forEach((b, i) => hold(b, () => set(S[k] + (i ? inc : -inc))));
 }
 // bấm một lần đổi một nấc, giữ thì chạy liên tục

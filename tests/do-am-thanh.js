@@ -4,10 +4,10 @@ const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), FS 
 const D = new Function(html.match(/<script id="dsp">([\s\S]*?)<\/script>/)[1] + ';return {LoaXin,toneStages,smallHP,coef,magDb,db2lin}')();
 const grab = n => html.match(new RegExp(`const ${n} = \\{[\\s\\S]*?\\n\\};`))[0];
 const { TONE, PRESETS, MODES } = new Function(html.match(/const TONE = .*/)[0] + grab('PRESETS') + grab('MODES') + 'return {TONE,PRESETS,MODES}')();
-const PCT = ['deep', 'width', 'room', 'level', 'virt', 'feed'];
+const PCT = ['amp', 'mega', 'deep', 'width', 'room', 'level', 'virt', 'feed'];
 function resp(p, f) { return [...D.toneStages(p), ...(p.mode === 'small' ? D.smallHP : [])].reduce((a, s) => a + D.magDb(D.coef(...s, FS), f, FS), 0); }
 function params(preset, mode) {
-  const p = { mode, bypass: false, vol: 1, ...TONE, ...MODES[mode][0], ...PRESETS[preset][0] };
+  const p = { mode, bypass: false, vol: 1, amp: 100, mega: 0, ...TONE, ...MODES[mode][0], ...PRESETS[preset][0] };
   PCT.forEach(k => p[k] /= 100); PRESETS[preset][1].forEach((v, i) => p['eq' + i] = v);
   let m = 0; for (let i = 0; i < 160; i++) m = Math.max(m, resp(p, 20 * 1000 ** (i / 159)));
   p.pre = D.db2lin(-.5 * m); return p;
@@ -20,8 +20,8 @@ function run(p, fn, sec) {
 const S = (f, t) => Math.sin(2 * Math.PI * f * t), dup = v => [v, v];
 function lvl(x, f, t0, t1) { let c = 0, s = 0, W = 0; const a = t0 * FS | 0, b = t1 * FS | 0; for (let i = a; i < b; i++) { const w = .5 - .5 * Math.cos(2 * Math.PI * (i - a) / (b - a)), k = 2 * Math.PI * f * i / FS; W += w; c += w * x[i] * Math.cos(k); s += w * x[i] * Math.sin(k); } return 20 * Math.log10(2 * Math.hypot(c, s) / W + 1e-9); }
 const rms = (x, a, b) => { let s = 0; for (let i = a * FS | 0; i < (b * FS | 0); i++) s += x[i] ** 2; return 10 * Math.log10(s / ((b - a) * FS) + 1e-12); };
-function measure(preset, mode) {
-  const p = params(preset, mode), m = {};
+function measure(preset, mode, extra = {}) {
+  const p = { ...params(preset, mode), ...extra }, m = {}; if (extra.mega) { let h = 0; for (let i = 0; i < 160; i++) h = Math.max(h, resp(p, 20 * 1000 ** (i / 159))); p.pre = D.db2lin(-.5 * h); }
   // bass đánh mạnh có làm giọng (1 kHz) tụt xuống không
   let [y] = run(p, t => dup(.12 * S(1000, t) + (t % 1 > .5 ? .75 * S(50, t) : 0)), 4);
   m.pump = lvl(y, 1000, 3.6, 3.95) - lvl(y, 1000, 3.2, 3.45);

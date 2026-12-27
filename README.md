@@ -39,6 +39,13 @@ File chưa có chữ ký số nên Windows có thể hiện "Windows protected y
 
 Tự đóng gói lại (cần Go): `sh windows/build.sh`. Kiểm thử: `cd windows && go test ./dsp ./pipe`. Bộ xử lý có hai bản, `index.html` và `windows/dsp/dsp.go`; bài kiểm thử so từng mẫu giữa hai bản.
 
+## Khuếch đại và Siêu bass
+
+- **Khuếch đại 100–500%:** nhạc nhỏ được tăng đúng mức (200% = +6 dB, 500% = +14 dB). Nhạc đã to sẵn chỉ tăng thêm khoảng 3–5 dB, vì tín hiệu số có trần; ứng dụng giữ lại ở đó để không vỡ tiếng. Để 100% thì độ động tự nhiên nhất.
+- **Siêu bass 0–100%:** cộng thêm vào Sub và Bass đang chỉnh, có bù để giọng hát không bị nhỏ đi.
+
+Đo lại bằng `node tests/do-to-bass.js`.
+
 ## Đo chất âm
 
 `node tests/do-am-thanh.js` in bảng đo từng kiểu âm trên từng thiết bị: bass có kéo giọng xuống không, độ méo, độ gắt, độ động, bass ngưng nhanh hay ngân, độ tách trái/phải, độ đục. Đây là số đo tín hiệu, không thay cho việc nghe thật.
