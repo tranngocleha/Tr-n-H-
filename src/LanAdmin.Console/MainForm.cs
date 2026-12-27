@@ -41,6 +41,7 @@ internal sealed class MainForm : Form
         AddButton(bar, "Gửi tin nhắn", MessageAsync);
         AddButton(bar, "Gửi file", SendFilesAsync);
         AddButton(bar, "Chặn web/ứng dụng", BlockAsync);
+        AddButton(bar, "Thông tin tablet", InfoAsync);
         AddButton(bar, "Tắt máy", () => ConfirmAndSendAsync(Command.Shutdown, "Tắt"));
         AddButton(bar, "Khởi động lại", () => ConfirmAndSendAsync(Command.Restart, "Khởi động lại"));
         AddButton(bar, "Hủy tắt", () => SendAsync(Command.CancelShutdown));
@@ -301,6 +302,14 @@ internal sealed class MainForm : Form
         return form.ShowDialog(this) == DialogResult.OK ? SendAsync(Command.Message, box.Text, targets) : Task.CompletedTask;
     }
 
+    private async Task InfoAsync()
+    {
+        var agent = Selected()[0];
+        using var client = await ConnectAsync(agent);
+        var data = await client.SendAsync(Command.GetInfo);
+        MessageBox.Show(System.Text.Encoding.UTF8.GetString(data ?? []), agent.Name);
+    }
+
     /// <summary>Lấy danh sách của máy đầu tiên để sửa, rồi áp cho mọi máy đang chọn.</summary>
     private async Task BlockAsync()
     {
@@ -315,7 +324,7 @@ internal sealed class MainForm : Form
         }
         catch (Exception e) when (e is System.Net.Sockets.SocketException or OperationCanceledException)
         {
-            throw new InvalidOperationException($"{targets[0].Name}: chưa bật chức năng chặn. Máy đó cần \"Cài cố định\" bằng bản agent mới.");
+            throw new InvalidOperationException($"{targets[0].Name}: chưa bật chức năng chặn. Máy Windows cần \"Cài cố định\" bằng bản agent mới; tablet cần mở LanAdmin Agent.");
         }
         _status.Text = "";
         if (BlockForm.Edit(this, current, targets.Count) is { } blocks)

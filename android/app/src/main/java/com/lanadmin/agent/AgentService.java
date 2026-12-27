@@ -1,0 +1,298 @@
+package com.lanadmin.agent;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ServiceInfo;
+import android.media.projection.MediaProjectionManager;
+import android.net.wifi.WifiManager;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.StatFs;
+import android.provider.Settings;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Log;
+import android.widget.Toast;
+import com.lanadmin.protocol.Actions;
+import com.lanadmin.protocol.AgentServer;
+import com.lanadmin.protocol.BlockList;
+import com.lanadmin.protocol.Credential;
+import java.io.IOException;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPairGenerator;
+import java.security.KeyStore;
+import java.security.spec.ECGenParameterSpec;
+import java.util.ArrayList;
+import java.util.List;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.SSLContext;
+
+/** Dịch vụ nền có thông báo cố định, để người cầm máy luôn biết máy đang được quản lý. */
+public final class AgentService extends Service implements Actions {
+    static final String EXTRA_RESULT = "result";
+    static final String EXTRA_DATA = "data";
+    private static final int CONTROL_PORT = 47800;
+    private static final int DISCOVERY_PORT = 47801;
+    private static final int BLOCKER_PORT = 47802; // Bảng điều khiển gửi lệnh chặn tới cổng này.
+    private static final String TAG = "LanAdmin";
+    private static final String KEY_ALIAS = "lanadmin-tls";
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final List<String> admins = new ArrayList<>();
+    private final List<AgentServer> servers = new ArrayList<>();
+    private Policy policy;
+    private DatagramSocket discovery;
+    private WifiManager.MulticastLock multicast;
+    private WifiManager.WifiLock wifi;
+    private volatile ScreenCapture capture;
+    private Runnable pendingRestart;
+
+    // Ứng dụng mới cài cũng phải bị chặn nếu nằm trong danh sách.
+    private final BroadcastReceiver installed = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            reapply();
+        }
+    };
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        policy = new Policy(this);
+        getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel("agent", "Trạng thái quản lý", NotificationManager.IMPORTANCE_LOW));
+        startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+
+        IntentFilter filter = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+        filter.addDataScheme("package");
+        registerReceiver(installed, filter);
+
+        WifiManager manager = getSystemService(WifiManager.class);
+        multicast = manager.createMulticastLock(TAG); // Không có khóa này thì Android bỏ gói broadcast.
+        multicast.acquire();
+        wifi = manager.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, TAG);
+        wifi.acquire();
+
+        policy.protect();
+        reapply();
+        startServers();
+    }
+
+    private void reapply() {
+        if (!policy.isOwner()) return;
+        try {
+            policy.apply(Store.blocks(this));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Không áp dụng được danh sách chặn", e);
+        }
+    }
+
+    private void startServers() {
+        Credential credential = Store.credential(this);
+        if (credential == null) return;
+        try {
+            KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+            store.load(null);
+            if (!store.containsAlias(KEY_ALIAS)) {
+                // AndroidKeyStore tự tạo chứng chỉ tự ký; khóa riêng không rời khỏi máy.
+                KeyPairGenerator generator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore");
+                generator.initialize(new KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_SIGN)
+                        .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
+                        .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256,
+                                KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
+                        .build());
+                generator.generateKeyPair();
+            }
+            KeyManagerFactory keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+            keys.init(store, null);
+            SSLContext tls = SSLContext.getInstance("TLS");
+            tls.init(keys.getKeyManagers(), null, null);
+            byte[] certificate = store.getCertificate(KEY_ALIAS).getEncoded();
+            for (int port : new int[] {CONTROL_PORT, BLOCKER_PORT})
+                servers.add(new AgentServer(credential, this, tls, certificate, port));
+            discovery = new DatagramSocket(null);
+            discovery.setReuseAddress(true);
+            discovery.bind(new InetSocketAddress(DISCOVERY_PORT));
+            new Thread(this::answerDiscovery, "discovery").start();
+        } catch (Exception e) {
+            Log.e(TAG, "Không khởi động được agent", e);
+            Toast.makeText(this, "LanAdmin không khởi động được: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void answerDiscovery() {
+        byte[] buffer = new byte[64];
+        String name = Settings.Global.getString(getContentResolver(), Settings.Global.DEVICE_NAME);
+        byte[] reply = ("LANADMIN!|" + CONTROL_PORT + "|" + (name == null ? Build.MODEL : name))
+                .getBytes(StandardCharsets.UTF_8);
+        while (!discovery.isClosed()) {
+            try {
+                DatagramPacket request = new DatagramPacket(buffer, buffer.length);
+                discovery.receive(request);
+                if ("LANADMIN?".equals(new String(buffer, 0, request.getLength(), StandardCharsets.UTF_8)))
+                    discovery.send(new DatagramPacket(reply, reply.length, request.getSocketAddress()));
+            } catch (IOException e) {
+                Log.d(TAG, "Lỗi tìm máy", e);
+            }
+        }
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && intent.hasExtra(EXTRA_DATA)) startCapture(intent);
+        else if (servers.isEmpty()) startServers();
+        return START_STICKY;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void startCapture(Intent intent) {
+        // Android 14: phải khai báo loại mediaProjection trước khi lấy MediaProjection.
+        startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                | ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        if (capture != null) capture.close();
+        Intent data = intent.getParcelableExtra(EXTRA_DATA);
+        capture = new ScreenCapture(this, getSystemService(MediaProjectionManager.class)
+                .getMediaProjection(intent.getIntExtra(EXTRA_RESULT, 0), data), stopped -> {
+                    if (capture == stopped) capture = null; // Phiên cũ dừng không được xóa phiên mới.
+                });
+    }
+
+    private Notification notification() {
+        String text = admins.isEmpty() ? "Tablet này đang được quản lý"
+                : "Quản trị viên (" + String.join(", ", admins) + ") đang kết nối";
+        return new Notification.Builder(this, "agent")
+                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
+                .setContentTitle("LanAdmin")
+                .setContentText(text)
+                .setOngoing(true)
+                .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class),
+                        PendingIntent.FLAG_IMMUTABLE))
+                .build();
+    }
+
+    @Override
+    public void sessionChanged(String adminAddress, boolean connected) {
+        main.post(() -> {
+            boolean wasEmpty = admins.isEmpty();
+            if (connected) admins.add(adminAddress);
+            else admins.remove(adminAddress);
+            getSystemService(NotificationManager.class).notify(1, notification());
+            if (wasEmpty && connected)
+                Toast.makeText(this, "Quản trị viên đang kết nối tới máy này", Toast.LENGTH_LONG).show();
+        });
+    }
+
+    @Override
+    public byte[] captureScreen(int maxWidth) throws Exception {
+        ScreenCapture current = capture;
+        if (current == null)
+            throw new IllegalStateException("Tablet chưa bật chia sẻ màn hình (mở LanAdmin Agent trên tablet).");
+        return current.jpeg(maxWidth);
+    }
+
+    @Override
+    public void lock() {
+        policy.lock();
+    }
+
+    @Override
+    public void showMessage(String text) {
+        startActivity(new Intent(this, MessageActivity.class)
+                .putExtra(Intent.EXTRA_TEXT, text)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+        if (!policy.isOwner())
+            throw new IllegalStateException("Tablet chưa là Device Owner nên tin nhắn có thể không hiện.");
+    }
+
+    @Override
+    public synchronized void restart() {
+        if (!policy.isOwner()) throw new IllegalStateException("Cần Device Owner để khởi động lại.");
+        cancelPending();
+        pendingRestart = policy::reboot;
+        main.postDelayed(pendingRestart, 30_000);
+        main.post(() -> Toast.makeText(this, "Quản trị viên sẽ khởi động lại máy sau 30 giây. Hãy lưu công việc.",
+                Toast.LENGTH_LONG).show());
+    }
+
+    @Override
+    public synchronized void cancelRestart() {
+        if (pendingRestart == null) throw new IllegalStateException("Không có lịch khởi động lại.");
+        cancelPending();
+    }
+
+    private void cancelPending() {
+        if (pendingRestart != null) main.removeCallbacks(pendingRestart);
+        pendingRestart = null;
+    }
+
+    @Override
+    public BlockList getBlocks() {
+        return Store.blocks(this);
+    }
+
+    @Override
+    public synchronized void setBlocks(BlockList blocks) {
+        policy.apply(blocks);
+        Store.save(this, blocks);
+    }
+
+    @Override
+    public String getInfo() {
+        BatteryManager battery = getSystemService(BatteryManager.class);
+        StatFs disk = new StatFs(Environment.getDataDirectory().getPath());
+        return "Model: " + Build.MANUFACTURER + " " + Build.MODEL
+                + "\nAndroid: " + Build.VERSION.RELEASE
+                + "\nPin: " + battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) + "%"
+                + (battery.isCharging() ? " (đang sạc)" : "")
+                + "\nBộ nhớ trống: " + disk.getAvailableBytes() / (1 << 30) + " / " + disk.getTotalBytes() / (1 << 30) + " GB"
+                + "\nMàn hình: " + (getSystemService(PowerManager.class).isInteractive() ? "đang bật" : "đang tắt")
+                + "\nỨng dụng đang mở: " + foregroundApp()
+                + "\nDevice Owner: " + (policy.isOwner() ? "có" : "không")
+                + "\nChia sẻ màn hình: " + (capture != null ? "đang bật" : "tắt");
+    }
+
+    private String foregroundApp() {
+        long now = System.currentTimeMillis();
+        UsageEvents events = getSystemService(UsageStatsManager.class).queryEvents(now - 12 * 3600_000L, now);
+        UsageEvents.Event event = new UsageEvents.Event();
+        String last = null;
+        while (events.getNextEvent(event))
+            if (event.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) last = event.getPackageName();
+        return last == null ? "không rõ (cần cấp quyền Truy cập dữ liệu sử dụng)" : last;
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public void onDestroy() {
+        for (AgentServer server : servers) server.close();
+        servers.clear();
+        if (discovery != null) discovery.close();
+        if (capture != null) capture.close();
+        cancelPending();
+        unregisterReceiver(installed);
+        multicast.release();
+        wifi.release();
+        super.onDestroy();
+    }
+}

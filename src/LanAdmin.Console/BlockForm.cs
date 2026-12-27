@@ -20,7 +20,7 @@ internal static class BlockForm
         table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         table.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         table.Controls.Add(new Label { Text = "Website (mỗi dòng một, vd: facebook.com)", AutoSize = true }, 0, 0);
-        table.Controls.Add(new Label { Text = "Ứng dụng (tên file, vd: zalo.exe)", AutoSize = true }, 1, 0);
+        table.Controls.Add(new Label { Text = "Ứng dụng (vd: zalo.exe; tablet: com.zing.zalo)", AutoSize = true }, 1, 0);
         table.Controls.Add(sites, 0, 1);
         table.Controls.Add(apps, 1, 1);
 

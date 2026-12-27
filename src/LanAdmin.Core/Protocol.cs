@@ -11,7 +11,7 @@ public static class Ports
     public const int Blocker = 47802;
 }
 
-public enum Command { Hello, Auth, Screenshot, Lock, Message, Shutdown, Restart, CancelShutdown, Ok, Error, Input, FileStart, FileChunk, FileEnd, SetBlocks, GetBlocks }
+public enum Command { Hello, Auth, Screenshot, Lock, Message, Shutdown, Restart, CancelShutdown, Ok, Error, Input, FileStart, FileChunk, FileEnd, SetBlocks, GetBlocks, GetInfo }
 
 public sealed record Packet(Command Command, string? Text = null, byte[]? Data = null);
 

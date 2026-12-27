@@ -49,6 +49,9 @@ public sealed record BlockList(string[] Sites, string[] Apps)
     private static string NormalizeApp(string input)
     {
         var name = input.Trim('"');
+        // Tên gói Android (vd com.zing.zalo) giữ nguyên, không thêm .exe.
+        if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            && Regex.IsMatch(name, @"\A[a-z][a-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){2,}\z")) return name;
         if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name += ".exe";
         if (name.Length is <= 4 or > 120 || name.IndexOfAny(['\\', '/', ':', '*', '?', '"', '<', '>', '|']) >= 0 || name.Any(char.IsControl))
             throw new ArgumentException($"Chỉ nhập tên file ứng dụng, ví dụ zalo.exe: {input}");

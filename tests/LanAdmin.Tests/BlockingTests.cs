@@ -17,6 +17,10 @@ public class BlockingTests
         Assert.False(list.BlocksProcess("zal"));
     }
 
+    [Fact]
+    public void AndroidPackageNamesAreKept() =>
+        Assert.Equal(["com.zing.zalo", "paint.net.exe"], BlockList.Create([], ["com.zing.zalo", "paint.net"]).Apps);
+
     [Theory]
     [InlineData("localhost")]
     [InlineData("127.0.0.1")]

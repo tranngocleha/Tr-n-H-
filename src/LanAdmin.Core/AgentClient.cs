@@ -30,7 +30,7 @@ public sealed class AgentClient : IDisposable
                 certHash = SHA256.HashData(certificate.GetRawCertData());
                 return true;
             });
-            await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = "LanAdmin Agent" }, timeout.Token);
+            await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = "lanadmin-agent" }, timeout.Token);
 
             var hello = await Wire.ReadAsync(tls, Wire.MaxHandshakeFrame, timeout.Token);
             if (hello is not { Command: Command.Hello, Data.Length: 64 }) throw new InvalidDataException("Agent trả lời sai giao thức.");

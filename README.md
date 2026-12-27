@@ -53,6 +53,49 @@ Những gì **không** chặn được:
 - Ứng dụng đổi tên file exe, hoặc bản chạy từ Microsoft Store có tên tiến trình khác.
 - Người dùng có quyền Administrator, hoặc người rành kỹ thuật đọc khóa trong `agent.json` để tự gửi lệnh bỏ chặn.
 
+## Máy tính bảng Android
+
+Agent trong thư mục `android/` (Android 10 trở lên) dùng chung bảng điều khiển: tablet tự hiện trong danh sách.
+
+### Đóng gói
+
+Cần JDK 17 trở lên, Android SDK 34 và Gradle 8.9 trở lên (hoặc mở thư mục `android` bằng Android Studio).
+
+```bash
+cd android
+gradle :app:assembleDebug
+```
+
+File cài: `android/app/build/outputs/apk/debug/app-debug.apk`. Bản debug ký bằng khóa riêng của máy đóng gói, nên bản cập nhật phải đóng gói trên cùng máy.
+
+### Cài lên tablet (Device Owner)
+
+1. Khôi phục cài đặt gốc. Khi thiết lập lại, **không đăng nhập tài khoản nào**.
+2. Bật *Tùy chọn nhà phát triển* và *Gỡ lỗi USB*, cắm cáp vào máy tính rồi chạy:
+
+```bash
+adb install app-debug.apk
+adb shell dpm set-device-owner com.lanadmin.agent/.AdminReceiver
+```
+
+3. Mở **LanAdmin Agent**, đặt cùng mật khẩu với bảng điều khiển, bấm **Cho phép xem ứng dụng đang mở** và **Bật chia sẻ màn hình**.
+4. Tắt *Gỡ lỗi USB*.
+
+Gỡ: mở app, bấm **Gỡ quản lý** và nhập mật khẩu, sau đó gỡ cài đặt như app thường. Khi đang quản lý, app không gỡ được và máy không khôi phục gốc được từ Cài đặt, nên đừng làm mất mật khẩu.
+
+### Làm được và không làm được
+
+| Lệnh | Trên tablet |
+|---|---|
+| Xem màn hình, xem nhiều máy | Được, sau khi người cầm máy bấm đồng ý. Phải bấm lại sau mỗi lần khởi động |
+| Khóa máy, nhắn tin, khởi động lại | Được (cần Device Owner) |
+| Thông tin tablet | Pin, bộ nhớ, phiên bản, ứng dụng đang mở |
+| Chặn ứng dụng | Nhập tên gói, ví dụ `com.zing.zalo`; dòng `.exe` được bỏ qua |
+| Chặn web | Chỉ qua Chrome (gồm cả tên miền con); các trình duyệt khác bị khóa khi danh sách web không trống |
+| Điều khiển từ xa, gửi file, tắt máy | Không hỗ trợ |
+
+Trang web mở bên trong ứng dụng khác (ví dụ liên kết trong Zalo, Facebook) không bị chặn; hãy chặn cả ứng dụng đó nếu cần. Hãy thông báo cho người dùng tablet: app luôn hiện thông báo đang quản lý.
+
 ## Bảo mật
 
 - Kết nối mã hóa TLS; xác thực hai chiều bằng mật khẩu, gắn với chứng chỉ của agent.
@@ -73,3 +116,5 @@ Những gì **không** chặn được:
 ```bash
 dotnet test tests/LanAdmin.Tests
 ```
+
+Phần giao thức của tablet: `cd android && gradle :protocol:test`.
