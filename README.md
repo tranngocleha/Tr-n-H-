@@ -49,6 +49,14 @@ Bấm một nút (Nhạc cách mạng, Dân ca, Bolero, Cải lương, DJ / Vina
 
 Mở một bài bạn thuộc rồi bấm **Chỉnh theo tai bạn**. Ứng dụng phát hai mẫu trên chính bài đang nghe, đã cân cho to gần bằng nhau, bạn chọn mẫu nghe hay hơn. Sau 8 câu (trầm, giọng, sáng, rộng, lực trống), gu của bạn được cộng vào mọi thể loại. Bấm **Xóa gu** để bỏ.
 
+## Tự nhận loa
+
+Ứng dụng đọc loại thiết bị Windows đang phát rồi tự chuyển chế độ: tai nghe, loa laptop, loa Bluetooth nhỏ, loa màn hình, dàn có loa trầm. Cắm hay rút tai nghe thì đổi theo.
+
+Loa rời thì Windows không cho biết có sub hay không. Khi đó ứng dụng dùng chế độ hợp cả hai (giữ trầm thật và thêm Bass ảo). Bấm **Đo loa bằng micro** để biết chắc: ứng dụng phát vài tiếng thử trong khoảng 7 giây rồi nghe lại. Tiếng thu chỉ dùng để đo, không lưu và không gửi đi đâu. Nếu micro quá kém, ứng dụng giữ chế độ hợp cả hai thay vì đoán bừa.
+
+Bạn chọn tay lúc nào cũng được; lựa chọn được nhớ riêng cho từng thiết bị. Bấm **Tự nhận** để quay lại.
+
 ## Bản 2.4: bass mạnh hơn
 
 Mọi thể loại có thêm sub và bass, Siêu bass ở mức tối đa cũng mạnh hơn. Khi bass chạm trần, phần đỉnh được bo tròn nhẹ để tiếng đặc hơn mà không rè. Với bài thu sẵn đã rất to, giọng sẽ nhường chỗ cho bass, nên hãy tăng âm lượng Windows để bù.

@@ -136,7 +136,7 @@ func (s *server) events(rw http.ResponseWriter, r *http.Request) {
 	}()
 	for {
 		st, m, auto, bands := s.eng.snapshot()
-		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "b": bands})
+		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "b": bands, "dev": s.eng.device()})
 		if _, err := fmt.Fprintf(rw, "data: %s\n\n", b); err != nil || http.NewResponseController(rw).Flush() != nil {
 			return
 		}
@@ -220,7 +220,7 @@ func main() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.4, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.5, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	srv := &server{eng: eng, file: filepath.Join(dir, "settings.json")}

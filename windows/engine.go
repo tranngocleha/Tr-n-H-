@@ -18,6 +18,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"loaxin/dsp"
+	"loaxin/loa"
 	"loaxin/pipe"
 	w "loaxin/wasapi"
 )
@@ -59,6 +60,7 @@ type engine struct {
 	dirty  bool
 	meter  dsp.Meter
 	auto   [5]float64
+	dev    loa.Guess // thiết bị đang phát
 	spec   [specN]float64
 	specI  int
 	rate   int
@@ -86,6 +88,24 @@ func (e *engine) status(f func(*status)) {
 	e.mu.Lock()
 	f(&e.st)
 	e.mu.Unlock()
+}
+
+// look nhận biết lại thiết bị phát (cắm, rút tai nghe thì kết quả đổi theo).
+func (e *engine) look(dev *w.Obj) {
+	in := w.Describe(dev)
+	g := loa.Detect(in)
+	e.mu.Lock()
+	old := e.dev
+	e.dev = g
+	e.mu.Unlock()
+	if g != old {
+		log.Printf("nhận biết: %+v -> %s, chắc chắn: %v (%s)", in, g.Mode, g.Sure, g.Why)
+	}
+}
+func (e *engine) device() loa.Guess {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.dev
 }
 
 // stop dừng và chờ trả lại âm lượng cho các ứng dụng.
@@ -140,6 +160,7 @@ func (e *engine) run() {
 			}
 			continue
 		}
+		e.look(dev)
 		if !calibrated {
 			r, err := selfTest(en)
 			log.Printf("tự kiểm tra: tỉ lệ %.6f (mức hạ %.6f), lỗi %v", r, duck, err)
@@ -249,6 +270,9 @@ func (e *engine) play(en, dev *w.Obj, gain, limit float64) error {
 				return err
 			}
 			id := w.DeviceID(cur)
+			if id == devID {
+				e.look(cur)
+			}
 			cur.Release()
 			if id != devID {
 				return errDevice

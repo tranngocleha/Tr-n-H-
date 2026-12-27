@@ -41,7 +41,7 @@ h2{font-size:15px;font-weight:600;margin:0}
 .seg button+button{border-left:1px solid #8c959b}
 .seg button:focus-visible{outline-offset:-3px}
 #presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}#presets .btn{min-height:48px;padding:8px 6px}
-#about{font-size:16px;color:var(--ink);margin-top:12px}#autoNote{margin-top:2px;min-height:1.45em}#taste{margin-left:auto}#tt{margin-top:12px;padding:14px;border:1px solid var(--ink);border-radius:8px}#tt .row{margin-top:10px}#tt p{margin:0}#ttDone{margin-top:8px}#ttDone:empty{display:none}#ttDone button{margin-left:8px}
+#about{font-size:16px;color:var(--ink);margin-top:12px}#autoNote{margin-top:2px;min-height:1.45em}#mic{margin-left:auto}#devNote{font-size:16px;margin:12px 0 0}#devNote:empty{display:none}#taste{margin-left:auto}#tt{margin-top:12px;padding:14px;border:1px solid var(--ink);border-radius:8px}#tt .row{margin-top:10px}#tt p{margin:0}#ttDone{margin-top:8px}#ttDone:empty{display:none}#ttDone button{margin-left:8px}
 .hint{color:var(--ink-2);font-size:14px;margin:8px 0 0;max-width:75ch}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:4px 44px;margin-top:16px;align-items:start}
 .ctl h3{font-size:14px;font-weight:600;color:var(--ink-2);margin:0 0 4px}
@@ -72,7 +72,7 @@ h2{font-size:15px;font-weight:600;margin:0}
 #list button[aria-current=true]{background:var(--ink);color:#fff}
 #msg{background:#fff3d6;border:1px solid #a56a00;border-radius:6px;padding:10px 14px;margin:0 0 14px}
 body.drop .amp{outline:4px dashed var(--glow)}
-@media(max-width:640px){#presets{grid-template-columns:1fr 1fr}#taste{margin-left:0}
+@media(max-width:640px){#presets{grid-template-columns:1fr 1fr}#taste,#mic{margin-left:0}
   body{padding:0}.amp{border-radius:0;padding:14px}
   .ctl{grid-template-columns:1fr}
   .eq{gap:0}.eq span{font-size:12px}#scope{height:150px}
@@ -129,8 +129,9 @@ body.drop .amp{outline:4px dashed var(--glow)}
   <section class="block">
     <div class="row"><h2>Đang nghe bằng</h2>
       <div class="seg" id="modes">
-        <button data-m="phone">Tai nghe</button><button data-m="small">Loa laptop / loa nhỏ</button><button data-m="big">Loa lớn / có sub</button>
-      </div></div>
+        <button data-m="auto" hidden>Tự nhận</button><button data-m="phone">Tai nghe</button><button data-m="small">Loa laptop / loa nhỏ</button><button data-m="big">Loa lớn / có sub</button>
+      </div><button class="btn" id="mic">Đo loa bằng micro</button></div>
+    <p id="devNote"></p>
     <p class="hint" id="modeHint"></p>
   </section>
 
@@ -435,15 +436,16 @@ const ABOUT = {
 const MODES = {
   phone: [{ virt: 0, feed: 18 }, 'Tai nghe phát được tiếng trầm rất sâu, nên sub được đẩy thẳng. “Như nghe loa” đưa tiếng ra khỏi giữa đầu.'],
   small: [{ virt: 65, feed: 0 }, 'Loa nhỏ không phát nổi dưới khoảng 80 Hz. Chương trình bỏ phần đó cho loa đỡ rè, rồi dùng “Bass ảo” để tai vẫn nghe ra tiếng trầm.'],
+  mix: [{ virt: 25, feed: 0 }, 'Vừa đẩy trầm thật vừa thêm “Bass ảo”, nên loa có sub hay không đều nghe ra tiếng trầm.'],
   big: [{ virt: 0, feed: 0 }, 'Đẩy sub thật ra loa. Tăng từ từ: loa nhỏ hơn 6 inch dễ đập màng khi vặn Sub quá cao.'],
 };
-let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: 24, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {} };
+let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: 24, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {} };
 // bản cũ: giữ thiết bị, âm lượng và những gì đã chỉnh tay; thể loại thì lấy mức mới
-try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== 24, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, amp: (PRESETS[n][0].amp ?? TONE.amp) + (o.mode === 'small' && n !== 'Nguyên bản' ? 50 : 0) } : { ...S, ...(old && { air: 0, punch: 0 }), ...o, ver: 24 }; } } catch { }
-let bypass = false, ctx, node, tap, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
+try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== 24, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, amp: (PRESETS[n][0].amp ?? TONE.amp) + (o.mode === 'small' && n !== 'Nguyên bản' ? 50 : 0) } : { ...S, ...(old && { air: 0, punch: 0 }), ...o, ver: 24 }; } } catch { }
+let dev = null, measuring = false, micNote = '', tt = null, bypass = false, ctx, node, tap, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
 
 /* ---- thông số gửi xuống bộ xử lý ---- */
-let trial = null, trialVol = 1;
+let trial = null, trialVol = 1, hush = false;
 const GRID = Array.from({ length: 160 }, (_, i) => 20 * Math.pow(1000, i / 159));
 function params() {
   const p = { mode: S.mode, bypass };
@@ -453,7 +455,7 @@ function params() {
     const t = trial || S.taste, a = k => t[k] || 0, c = v => Math.max(0, Math.min(1, v));
     p.sub += a('bass'); p.bass += .6 * a('bass'); p.voice += a('voice'); p.treble += a('treble'); p.width = c(p.width + a('width') / 100); p.punch = c(p.punch + a('punch') / 100);
   }
-  p.vol = p.vol ** 2 * trialVol; S.eq.forEach((v, i) => p['eq' + i] = v); return p;
+  p.vol = hush ? 0 : p.vol ** 2 * trialVol; S.eq.forEach((v, i) => p['eq' + i] = v); return p;
 }
 function curve(p, fs = ctx ? ctx.sampleRate : 48000) {
   const c = [...toneStages(p), ...(S.mode === 'small' ? smallHP : [])].map(s => coef(...s, fs));
@@ -573,7 +575,7 @@ function show() {
   for (const [k, , max, u, , min = 0, quick] of KNOBS) { const { el, inp, val } = ui[k]; inp.value = S[k]; el.style.setProperty('--v', (S[k] - min) / (max - min)); quick?.forEach(([, v], i) => el.querySelectorAll('.quick button')[i].setAttribute('aria-pressed', v === S[k])); val.textContent = u === 'dB' ? `${S[k] > 0 ? '+' : ''}${(+S[k]).toLocaleString('vi')} dB` : `${Math.round(S[k])}%`; inp.setAttribute('aria-valuetext', val.textContent); }
   const off = S.mode !== 'phone'; ui.feed.el.classList.toggle('off', off); ui.feed.el.querySelectorAll('input,button').forEach(x => x.disabled = off);
   S.eq.forEach((v, i) => { ui.eq[i].inp.value = v; ui.eq[i].num.textContent = (v > 0 ? '+' : '') + (+v).toLocaleString('vi'); });
-  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.mode)); $('modeHint').textContent = MODES[S.mode][1];
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (dev && !S.tay[key()] ? 'auto' : S.mode))); $('modeHint').textContent = MODES[S.mode][1]; devNote();
   document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', b.textContent === S.preset));
   $('about').textContent = ABOUT[S.preset] || 'Bạn đang chỉnh tay. Bấm một thể loại để ứng dụng tự chỉnh lại.';
   $('auto').setAttribute('aria-pressed', !!S.auto); $('auto').textContent = `Tự cân theo từng bài: ${S.auto ? 'Bật' : 'Tắt'}`;
@@ -613,7 +615,6 @@ function pick(n) {
 }
 /* ---- chỉnh theo tai người nghe: so sánh mù hai mẫu, đã cân cho to bằng nhau ---- */
 const ASK = [['bass', 'Tiếng trầm', 3], ['voice', 'Giọng hát', 2], ['treble', 'Độ sáng', 2.5], ['width', 'Độ rộng', 25], ['punch', 'Lực trống', 35], ['bass', 'Tiếng trầm, tinh chỉnh', 1.5], ['voice', 'Giọng hát, tinh chỉnh', 1], ['treble', 'Độ sáng, tinh chỉnh', 1.25]];
-let tt = null;
 // độ to ước lượng của đường âm với phổ nhạc trung bình (giảm 5 dB mỗi quãng tám), tính theo tai nghe
 function loud(c) { return 10 * Math.log10(GRID.reduce((a, f, i) => a + 10 ** ((c[i] - 5 * Math.log2(Math.max(f, 100) / 100) + 10 * Math.log10(f / 100) + (f < 60 ? -18 * Math.log2(60 / f) : 0) + 4 * f * f / (f * f + 2.2e6) - 10 * Math.log10(1 + (60 / f) ** 4)) / 10), 0)); }
 function hear(i) {
@@ -634,7 +635,74 @@ document.querySelectorAll('#tt [data-t]').forEach(b => b.onclick = () => hear(+b
 $('ttPick').onclick = () => answer(tt.opt[tt.i]); $('ttSame').onclick = () => answer(); $('ttStop').onclick = ttEnd;
 $('auto').onclick = () => { S.auto = S.auto ? 0 : 1; show(); };
 for (const n in PRESETS) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = n; b.onclick = () => pick(n); $('presets').append(b); }
-document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { S.mode = b.dataset.m; if (PRESETS[S.preset]) return pick(S.preset); Object.assign(S, MODES[S.mode][0]); show(); });
+function setMode(m) { S.mode = m; if (PRESETS[S.preset]) return pick(S.preset); Object.assign(S, MODES[m][0]); show(); }
+
+/* ---- tự nhận loa: bạn chọn tay > đã đo bằng micro > máy đoán theo Windows. Nhớ riêng cho từng thiết bị ---- */
+const LOA = { phone: 'tai nghe', small: 'loa không có sub → đã bật chế độ bass cho loa nhỏ', big: 'loa có tiếng trầm → sub được đẩy thẳng ra loa', mix: 'chưa rõ có sub hay không → đang dùng chế độ hợp cả hai' };
+const key = () => dev.id + (dev.mode === 'phone' ? '|tai' : ''); // loa và tai nghe dùng chung một ngõ thì nhớ riêng
+const best = () => S.tay[key()] || S.mic[key()] || dev.mode;
+function follow(d) {
+  if (!d?.id || dev && d.id === dev.id && d.mode === dev.mode && d.name === dev.name) return;
+  dev = d; micNote = ''; document.querySelector('[data-m=auto]').hidden = false;
+  if (best() !== S.mode) setMode(best()); else show();
+}
+function devNote() {
+  if (measuring) return;
+  const name = dev?.name ? `${dev.name}: ` : '';
+  $('devNote').textContent = !dev ? micNote : S.tay[key()] ? `${name}theo lựa chọn của bạn.` : S.mic[key()] ? `${name}đã đo bằng micro, ${LOA[S.mic[key()]]}. ${micNote}`.trim() : `${name}${dev.mode === 'mix' ? LOA.mix : dev.why + (LOA[dev.mode].match(/ → .*/) || [''])[0]}.${dev.sure ? '' : ' Bấm “Đo loa bằng micro” để biết chắc.'}`;
+  $('mic').hidden = !!dev && dev.sure && dev.mode === 'phone';
+}
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => {
+  const m = b.dataset.m; micNote = '';
+  if (dev) { if (m === 'auto') delete S.tay[key()]; else S.tay[key()] = m; }
+  setMode(m === 'auto' ? best() : m);
+});
+
+/* đo loa: phát vài tiếng thử rồi nghe lại bằng micro */
+const TONES = [1000, 50, 63, 80, 100, 125, 160, 200, 250, 400, 630], T_PRE = .8, T_ON = .4, T_STEP = .5, T_END = .8;
+function toneTrack(fs) {
+  const x = new Float32Array(Math.round(fs * (T_PRE + TONES.length * T_STEP + T_END)));
+  TONES.forEach((f, k) => { const s = Math.round(fs * (T_PRE + k * T_STEP)), n = Math.round(fs * T_ON), r = fs * .02; for (let i = 0; i < n; i++) x[s + i] = .3 * Math.sin(2 * Math.PI * f * i / fs) * Math.min(1, i / r, (n - i) / r); });
+  return x;
+}
+function judge(x, fs) {
+  const W = .3, dB = v => 20 * Math.log10(v + 1e-9);
+  const amp = (f, t) => { const s = Math.round(t * fs), n = Math.round(W * fs), k = 2 * Math.PI * f / fs; let c = 0, q = 0; for (let i = 0; i < n; i++) { const v = (x[s + i] || 0) * (1 - Math.cos(2 * Math.PI * i / n)); c += v * Math.cos(k * i); q += v * Math.sin(k * i); } return 2 * Math.hypot(c, q) / n; };
+  // độ trễ loa → micro: tìm tiếng 1000 Hz đầu tiên
+  const lag = []; for (let t = 0; t < .7; t += .01) lag.push(amp(1000, T_PRE + t)); const top = Math.max(...lag), late = lag.findIndex(v => v > .97 * top) * .01 + .01;
+  const at = {}, noise = {}, over = {}; TONES.forEach((f, k) => { const t = T_PRE + k * T_STEP + late; at[f] = dB(amp(f, t)); noise[f] = dB(Math.max(amp(f, .1), amp(f, .4))); over[f] = dB(Math.hypot(amp(2 * f, t), amp(3 * f, t))); });
+  const mid = [250, 400, 630, 1000].map(f => at[f]).sort((a, b) => a - b), ref = (mid[1] + mid[2]) / 2, rel = f => at[f] - ref, ok = f => at[f] > noise[f] + 6;
+  if (at[1000] < noise[1000] + 12 || ref < -75) return { mode: null };
+  let low = 1000; for (const f of [630, 400, 250, 200, 160, 125, 100, 80, 63, 50]) if (ok(f) && rel(f) > -14) low = f; else if (rel(f) < -20) break;
+  const has = Math.max(ok(63) ? rel(63) : -99, ok(80) ? rel(80) : -99) > -10 && (ok(63) && rel(63) > -16 || ok(50) && rel(50) > -16);
+  const none = [50, 63, 80].every(f => rel(f) < -20 && (ok(f) || noise[f] - ref < -20)); // mất hẳn tiếng trầm, không phải bị ồn che
+  // micro cũng có thể kém tiếng trầm: chỉ kết luận loa nhỏ khi loa phát ra họa âm thay cho tiếng trầm, hoặc micro vẫn nghe rõ ngay phía trên
+  const proof = [50, 63, 80].some(f => over[f] > at[f] + 3 && over[f] > dB(Math.hypot(amp(2 * f, .3), amp(3 * f, .3))) + 6) || [100, 125].some(f => ok(f) && rel(f) > -12);
+  return { mode: has ? 'big' : none && proof ? 'small' : 'mix', low, rel: Object.fromEntries(TONES.map(f => [f, Math.round(rel(f))])) };
+}
+/* hết phần đo loa */
+$('mic').onclick = async () => {
+  if (measuring) return;
+  const note = t => $('devNote').textContent = t; let mic, own, src, rec, res, err = '';
+  measuring = true; $('mic').disabled = true; note('Windows sẽ hỏi quyền dùng micro, hãy bấm Cho phép. Tiếng thu chỉ dùng để đo, không lưu và không gửi đi đâu.');
+  try {
+    mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    audio.pause(); hush = true; push(); // tắt nhạc trong lúc đo
+    own = new AudioContext(); await own.resume();
+    await own.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent("registerProcessor('thu', class extends AudioWorkletProcessor { process([i]) { if (i[0]) this.port.postMessage(i[0].slice()); return true; } })"));
+    rec = new AudioWorkletNode(own, 'thu', { numberOfOutputs: 0 }); const got = []; own.createMediaStreamSource(mic).connect(rec);
+    await new Promise(r => setTimeout(r, 700)); // chờ nhạc tắt hẳn
+    const x = toneTrack(own.sampleRate), b = own.createBuffer(1, x.length, own.sampleRate); b.copyToChannel(x, 0);
+    note('Đang đo, giữ yên lặng khoảng 7 giây…'); rec.port.onmessage = e => got.push(e.data);
+    src = own.createBufferSource(); src.buffer = b; src.connect(own.destination); src.start();
+    await new Promise((r, no) => { src.onended = r; setTimeout(() => no(Error('loa không phát được tiếng thử')), 12000); });
+    const y = new Float32Array(got.reduce((a, c) => a + c.length, 0)); let o = 0; for (const c of got) { y.set(c, o); o += c.length; } res = judge(y, own.sampleRate);
+    if (!res.mode) err = 'Micro không nghe rõ tiếng từ loa. Hãy tăng âm lượng Windows, để micro gần loa rồi đo lại. Nếu đang đeo tai nghe thì không cần đo.';
+  } catch (e) { err = e.name === 'NotAllowedError' ? 'Chưa được phép dùng micro nên không đo được. Bạn vẫn có thể tự chọn loại loa.' : e.name === 'NotFoundError' ? 'Máy này không có micro nên không đo được. Bạn vẫn có thể tự chọn loại loa.' : 'Không đo được: ' + e.message; }
+  mic?.getTracks().forEach(t => t.stop()); own?.close(); hush = measuring = false; $('mic').disabled = false;
+  micNote = ''; if (res?.mode) { micNote = `Loa phát rõ từ khoảng ${res.low} Hz trở lên.`; if (dev) { S.mic[key()] = res.mode; delete S.tay[key()]; } else micNote = `Đã đo: ${LOA[res.mode]}. ${micNote}`; setMode(res.mode); } else push();
+  if (err) note(err);
+};
 
 /* ---- xuất Equalizer APO (toàn hệ thống Windows) ---- */
 function apoText() {
@@ -697,6 +765,7 @@ if (NAT) {
   es.onmessage = e => {
     clearTimeout(lost); nat = JSON.parse(e.data); const { on, apps, err: x = '' } = nat.st;
     if (x !== err) say(err = x);
+    follow(nat.dev);
     if (!audio.paused) return;
     $('title').textContent = on ? 'Đang xử lý mọi âm thanh trên máy' : x ? 'Chưa xử lý được toàn máy' : 'Đang chuẩn bị…';
     $('time').textContent = on ? (apps ? `${apps} ứng dụng đang phát` : 'Hãy mở nhạc ở bất kỳ đâu') : '';
