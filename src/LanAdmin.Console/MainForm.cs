@@ -36,6 +36,7 @@ internal sealed class MainForm : Form
         AddButton(bar, "Xem màn hình", ViewAsync);
         AddButton(bar, "Dừng xem", () => { StopViewing(); return Task.CompletedTask; });
         bar.Controls.Add(_control);
+        AddButton(bar, "Xem nhiều máy", () => { ShowWall(); return Task.CompletedTask; });
         AddButton(bar, "Khóa máy", () => SendAsync(Command.Lock));
         AddButton(bar, "Gửi tin nhắn", MessageAsync);
         AddButton(bar, "Tắt máy", () => ConfirmAndSendAsync(Command.Shutdown, "Tắt"));
@@ -120,8 +121,11 @@ internal sealed class MainForm : Form
             ? [.. _machines.SelectedItems.Cast<ListViewItem>().Select(i => (DiscoveredAgent)i.Tag!)]
             : throw new InvalidOperationException("Hãy chọn máy trong danh sách.");
 
-    private Task<AgentClient> ConnectAsync(DiscoveredAgent agent) =>
-        AgentClient.ConnectAsync(agent.Address, agent.Port, _password.Text);
+    private Task<AgentClient> ConnectAsync(DiscoveredAgent agent)
+    {
+        var password = _password.Text;
+        return Task.Run(() => AgentClient.ConnectAsync(agent.Address, agent.Port, password));
+    }
 
     private async Task ViewAsync()
     {
@@ -134,6 +138,38 @@ internal sealed class MainForm : Form
         _status.Text = $"Đang xem {agent.Name}.";
         await RefreshScreenAsync();
         _refresh.Start();
+    }
+
+    /// <summary>Xem các máy đang chọn; chọn dưới 2 máy thì xem mọi máy không bị mất kết nối.</summary>
+    private void ShowWall()
+    {
+        var now = DateTime.UtcNow;
+        var targets = _machines.SelectedItems.Count > 1
+            ? Selected()
+            : [.. _list.All.Where(m => m.IsOnline(now) != false).Select(m => m.Agent).OrderBy(a => a.Name)];
+        if (targets.Count == 0) throw new InvalidOperationException("Chưa có máy nào để xem.");
+        if (_password.Text.Length == 0) throw new InvalidOperationException("Hãy nhập mật khẩu quản trị.");
+        if (targets.Count > WallForm.MaxMachines)
+        {
+            _status.Text = $"Chỉ hiện {WallForm.MaxMachines}/{targets.Count} máy đầu tiên.";
+            targets = targets[..WallForm.MaxMachines];
+        }
+
+        StopViewing();
+        WallForm? wall = null;
+        wall = new WallForm(targets, _password.Text, async agent =>
+        {
+            wall!.Close();
+            try
+            {
+                _machines.SelectedItems.Clear();
+                if (_machines.Items[agent.Address] is { } item) item.Selected = true;
+                await ViewAsync();
+            }
+            catch (Exception e) { _status.Text = e.Message; }
+        });
+        wall.FormClosed += (_, _) => wall.Dispose();
+        wall.Show(this);
     }
 
     private async Task RefreshScreenAsync()

@@ -12,7 +12,8 @@ namespace LanAdmin.Core;
 /// <summary>Các thao tác trên máy được quản lý.</summary>
 public interface IAgentActions
 {
-    byte[] CaptureScreen();
+    /// <param name="maxWidth">Thu ảnh về không rộng quá mức này.</param>
+    byte[] CaptureScreen(int maxWidth);
     void Lock();
     void ShowMessage(string text);
     void Shutdown(bool restart);
@@ -37,6 +38,7 @@ public sealed record AgentCredential(byte[] Salt, byte[] Key)
 
 public sealed class AgentServer : IDisposable
 {
+    public const int MaxImageWidth = 1600;
     private const int MaxFailures = 5;
     private static readonly TimeSpan LockoutTime = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(15);
@@ -160,7 +162,9 @@ public sealed class AgentServer : IDisposable
         {
             switch (request.Command)
             {
-                case Command.Screenshot: return new Packet(Command.Ok, Data: _actions.CaptureScreen());
+                case Command.Screenshot:
+                    var width = int.TryParse(request.Text, out var w) ? Math.Clamp(w, 160, MaxImageWidth) : MaxImageWidth;
+                    return new Packet(Command.Ok, Data: _actions.CaptureScreen(width));
                 case Command.Lock: _actions.Lock(); break;
                 case Command.Message:
                     var text = request.Text?.Trim();

@@ -12,7 +12,8 @@ public class AgentTests
     {
         public readonly List<string> Calls = [];
         public readonly TaskCompletionSource Disconnected = new();
-        public byte[] CaptureScreen() => [1, 2, 3];
+        public int Width;
+        public byte[] CaptureScreen(int maxWidth) { Width = maxWidth; return [1, 2, 3]; }
         public void Lock() => Calls.Add("lock");
         public void ShowMessage(string text) => Calls.Add("msg:" + text);
         public void Shutdown(bool restart) => Calls.Add(restart ? "restart" : "shutdown");
@@ -43,6 +44,9 @@ public class AgentTests
         using (var client = await AgentClient.ConnectAsync("127.0.0.1", server.Port, Password))
         {
             Assert.Equal(new byte[] { 1, 2, 3 }, await client.SendAsync(Command.Screenshot));
+            Assert.Equal(AgentServer.MaxImageWidth, actions.Width);
+            await client.SendAsync(Command.Screenshot, "640");
+            Assert.Equal(640, actions.Width);
             await client.SendAsync(Command.Lock);
             await client.SendAsync(Command.Message, "Xin chào");
             await client.SendAsync(Command.Shutdown);

@@ -10,7 +10,6 @@ namespace LanAdmin.Agent;
 internal sealed class AgentContext : ApplicationContext, IAgentActions
 {
     private const int ShutdownDelaySeconds = 30;
-    private const int MaxImageWidth = 1600;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool LockWorkStation();
@@ -92,12 +91,12 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         }
     }
 
-    public byte[] CaptureScreen()
+    public byte[] CaptureScreen(int maxWidth)
     {
         var bounds = SystemInformation.VirtualScreen;
         using var full = new Bitmap(bounds.Width, bounds.Height);
         using (var g = Graphics.FromImage(full)) g.CopyFromScreen(bounds.Location, Point.Empty, bounds.Size);
-        var scale = Math.Min(1.0, (double)MaxImageWidth / bounds.Width);
+        var scale = Math.Min(1.0, (double)maxWidth / bounds.Width);
         using var scaled = new Bitmap(full, (int)(bounds.Width * scale), (int)(bounds.Height * scale));
         using var buffer = new MemoryStream();
         var encoder = ImageCodecInfo.GetImageEncoders().First(c => c.FormatID == ImageFormat.Jpeg.Guid);
