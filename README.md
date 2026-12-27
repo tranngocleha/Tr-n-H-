@@ -59,11 +59,11 @@ Agent trong thư mục `android/` (Android 10 trở lên) dùng chung bảng đi
 
 ### Đóng gói
 
-Cần JDK 17 trở lên, Android SDK 34 và Gradle 8.9 trở lên (hoặc mở thư mục `android` bằng Android Studio).
+Cần JDK 17 trở lên, và Android SDK 34 (cài Android Studio là có cả hai).
 
 ```bash
 cd android
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug    # Windows: .\gradlew.bat :app:assembleDebug
 ```
 
 File cài: `android/app/build/outputs/apk/debug/app-debug.apk`. Bản debug ký bằng khóa riêng của máy đóng gói, nên bản cập nhật phải đóng gói trên cùng máy.
@@ -117,4 +117,4 @@ Trang web mở bên trong ứng dụng khác (ví dụ liên kết trong Zalo, F
 dotnet test tests/LanAdmin.Tests
 ```
 
-Phần giao thức của tablet: `cd android && gradle :protocol:test`.
+Phần giao thức của tablet: `cd android && ./gradlew :protocol:test`.
