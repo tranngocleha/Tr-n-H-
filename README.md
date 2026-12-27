@@ -20,6 +20,10 @@ Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble
 - Đèn **Chống rè** sáng liên tục nghĩa là đang tăng quá nhiều, nên giảm Sub/Bass hoặc âm lượng.
 - Nghe tai nghe to trong thời gian dài có thể hại thính lực.
 
+## Đo chất âm
+
+`node tests/do-am-thanh.js` in bảng đo từng kiểu âm trên từng thiết bị: bass có kéo giọng xuống không, độ méo, độ gắt, độ động, bass ngưng nhanh hay ngân, độ tách trái/phải, độ đục. Đây là số đo tín hiệu, không thay cho việc nghe thật.
+
 ## Kiểm thử
 
 Chạy `node --test` (cần Node 22 trở lên). Bộ xử lý nằm trong thẻ `<script id="dsp">` của `index.html`.

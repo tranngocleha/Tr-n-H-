@@ -54,3 +54,15 @@ test('đủ nhanh cho thời gian thực', () => {
   const t = process.hrtime.bigint(); run(P({ mode: 'phone', sub: 9, deep: 1, virt: 1, room: 1, level: 1 }), sine(100, .5), 10);
   const load = Number(process.hrtime.bigint() - t) / 1e10; console.log(`tải CPU: ${(load * 100).toFixed(1)}% một nhân`); assert.ok(load < .5);
 });
+test('chất âm các kiểu có sẵn đạt ngưỡng, mọi thiết bị', () => {
+  const { measure, PRESETS, MODES } = require('./do-am-thanh.js');
+  for (const mode in MODES) for (const n in PRESETS) {
+    const m = measure(n, mode), at = `${n} / ${mode}: ${JSON.stringify(m)}`;
+    assert.ok(m.pump > -1, 'bass kéo giọng xuống – ' + at); assert.ok(m.thd < .3, 'méo – ' + at);
+    assert.ok(m.ess < 3, 'gắt – ' + at); assert.ok(m.mud < .5, 'đục – ' + at); assert.ok(m.sep > 10, 'lẫn trái phải – ' + at);
+    if (!PRESETS[n][0].level) assert.ok(m.dyn > 21, 'mất độ động – ' + at);
+  }
+});
+test('Nguyên bản không nén bass to', () => {
+  assert.ok(Math.abs(lvl(run(P({ mode: 'big' }), sine(50, .85)).ol, 50) - 20 * Math.log10(.85)) < .05);
+});

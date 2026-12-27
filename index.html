@@ -156,7 +156,7 @@ function toneStages(p) {
     ...EQ_F.map((f, i) => ['PK', f, p['eq' + i], 1.41]),
     ['LSC', small ? 110 : 55, p.sub, .8],   // loa nhỏ không phát nổi 55 Hz nên dời lên dải nó phát được
     ['PK', small ? 180 : 100, p.bass, .9],
-    ['PK', 300, -.35 * p.voice, 1],         // bớt đục để giọng nổi lên
+    ['PK', 300, -.35 * p.voice - (small ? .5 * p.bass + .25 * p.sub : .12 * p.bass), 1], // bớt đục để giọng nổi lên, bass gọn
     ['PK', 2800, p.voice, .8],
     ['HSC', 8000, p.treble, .7],
   ];
@@ -208,12 +208,17 @@ class LoaXin {
     this.shp = B('HPQ', 160, .6);
     this.fd = [new Delay(fs * .00028), new Delay(fs * .00028)]; this.flp = [0, 0]; this.fk = 1 - Math.exp(-2 * Math.PI * 700 / fs);
     this.rhp = B('HPQ', 220, .7); this.rd = [.0231, .0317, .0413, .0539].map(s => new Delay(s * fs)); this.rl = [0, 0, 0, 0]; this.rk = 1 - Math.exp(-2 * Math.PI * 4500 / fs);
-    this.lenv = 0; this.lg = 1;
+    this.lenv = 0;
+    // giữ bass trong khuôn: tách dải trầm (LR4), nén riêng để giọng không bị kéo xuống theo
+    const X = f => [0, 1].map(() => [B('LPQ', f, .7071), B('LPQ', f, .7071), B('HPQ', f, .7071), B('HPQ', f, .7071)]);
+    this.xo = { big: X(140), small: X(260) }; this.benv = 0; this.hold = 0; this.bg = 1; this.bk = 1 - Math.exp(-1 / (fs * .006)); this.br = 1 - Math.exp(-1 / (fs * .15));
+    // dịu âm "x, s"
+    this.es = [B('HPQ', 5200, .6), B('LPQ', 9500, .6)]; this.eb = [0, 1].map(() => [B('HPQ', 5200, .6), B('LPQ', 9500, .6)]); this.eenv = 0; this.menv = 0; this.eg = 1;
     this.lim = new Limiter(fs, db2lin(-1)); this.dry = [new Delay(this.lim.n), new Delay(this.lim.n)];
     this.atk = 1 - Math.exp(-1 / (fs * .004)); this.rls = 1 - Math.exp(-1 / (fs * .08)); this.lk = 1 - Math.exp(-1 / (fs * .15));
     this.m = { l: 0, r: 0, g: 1 };
   }
-  set(p) { this.t = { ...p, on: p.bypass ? 0 : 1, small: p.mode === 'small' ? 1 : 0, feed: p.mode === 'phone' ? p.feed : 0 }; if (!this.p) { this.p = { ...this.t }; this.update(); } }
+  set(p) { this.t = { ...p, on: p.bypass ? 0 : 1, small: p.mode === 'small' ? 1 : 0, soft: Math.min(1, (p.treble + p.voice) / 4), hug: Math.min(1, (p.sub + p.bass + Math.max(0, p.eq0, p.eq1, p.eq2, p.eq3)) / 4 + p.deep + p.virt + p.level), feed: p.mode === 'phone' ? p.feed : 0 }; if (!this.p) { this.p = { ...this.t }; this.update(); } }
   update() { toneStages({ ...this.p, mode: this.t.mode }).forEach((s, i) => { this.tone[0][i].k = this.tone[1][i].k = coef(s[0], s[1], s[2], s[3], this.fs); }); }
   process(L, R, OL, OR) {
     const N = L.length;
@@ -256,11 +261,23 @@ class LoaXin {
       d[0].push(ri + (h0 + h2) * .39); d[1].push(ri + (h1 + h3) * .39); d[2].push(ri + (h0 - h2) * .39); d[3].push(ri + (h1 - h3) * .39);
       l += (e[0] - e[2]) * room; r += (e[1] - e[3]) * room;
 
+      const xo = p.mode === 'small' ? this.xo.small : this.xo.big, xl = xo[0], xr = xo[1];
+      let bl = xl[1].run(xl[0].run(l)), br = xr[1].run(xr[0].run(r)); l = xl[3].run(xl[2].run(l)); r = xr[3].run(xr[2].run(r));
+
+      const eb = this.eb, hl2 = eb[0][1].run(eb[0][0].run(l)), hr2 = eb[1][1].run(eb[1][0].run(r)), me = (l * l + r * r) * .5, he = (hl2 * hl2 + hr2 * hr2) * .5;
+      this.eenv += (he - this.eenv) * (he > this.eenv ? this.atk : this.rls); this.menv += (Math.max(0, me - he) - this.menv) * this.lk;
+      const th = .3 * this.menv + 4e-4, eg = this.eenv > th ? Math.max(.4, Math.pow(th / this.eenv, .35)) : 1;
+      this.eg += (eg - this.eg) * this.atk; const ec = (1 - this.eg) * v('soft'); l -= hl2 * ec; r -= hr2 * ec;
+
+      // đo độ to không tính bass, để tiếng trống không làm cả bài phập phồng
       const lv = v('level'); this.lenv += ((l * l + r * r) * .5 - this.lenv) * this.lk;
       const over = 10 * Math.log10(this.lenv + 1e-9) + 30, gdb = lv * (8 - Math.max(0, over) * .65);
       const lg = Math.exp(gdb * .11512925464970228) * vol;
 
-      o[0] = l * lg; o[1] = r * lg; this.lim.run(o);
+      a = Math.max(Math.abs(bl), Math.abs(br)) * lg;
+      if (a >= this.hold) { this.hold = a; this.hn = 0; } else if (++this.hn > this.fs * .02) this.hold = a > this.hold * .5 ? a : this.hold * .9995; // giữ đỉnh qua nửa chu kỳ bass
+      const bt = this.hold > .5 ? Math.pow(.5 / this.hold, .85 * p.hug) : 1; this.bg += (bt - this.bg) * (bt < this.bg ? this.bk : this.br);
+      o[0] = (l + bl * this.bg) * lg; o[1] = (r + br * this.bg) * lg; this.lim.run(o);
       const yl = this.dry[0].run(L[i] * vol), yr = this.dry[1].run(R[i] * vol);
       const wl = yl + (o[0] - yl) * on, wr = yr + (o[1] - yr) * on;
       OL[i] = wl; OR[i] = wr;
@@ -298,7 +315,7 @@ const PRESETS = {
   'Acoustic': [{ sub: 2, bass: 1.5, voice: 3, treble: 4, width: 30, room: 14 }, F],
   'Xem phim': [{ sub: 8, bass: 3, voice: 5, treble: 1.5, width: 50, room: 10, level: 35 }, F],
   'Nghe khuya': [{ sub: 3, bass: 2, voice: 4, level: 80 }, F],
-  'Nguyên bản': [{}, F],
+  'Nguyên bản': [{ virt: 0, feed: 0 }, F],
 };
 const MODES = {
   phone: [{ virt: 0, feed: 35 }, 'Tai nghe phát được tiếng trầm rất sâu, nên sub được đẩy thẳng. “Như nghe loa” đưa tiếng ra khỏi giữa đầu.'],
@@ -431,7 +448,7 @@ function show() {
 for (const [k, name, max, u, big] of KNOBS) {
   const el = document.createElement('div'); el.className = 'knob' + (big ? ' big' : ''); el.title = TIP[k] + '. Kéo lên/xuống để vặn, bấm đúp để về mặc định.';
   el.innerHTML = `<input type="range" id="k-${k}" min="0" max="${max}" step="${u === 'dB' ? .5 : 1}"><div class="dial"><b></b></div><label for="k-${k}">${name}</label><div class="val"></div>`;
-  const inp = el.firstChild, set = v => { S[k] = Math.max(0, Math.min(max, Math.round(v / inp.step) * inp.step)); if (k in TONE) S.preset = ''; show(); };
+  const inp = el.firstChild, set = v => { S[k] = Math.max(0, Math.min(max, Math.round(v / inp.step) * inp.step)); if (k !== 'vol') S.preset = ''; show(); };
   ui[k] = { el, inp, val: el.lastChild }; $('knobs').append(el); inp.oninput = () => set(+inp.value);
   let y0, v0;
   el.onpointerdown = e => { if (inp.disabled || e.button) return; e.preventDefault(); inp.focus({ focusVisible: false }); y0 = e.clientY; v0 = +S[k]; el.setPointerCapture(e.pointerId); };
@@ -443,8 +460,8 @@ ui.eq = EQ_F.map((f, i) => {
   const inp = d.children[1]; inp.oninput = () => { S.eq[i] = +inp.value; S.preset = ''; show(); }; return { inp, num: d.firstChild };
 });
 $('flat').onclick = () => { S.eq = [...F]; S.preset = ''; show(); };
-for (const n in PRESETS) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = n; b.onclick = () => { Object.assign(S, TONE, PRESETS[n][0], { eq: [...PRESETS[n][1]], preset: n }); show(); }; $('presets').append(b); }
-document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { S.mode = b.dataset.m; Object.assign(S, MODES[S.mode][0]); show(); });
+for (const n in PRESETS) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = n; b.onclick = () => { Object.assign(S, TONE, MODES[S.mode][0], PRESETS[n][0], { eq: [...PRESETS[n][1]], preset: n }); show(); }; $('presets').append(b); }
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { S.mode = b.dataset.m; Object.assign(S, MODES[S.mode][0], PRESETS[S.preset]?.[0]); show(); });
 
 /* ---- xuất Equalizer APO (toàn hệ thống Windows) ---- */
 function apoText() {
