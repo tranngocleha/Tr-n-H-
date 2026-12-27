@@ -7,7 +7,7 @@ Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble
 1. Tải `index.html` về máy, bấm đúp để mở bằng Chrome hoặc Edge.
 2. Bấm **Nghe thử nhạc mẫu**, hoặc **Mở nhạc** / kéo thả file (MP3, FLAC, WAV, M4A, OGG...).
 3. Chọn **Tai nghe**, **Loa laptop / loa nhỏ** hoặc **Loa lớn / có sub** cho đúng thiết bị.
-4. Chọn kiểu âm rồi chỉnh thêm: kéo thanh trượt, bấm thẳng vào vị trí muốn tới, hoặc dùng nút − / + để nhích từng nấc (giữ để chạy nhanh). Bấm đúp vào thanh để về mặc định.
+4. Chọn thể loại nhạc. Muốn chỉnh thêm thì kéo thanh trượt, bấm thẳng vào vị trí muốn tới, hoặc dùng nút − / + để nhích từng nấc (giữ để chạy nhanh). Bấm đúp vào thanh để về mặc định.
 5. Bấm **Nghe tiếng gốc** để so sánh trước và sau.
 
 **YouTube, Spotify web...:** bấm **Lấy tiếng từ tab trình duyệt**, chọn tab đang phát và bật chia sẻ âm thanh. Chỉ có trên Chrome/Edge máy tính. Nội dung có bảo vệ bản quyền (DRM) có thể không lấy được.
@@ -38,6 +38,12 @@ Nhật ký ở `%LocalAppData%\LoaXin\log.txt`. Muốn gỡ thì đóng ứng d�
 File chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC": bấm **More info** rồi **Run anyway**.
 
 Tự đóng gói lại (cần Go): `sh windows/build.sh`. Kiểm thử: `cd windows && go test ./dsp ./pipe`. Bộ xử lý có hai bản, `index.html` và `windows/dsp/dsp.go`; bài kiểm thử so từng mẫu giữa hai bản.
+
+## Chọn thể loại, ứng dụng tự chỉnh
+
+Bấm một nút (Nhạc cách mạng, Dân ca, Bolero, Cải lương, DJ / Vinahouse, Xem phim...) là mọi thông số được đặt lại, hợp với thiết bị đang chọn. Nút **Tự động** dùng cho mọi loại nhạc.
+
+**Tự cân theo từng bài:** ứng dụng nghe bản thu trong khoảng một giây đầu rồi bù dần nếu thiếu trầm, bị đục, bị chói hoặc nhỏ tiếng, so với phổ trung bình của nhạc thương mại (giảm khoảng 5 dB mỗi quãng tám từ 100 đến 4000 Hz, theo [Pestana và cộng sự, AES 2013](https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf)). Dải nào bản thu cũ không có thì không tăng, tránh thêm ồn. Ứng dụng không tự đoán thể loại; mức riêng của từng thể loại là do người viết đặt, chưa qua nghe thử rộng rãi.
 
 ## Khuếch đại và Siêu bass
 

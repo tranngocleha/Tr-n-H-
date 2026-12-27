@@ -58,6 +58,7 @@ type engine struct {
 	params *dsp.Params
 	dirty  bool
 	meter  dsp.Meter
+	auto   [4]float64
 	spec   [specN]float64
 	specI  int
 	rate   int
@@ -293,6 +294,7 @@ func (e *engine) renderer(out *w.Stream, p *pipe.Pipe) func() error {
 					m := &proc.M
 					e.meter = dsp.Meter{L: max(e.meter.L, m.L), R: max(e.meter.R, m.R), G: min(e.meter.G, m.G)}
 					*m = dsp.Meter{G: 1}
+					e.auto = proc.AutoGain
 					for j := range l {
 						e.spec[e.specI] = (l[j] + r[j]) / 2
 						e.specI = (e.specI + 1) % specN
@@ -543,10 +545,10 @@ func guard(pid uint32) {
 
 /* ---- phổ cho màn hình ---- */
 
-func (e *engine) snapshot() (st status, m dsp.Meter, bands []int) {
+func (e *engine) snapshot() (st status, m dsp.Meter, auto [4]float64, bands []int) {
 	x := make([]complex128, specN)
 	e.mu.Lock()
-	st, m, e.meter = e.st, e.meter, dsp.Meter{G: 1}
+	st, m, auto, e.meter = e.st, e.meter, e.auto, dsp.Meter{G: 1}
 	rate := float64(e.rate)
 	for i := range x {
 		z := 2 * math.Pi * float64(i) / specN

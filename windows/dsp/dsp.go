@@ -19,6 +19,10 @@ const (
 	Level
 	Amp  // hệ số khuếch đại, 1 = giữ nguyên
 	Mega // Siêu bass 0..1
+	Auto // 1 = tự cân theo bài
+	Tl   // độ lệch riêng của thể loại: trầm
+	Tp   // hiện diện
+	Ta   // sáng
 	Eq0
 	on       = Eq0 + 10
 	smallAmt = on + 1
@@ -27,7 +31,7 @@ const (
 	count    = on + 4
 )
 
-var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega",
+var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega", "auto", "tl", "tp", "ta",
 	"eq0", "eq1", "eq2", "eq3", "eq4", "eq5", "eq6", "eq7", "eq8", "eq9"}
 
 // Params là thông số do giao diện gửi xuống.
@@ -166,12 +170,18 @@ type Engine struct {
 	eenv, menv, eg     float64
 	lim                *limiter
 	dry                [2]*delay
+	af                 [11]biquad
+	ae                 [4]float64
+	aT, aS, al, alp    float64
+	au                 [3]float64
+	aq                 [2][3]biquad
+	AutoGain           [4]float64 // dB đang tự bù: trầm, hiện diện, sáng, độ to
 	M                  Meter
 }
 
 func New(fs float64) *Engine {
 	b := func(t string, f, q float64) biquad { return biquad{k: coef(t, f, 0, q, fs)} }
-	e := &Engine{fs: fs, ff: 1, bg: 1, eg: 1, M: Meter{G: 1}}
+	e := &Engine{fs: fs, ff: 1, bg: 1, eg: 1, al: 1, alp: 1, au: [3]float64{9, 9, 9}, M: Meter{G: 1}}
 	for i := range e.hp {
 		e.hp[i] = [2]biquad{b("HPQ", 80, .541), b("HPQ", 80, 1.307)}
 		e.eb[i] = [2]biquad{b("HPQ", 5200, .6), b("LPQ", 9500, .6)}
@@ -184,6 +194,12 @@ func New(fs float64) *Engine {
 	e.slp = [3]biquad{b("LPQ", 62, .707), b("LPQ", 62, .707), b("HPQ", 22, .707)}
 	e.vlp = [3]biquad{b("LPQ", 110, .707), b("LPQ", 110, .707), b("HPQ", 28, .707)}
 	e.vbp = [3]biquad{b("HPQ", 95, .707), b("HPQ", 95, .707), b("LPQ", 420, .707)}
+	e.af = [11]biquad{b("HPQ", 40, .707), b("LPQ", 90, .707), b("HPQ", 300, .707), b("LPQ", 2000, .707), b("HPQ", 2500, .707), b("LPQ", 5000, .707), b("HPQ", 7000, .707), b("LPQ", 90, .707), b("LPQ", 90, .707), b("HPQ", 7000, .707), b("HPQ", 7000, .707)}
+	for i := range e.aq {
+		for j := range e.aq[i] {
+			e.aq[i][j].k[0] = 1
+		}
+	}
 	e.shp, e.rhp = b("HPQ", 160, .6), b("HPQ", 220, .7)
 	for i, s := range [4]float64{.0231, .0317, .0413, .0539} {
 		e.rd[i] = newDelay(s * fs)
@@ -194,6 +210,43 @@ func New(fs float64) *Engine {
 	e.lim = newLimiter(fs, math.Pow(10, -1./20))
 	e.dry = [2]*delay{newDelay(float64(e.lim.n)), newDelay(float64(e.lim.n))}
 	return e
+}
+
+var autoRef, autoMax = [3]float64{-5.7, -9, -18}, [3]float64{6, 4, 5}
+
+// adapt cập nhật phần tự cân; s là tổng năng lượng [trầm, thân, hiện diện, sáng] của khối.
+func (e *Engine) adapt(s [4]float64, N int) {
+	n, A := float64(N), &e.ae
+	dt := n / e.fs
+	if s[1]/n > 1e-6 {
+		e.aS = 0
+		e.aT += dt
+		k := dt / math.Min(e.aT, 8)
+		for j := range A {
+			A[j] += (s[j]/n - A[j]) * k
+		}
+	} else if e.aS += dt; e.aS > 1.2 {
+		e.aT = 0
+	}
+	c, on, k := &e.AutoGain, e.p[Auto], dt/.8
+	if e.aT > 1 || on == 0 {
+		B := 10 * math.Log10(A[1]+1e-12)
+		for j, x := range [3]float64{A[0], A[2], A[3]} {
+			err := autoRef[j] + e.target[Tl+j] - (10*math.Log10(x+1e-12) - B)
+			g := math.Copysign(math.Max(0, math.Abs(err)-2.5)*.7, err)
+			g = math.Max(-4, math.Min(autoMax[j], g)) * math.Max(0, math.Min(1, (20-err+e.target[Tl+j])/6))
+			c[j] += (g*on - c[j]) * k
+		}
+		c[3] += (math.Max(0, math.Min(9, -20-B))*on - c[3]) * k
+	}
+	for j := range e.au {
+		if math.Abs(c[j]-e.au[j]) > .02 {
+			e.au[j] = c[j]
+			q := coef([3]string{"LSC", "PK", "HSC"}[j], [3]float64{120, 3500, 8000}[j], c[j], .7, e.fs)
+			e.aq[0][j].k, e.aq[1][j].k = q, q
+		}
+	}
+	e.al = math.Exp(c[3] * .11512925464970228)
 }
 
 func (e *Engine) Set(p Params) {
@@ -211,7 +264,7 @@ func (e *Engine) Set(p Params) {
 	}
 	t[soft] = math.Min(1, (p.V[Treble]+p.V[Voice])/4)
 	lo := math.Max(0, math.Max(math.Max(p.V[Eq0], p.V[Eq0+1]), math.Max(p.V[Eq0+2], p.V[Eq0+3])))
-	t[hug] = math.Min(1, (p.V[Sub]+p.V[Bass]+lo)/4+p.V[Deep]+p.V[Virt]+p.V[Level]+p.V[Mega]*2+math.Max(0, p.V[Amp]-1))
+	t[hug] = math.Min(1, (p.V[Sub]+p.V[Bass]+lo)/4+p.V[Deep]+p.V[Virt]+p.V[Level]+p.V[Mega]*2+math.Max(0, p.V[Amp]-1)+p.V[Auto])
 	e.mode = p.Mode
 	if !e.ready {
 		e.ready, e.p, e.pmode = true, *t, p.Mode
@@ -271,12 +324,24 @@ func (e *Engine) Process(L, R []float64) {
 	if e.mode == "small" {
 		xo = &e.xo[1]
 	}
+	al0, al1, F := e.alp, e.al, &e.af
+	e.alp = al1
+	var E [4]float64
 	for i := 0; i < N; i++ {
 		z := float64(i) / float64(N)
 		v := func(n int) float64 { return q[n] + (p[n]-q[n])*z }
 		il, ir := L[i], R[i]
 		vol, pre := v(Vol), v(Pre)
 		l, r := il*pre+1e-18, ir*pre+1e-18
+		im := (il + ir) * .5
+		e0, e1, e2, e3 := F[8].run(F[7].run(F[1].run(F[0].run(im)))), F[3].run(F[2].run(im)), F[5].run(F[4].run(im)), F[10].run(F[9].run(F[6].run(im)))
+		E[0] += e0 * e0
+		E[1] += e1 * e1
+		E[2] += e2 * e2
+		E[3] += e3 * e3
+		for j := range e.aq[0] {
+			l, r = e.aq[0][j].run(l), e.aq[1][j].run(r)
+		}
 		for j := range e.tone[0] {
 			l, r = e.tone[0][j].run(l), e.tone[1][j].run(r)
 		}
@@ -373,7 +438,7 @@ func (e *Engine) Process(L, R []float64) {
 		} else {
 			e.aenv += (en - e.aenv) * e.ar
 		}
-		lg := lv0 * vol * math.Min(v(Amp)*math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega))), math.Max(1, (.17+.03*v(Amp)-.05*mega)/(math.Sqrt(e.aenv)*lv0+1e-9)))
+		lg := lv0 * vol * math.Min(v(Amp)*(al0+(al1-al0)*z)*math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega))), math.Max(1, (.17+.03*v(Amp)-.05*mega)/(math.Sqrt(e.aenv)*lv0+1e-9)))
 
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
 		if a >= e.hold {
@@ -403,4 +468,5 @@ func (e *Engine) Process(L, R []float64) {
 			m.G = math.Min(m.G, e.lim.g)
 		}
 	}
+	e.adapt(E, N)
 }

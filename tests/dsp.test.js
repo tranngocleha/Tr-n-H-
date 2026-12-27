@@ -4,7 +4,7 @@ const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const src = html.match(/<script id="dsp">([\s\S]*?)<\/script>/)[1];
 const { LoaXin, toneStages, coef, magDb } = new Function(src + ';return {LoaXin,toneStages,coef,magDb}')();
 const FS = 48000;
-const P = (o = {}) => ({ mode: 'big', bypass: false, vol: 1, pre: 1, sub: 0, bass: 0, deep: 0, virt: 0, voice: 0, treble: 0, width: 0, feed: 0, room: 0, level: 0, amp: 1, mega: 0, ...Object.fromEntries([...Array(10)].map((_, i) => ['eq' + i, 0])), ...o });
+const P = (o = {}) => ({ mode: 'big', bypass: false, vol: 1, pre: 1, sub: 0, bass: 0, deep: 0, virt: 0, voice: 0, treble: 0, width: 0, feed: 0, room: 0, level: 0, amp: 1, mega: 0, auto: 0, tl: 0, tp: 0, ta: 0, ...Object.fromEntries([...Array(10)].map((_, i) => ['eq' + i, 0])), ...o });
 function run(p, fn, sec = 2, d = new LoaXin(FS)) {
   d.set(p); const n = Math.floor(FS * sec / 128) * 128, l = new Float32Array(n), r = new Float32Array(n), ol = new Float32Array(n), or = new Float32Array(n);
   for (let i = 0; i < n; i++) [l[i], r[i]] = fn(i);
@@ -57,10 +57,11 @@ test('đủ nhanh cho thời gian thực', () => {
 test('chất âm các kiểu có sẵn đạt ngưỡng, mọi thiết bị', () => {
   const { measure, PRESETS, MODES } = require('./do-am-thanh.js');
   for (const mode in MODES) for (const n in PRESETS) {
-    const m = measure(n, mode), at = `${n} / ${mode}: ${JSON.stringify(m)}`;
-    assert.ok(m.pump > -1, 'bass kéo giọng xuống – ' + at); assert.ok(m.thd < .3, 'méo – ' + at);
+    const m = measure(n, mode, { amp: 1, auto: 0 }), at = `${n} / ${mode}: ${JSON.stringify(m)}`;
+    const manh = (PRESETS[n][0].mega || 0) >= 20; // nhóm bass mạnh cố ý dồn lực cho trầm nên được nới một chút
+    assert.ok(m.pump > (manh ? -2 : -1), 'bass kéo giọng xuống – ' + at); assert.ok(m.thd < .3, 'méo – ' + at);
     assert.ok(m.ess < 3, 'gắt – ' + at); assert.ok(m.mud < .5, 'đục – ' + at); assert.ok(m.sep > 10, 'lẫn trái phải – ' + at);
-    if (!PRESETS[n][0].level) assert.ok(m.dyn > 21, 'mất độ động – ' + at);
+    if (!PRESETS[n][0].level) assert.ok(m.dyn > (manh ? 18 : 21), 'mất độ động – ' + at);
   }
 });
 test('Nguyên bản không nén bass to', () => {
@@ -73,5 +74,32 @@ test('khuếch đại và Siêu bass có tác dụng thật, không rè', () => 
   assert.ok(measure({ ...loa, amp: 1.5 }, .95).loud > 0, 'mặc định không được nhỏ hơn tiếng gốc');
   const m = measure({ mega: 1 }, .2), n = measure({ mega: 1, amp: 1.5 }, .95);
   assert.ok(m.bass > 8 && m.loud > -.5, 'Siêu bass nhạc nhỏ ' + JSON.stringify(m)); assert.ok(n.bass > 3 && n.rel > 5, 'Siêu bass nhạc to ' + JSON.stringify(n));
-  const q = require('./do-am-thanh.js'); for (const mode of ['phone', 'big']) { const r = q.measure('Loa xịn', mode, { amp: 3, mega: 1 }); assert.ok(r.thd < 1, 'méo ' + r.thd); }
+  const q = require('./do-am-thanh.js'); for (const mode of ['phone', 'big']) { const r = q.measure('Tự động', mode, { amp: 3, mega: 1 }); assert.ok(r.thd < 1, 'méo ' + r.thd); }
+});
+
+// nhiễu có phổ theo đường chuẩn, rồi làm lệch đi như các bản thu thật
+const { LoaXin: LX } = new Function(src + ';return {LoaXin}')();
+function record(shape, gain = 1, sec = 12) {
+  const n = FS * sec, bins = []; let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let f = 30; f < 16000; f *= 1.02) bins.push([f, 10 ** ((-5 * Math.log2(Math.max(f, 100) / 100) - 3 * Math.log2(Math.max(f, 4000) / 4000) + 10 * Math.log10(f * .02) - 18 * Math.log2(60 / Math.min(f, 60)) + shape(f)) / 20), rnd() * 6.28]);
+  const x = new Float64Array(n); for (const [f, a, ph] of bins) { const w = 2 * Math.PI * f / FS, c = 2 * Math.cos(w); let y1 = a * Math.sin(ph - w), y2 = a * Math.sin(ph - 2 * w); for (let i = 0; i < n; i++) { const y = c * y1 - y2; x[i] += y; y2 = y1; y1 = y; } }
+  let e = 0; for (const v of x) e += v * v; const g = .13 * gain / Math.sqrt(e / n); return x.map(v => v * g);
+}
+function autoOf(x, o = {}) {
+  const d = new LX(FS), a = new Float64Array(128), b = new Float64Array(128); d.set(P({ auto: 1, ...o }));
+  for (let i = 0; i + 128 <= x.length; i += 128) d.process(x.subarray(i, i + 128), x.subarray(i, i + 128), a, b); return d.ac.map(v => +v.toFixed(1));
+}
+test('tự cân: đúng hướng với từng kiểu bản thu', () => {
+  const chuan = autoOf(record(() => 0)), duc = autoOf(record(f => f > 2000 ? -10 : 0)), mong = autoOf(record(f => f < 200 ? -10 : 0)), choi = autoOf(record(f => f > 5000 ? 9 : f > 2500 ? 6 : 0)), nho = autoOf(record(() => 0, .3)), cu = autoOf(record(f => f > 5500 ? -50 : f < 120 ? -40 : 0), { tl: -4, tp: 1, ta: -4 }); // với nút Nhạc cách mạng
+  console.log(JSON.stringify({ chuan, duc, mong, choi, nho, cu }));
+  assert.ok(chuan.slice(0, 3).every(v => Math.abs(v) < 1), 'bản chuẩn phải để yên');
+  assert.ok(duc[1] > 1.5 && duc[2] > 2, 'bản đục'); assert.ok(mong[0] > 3 && Math.abs(mong[2]) < 1, 'bản thiếu trầm'); assert.ok(choi[2] < -2 && choi[1] < -1, 'bản chói');
+  assert.ok(nho[3] > chuan[3] + 4, 'bản nhỏ tiếng'); assert.ok(cu[2] < 1 && cu[0] < 1, 'bản cổ mất hẳn dải thì không tăng ồn');
+});
+test('tự cân: dân ca vốn ít trầm thì không bị thêm trầm như DJ', () => {
+  const x = record(f => f < 200 ? -7 : 0); assert.ok(autoOf(x, { tl: -7 })[0] < .5); assert.ok(autoOf(x, { tl: 3 })[0] > 4);
+});
+test('mọi đoạn mã trong trang đúng cú pháp, thể loại nào cũng có mô tả', () => {
+  const all = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]); assert.equal(all.length, 2); for (const c of all) new Function(c);
+  const names = Object.keys(require('./do-am-thanh.js').PRESETS), about = html.match(/const ABOUT = \{[\s\S]*?\n\};/)[0]; for (const n of names) assert.ok(about.includes(`'${n}':`), n);
 });

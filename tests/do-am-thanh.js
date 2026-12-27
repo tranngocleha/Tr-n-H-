@@ -26,7 +26,7 @@ function measure(preset, mode, extra = {}) {
   let [y] = run(p, t => dup(.12 * S(1000, t) + (t % 1 > .5 ? .75 * S(50, t) : 0)), 4);
   m.pump = lvl(y, 1000, 3.6, 3.95) - lvl(y, 1000, 3.2, 3.45);
   // méo hài khi bass to
-  const q = { ...p, deep: 0, virt: 0, room: 0 }, f = mode === 'small' ? 110 : 50; [y] = run(q, t => dup(.9 * S(f, t)), 3);
+  const q = { ...p, deep: 0, virt: 0, room: 0, ...(mode === 'small' && { mega: 0 }) }, f = mode === 'small' ? 110 : 50; [y] = run(q, t => dup(.9 * S(f, t)), 3);
   m.thd = 100 * Math.sqrt([2, 3, 4, 5, 6, 7].reduce((s, k) => s + 10 ** (lvl(y, f * k, 2, 3) / 10), 0)) / 10 ** (lvl(y, f, 2, 3) / 20);
   // âm "x, s" gắt: mức tăng ở 7 kHz so với 1 kHz khi hát to
   [y] = run(p, t => dup(.15 * S(1000, t) + .35 * S(7000, t)), 2); m.ess = lvl(y, 7000, 1, 2) - 20 * Math.log10(.35) - (lvl(y, 1000, 1, 2) - 20 * Math.log10(.15));

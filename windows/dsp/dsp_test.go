@@ -22,7 +22,7 @@ console.log(JSON.stringify(out))`
 func TestGiongBanJS(t *testing.T) {
 	sets := []map[string]any{
 		{"mode": "phone", "bypass": false, "sub": 11, "bass": 4, "deep": .45, "voice": 1.5, "treble": 3, "width": .2, "feed": .35, "eq3": -2, "amp": 1},
-		{"mode": "small", "bypass": false, "sub": 8, "bass": 6, "virt": .65, "voice": 5, "room": .3, "level": .5, "eq7": 6, "amp": 3, "mega": .7},
+		{"mode": "small", "bypass": false, "sub": 8, "bass": 6, "virt": .65, "voice": 5, "room": .3, "level": .5, "eq7": 6, "amp": 3, "mega": .7, "auto": 1, "tl": -4, "ta": 2},
 		{"mode": "big", "bypass": true, "sub": 3, "amp": 2},
 	}
 	var ps []Params
