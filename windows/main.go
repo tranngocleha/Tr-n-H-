@@ -220,7 +220,7 @@ func main() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.3, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.4, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	srv := &server{eng: eng, file: filepath.Join(dir, "settings.json")}

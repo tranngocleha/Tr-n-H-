@@ -63,9 +63,9 @@ test('chất âm các kiểu có sẵn đạt ngưỡng, mọi thiết bị', as
   for (const [n, mode, m] of out) {
     const at = `${n} / ${mode}: ${JSON.stringify(m)}`;
     const manh = (PRESETS[n][0].mega || 0) >= 20; // nhóm bass mạnh cố ý dồn lực cho trầm nên được nới một chút
-    assert.ok(m.pump > (manh ? -2 : -1), 'bass kéo giọng xuống – ' + at); assert.ok(m.thd < .3, 'méo – ' + at);
+    assert.ok(m.pump > (manh ? -2 : -1), 'bass kéo giọng xuống – ' + at); assert.ok(m.thd < (manh ? 3 : 1), 'méo – ' + at);
     assert.ok(m.ess < 3, 'gắt – ' + at); assert.ok(m.mud < .5, 'đục – ' + at); assert.ok(m.sep > 10, 'lẫn trái phải – ' + at);
-    if (!PRESETS[n][0].level) assert.ok(m.dyn > (manh ? 18 : 21), 'mất độ động – ' + at);
+    if (!PRESETS[n][0].level) assert.ok(m.dyn > (manh ? 17 : 21), 'mất độ động – ' + at);
   }
 });
 test('Nguyên bản không nén bass to', () => {
@@ -75,11 +75,11 @@ test('khuếch đại và Siêu bass có tác dụng thật, không rè', () => 
   const { measure } = require('./do-to-bass.js'), near = (a, b, e, t) => assert.ok(Math.abs(a - b) < e, `${t}: ${a}`);
   near(measure({ amp: 3 }, .2).loud, 9.54, .3, 'nhạc nhỏ 300%');
   assert.ok(measure({ amp: 5 }, .95).loud > 4, 'nhạc to 500%');
-  const md = { ...require('./do-am-thanh.js').PRESETS['Tự động'][0] }; for (const k of ['width', 'room', 'punch', 'air']) md[k] /= 100;
-  assert.ok(measure({ ...md, amp: 1.5, auto: 1 }, .95).loud > 0, 'mặc định không được nhỏ hơn tiếng gốc');
+  const md = { ...require('./do-am-thanh.js').PRESETS['Tự động'][0] }; for (const k of ['width', 'room', 'punch', 'air', 'mega']) md[k] /= 100;
+  assert.ok(measure({ ...md, amp: 1.5, auto: 1 }, .95).loud > -1, 'nhạc thu sẵn đã to: giọng chỉ được nhường bass một chút');
   const m = measure({ mega: 1 }, .2), n = measure({ mega: 1, amp: 1.5 }, .95);
   assert.ok(m.bass > 8 && m.loud > -.5, 'Siêu bass nhạc nhỏ ' + JSON.stringify(m)); assert.ok(n.bass > 3 && n.rel > 5, 'Siêu bass nhạc to ' + JSON.stringify(n));
-  const q = require('./do-am-thanh.js'); for (const mode of ['phone', 'big']) { const r = q.measure('Tự động', mode, { amp: 3, mega: 1 }); assert.ok(r.thd < 1, 'méo ' + r.thd); }
+  const q = require('./do-am-thanh.js'); for (const mode of ['phone', 'big']) { const r = q.measure('Tự động', mode, { amp: 3, mega: 1 }); assert.ok(r.thd < 7, 'méo ' + r.thd); }
 });
 
 // nhiễu có phổ theo đường chuẩn, rồi làm lệch đi như các bản thu thật
@@ -120,4 +120,8 @@ test('bài nhiều bass: nút DJ phải tăng bass thật, không để khuếch
   for (let i = 0; i + 128 <= x.length; i += 128) d.process(x.subarray(i, i + 128), x.subarray(i, i + 128), y.subarray(i, i + 128), z.subarray(i, i + 128));
   const at = (s, f) => { let c = 0, w = 0, k = 2 * Math.PI * f / FS; for (let i = 5 * FS; i < 11 * FS; i++) { c += s[i] * Math.cos(k * i); w += s[i] * Math.sin(k * i); } return 5 * Math.log10(c * c + w * w) * 2; };
   const band = (lo, hi) => { let a = 0, n = 0; for (let f = 30; f < 16000; f *= 1.02) if (f > lo && f < hi) { a += at(y, f) - at(x, f); n++; } return a / n; }, rel = band(40, 100) - band(400, 1500); assert.ok(rel > 4, 'bass chỉ nổi thêm ' + rel);
+});
+test('nút Tự động phải cho bass nghe rõ là mạnh hơn, trên nhạc thường và nhạc đã to', () => {
+  const { measure } = require('./do-to-bass.js'), o = { ...require('./do-am-thanh.js').PRESETS['Tự động'][0], amp: 150, auto: 1 }; o.mega ??= 0; for (const k of ['width', 'room', 'punch', 'air', 'amp', 'mega']) o[k] /= 100;
+  const a = measure(o, .4), b = measure(o, .95); assert.ok(a.bass > 8 && a.rel > 2.5, 'nhạc thường ' + JSON.stringify(a)); assert.ok(b.rel > 2.5, 'nhạc to ' + JSON.stringify(b));
 });

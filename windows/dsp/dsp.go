@@ -227,7 +227,7 @@ func New(fs float64) *Engine {
 	return e
 }
 
-var autoRef, autoMax, autoMin = [3]float64{-5.7, -9, -18}, [3]float64{4, 1.8, 2.5}, [3]float64{-.5, -2.5, -2.5}
+var autoRef, autoMax, autoMin = [3]float64{-5.7, -9, -18}, [3]float64{4, 1.8, 2.5}, [3]float64{0, -2.5, -2.5}
 var roomD = [8]float64{.0297, .0371, .0411, .0437, .0533, .0599, .0677, .0731}
 
 // adapt cập nhật phần tự cân; s là tổng năng lượng [trầm, thân, hiện diện, sáng] của khối.
@@ -300,7 +300,7 @@ func (e *Engine) update() {
 	for i, f := range eqF {
 		set(i, "PK", f, p[Eq0+i], 1.41)
 	}
-	sub, bass := p[Sub]+11*p[Mega], p[Bass]+8*p[Mega]
+	sub, bass := p[Sub]+14*p[Mega], p[Bass]+11*p[Mega]
 	sf, bf, mud := 55., 100., .12*bass
 	if small {
 		sf, bf, mud = 110, 180, .5*bass+.25*sub
@@ -310,6 +310,14 @@ func (e *Engine) update() {
 	set(12, "PK", 300, -.15*p[Voice]-mud, 1)
 	set(13, "PK", 2800, p[Voice], .8)
 	set(14, "HSC", 8000, p[Treble], .7)
+}
+
+// fat làm "đặc" bass: bo tròn dần phần đỉnh để trung bình to hơn dưới cùng một trần.
+func fat(x, h float64) float64 {
+	if a := math.Abs(x); a > .56 && h > 0 {
+		return x + (math.Copysign(.56+.2*math.Tanh((a-.56)/.2), x)-x)*h
+	}
+	return x
 }
 
 func run3(b *[3]biquad, v float64) float64 { return b[2].run(b[1].run(b[0].run(v))) }
@@ -502,7 +510,7 @@ func (e *Engine) Process(L, R []float64) {
 			e.lowe += (eb - e.lowe) * ar
 		}
 		pb := math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))
-		lg := lv0 * vol * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, .45+.4*mega), math.Min((.17+.03*v(Amp)-.05*mega)/(math.Sqrt(e.aenv)*lv0+1e-9), (.28+.06*v(Amp)+.08*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
+		lg := lv0 * vol * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, .1+.3*mega), math.Min((.17+.03*v(Amp)-.05*mega)/(math.Sqrt(e.aenv)*lv0+1e-9), (.39+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
 
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
 		if a >= e.hold {
@@ -514,7 +522,7 @@ func (e *Engine) Process(L, R []float64) {
 				e.hold *= .9995
 			}
 		}
-		bh, bt := .5+.16*mega, 1.
+		bh, bt := .56+.1*mega, 1.
 		if e.hold > bh {
 			bt = math.Pow(bh/e.hold, .85*p[hug])
 		}
@@ -540,7 +548,7 @@ func (e *Engine) Process(L, R []float64) {
 			e.pg += (pt - e.pg) * e.k20
 		}
 		og := lg * e.pg
-		ol, or := e.lim.run((l+bl*e.bg)*og, (r+br*e.bg)*og)
+		ol, or := e.lim.run(l*og+fat(bl*e.bg*og, p[hug]), r*og+fat(br*e.bg*og, p[hug]))
 		yl, yr, wet := e.dry[0].run(il*vol), e.dry[1].run(ir*vol), v(on)
 		L[i], R[i] = yl+(ol-yl)*wet, yr+(or-yr)*wet
 		m := &e.M

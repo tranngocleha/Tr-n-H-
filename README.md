@@ -49,6 +49,10 @@ Bấm một nút (Nhạc cách mạng, Dân ca, Bolero, Cải lương, DJ / Vina
 
 Mở một bài bạn thuộc rồi bấm **Chỉnh theo tai bạn**. Ứng dụng phát hai mẫu trên chính bài đang nghe, đã cân cho to gần bằng nhau, bạn chọn mẫu nghe hay hơn. Sau 8 câu (trầm, giọng, sáng, rộng, lực trống), gu của bạn được cộng vào mọi thể loại. Bấm **Xóa gu** để bỏ.
 
+## Bản 2.4: bass mạnh hơn
+
+Mọi thể loại có thêm sub và bass, Siêu bass ở mức tối đa cũng mạnh hơn. Khi bass chạm trần, phần đỉnh được bo tròn nhẹ để tiếng đặc hơn mà không rè. Với bài thu sẵn đã rất to, giọng sẽ nhường chỗ cho bass, nên hãy tăng âm lượng Windows để bù.
+
 ## Bản 2.3 đổi gì về chất âm
 
 - Khuếch đại theo độ to của cả bài, không theo từng nhịp, nên giữ được chỗ nhẹ, chỗ mạnh.
