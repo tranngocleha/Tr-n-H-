@@ -20,6 +20,14 @@ Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble
 - Đèn **Chống rè** sáng liên tục nghĩa là đang tăng quá nhiều, nên giảm Sub/Bass hoặc âm lượng.
 - Nghe tai nghe to trong thời gian dài có thể hại thính lực.
 
+## Bản .exe cho Windows
+
+`LoaXin.exe` chứa sẵn `index.html`. Khi chạy, nó chép giao diện vào `%LocalAppData%\LoaXin` rồi mở thành cửa sổ riêng bằng Edge (hoặc Chrome) có sẵn trên máy. Không cần cài đặt, không cần quyền quản trị. Muốn gỡ thì xóa file `.exe` và thư mục đó.
+
+File chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC": bấm **More info** rồi **Run anyway**.
+
+Tự đóng gói lại (cần Go): `sh windows/build.sh`, kết quả nằm ở `dist/LoaXin.exe`.
+
 ## Đo chất âm
 
 `node tests/do-am-thanh.js` in bảng đo từng kiểu âm trên từng thiết bị: bass có kéo giọng xuống không, độ méo, độ gắt, độ động, bass ngưng nhanh hay ngân, độ tách trái/phải, độ đục. Đây là số đo tín hiệu, không thay cho việc nghe thật.
