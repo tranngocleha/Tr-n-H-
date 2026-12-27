@@ -45,6 +45,17 @@ Bấm một nút (Nhạc cách mạng, Dân ca, Bolero, Cải lương, DJ / Vina
 
 **Tự cân theo từng bài:** ứng dụng nghe bản thu trong khoảng một giây đầu rồi bù dần nếu thiếu trầm, bị đục, bị chói hoặc nhỏ tiếng, so với phổ trung bình của nhạc thương mại (giảm khoảng 5 dB mỗi quãng tám từ 100 đến 4000 Hz, theo [Pestana và cộng sự, AES 2013](https://joshreiss.github.io/documents/2013/Pestana%20Ma%20Reiss%20-%20AES135.pdf)). Dải nào bản thu cũ không có thì không tăng, tránh thêm ồn. Ứng dụng không tự đoán thể loại; mức riêng của từng thể loại là do người viết đặt, chưa qua nghe thử rộng rãi.
 
+## Chỉnh theo tai bạn
+
+Mở một bài bạn thuộc rồi bấm **Chỉnh theo tai bạn**. Ứng dụng phát hai mẫu trên chính bài đang nghe, đã cân cho to gần bằng nhau, bạn chọn mẫu nghe hay hơn. Sau 8 câu (trầm, giọng, sáng, rộng, lực trống), gu của bạn được cộng vào mọi thể loại. Bấm **Xóa gu** để bỏ.
+
+## Bản 2.3 đổi gì về chất âm
+
+- Khuếch đại theo độ to của cả bài, không theo từng nhịp, nên giữ được chỗ nhẹ, chỗ mạnh.
+- Khuếch đại chừa chỗ cho bass, không còn đẩy giọng lên rồi ép bass xuống.
+- Tự cân nhẹ tay hơn và gần như không bớt bass. Bớt tăng dải 3 kHz để đỡ chói.
+- Thêm Lực trống, Làm mới dải cao (tạo lại âm sáng mà bản thu cũ đã mất) và phòng vang dày hơn, ít tiếng kim loại.
+
 ## Khuếch đại và Siêu bass
 
 - **Khuếch đại 100–500%:** nhạc nhỏ được tăng đúng mức (200% = +6 dB, 500% = +14 dB). Nhạc đã to sẵn chỉ tăng thêm khoảng 3–5 dB, vì tín hiệu số có trần; ứng dụng giữ lại ở đó để không vỡ tiếng. Để 100% thì độ động tự nhiên nhất.

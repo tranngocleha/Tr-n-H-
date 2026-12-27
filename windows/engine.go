@@ -58,7 +58,7 @@ type engine struct {
 	params *dsp.Params
 	dirty  bool
 	meter  dsp.Meter
-	auto   [4]float64
+	auto   [5]float64
 	spec   [specN]float64
 	specI  int
 	rate   int
@@ -545,7 +545,7 @@ func guard(pid uint32) {
 
 /* ---- phổ cho màn hình ---- */
 
-func (e *engine) snapshot() (st status, m dsp.Meter, auto [4]float64, bands []int) {
+func (e *engine) snapshot() (st status, m dsp.Meter, auto [5]float64, bands []int) {
 	x := make([]complex128, specN)
 	e.mu.Lock()
 	st, m, auto, e.meter = e.st, e.meter, e.auto, dsp.Meter{G: 1}
