@@ -41,19 +41,26 @@ h2{font-size:15px;font-weight:600;margin:0}
 .seg button+button{border-left:1px solid #8c959b}
 .seg button:focus-visible{outline-offset:-3px}
 .hint{color:var(--ink-2);font-size:14px;margin:8px 0 0;max-width:75ch}
-.knobs{display:grid;grid-template-columns:repeat(30,1fr);gap:18px 0;margin-top:14px}
-.knob{position:relative;text-align:center;touch-action:none;cursor:ns-resize;user-select:none;--s:74px}
-.knob{grid-column:span 5}.knob.big{--s:104px;grid-column:span 6}
-.knob input{position:absolute;opacity:0;inset:0;width:100%;height:100%;pointer-events:none}
-.dial{width:var(--s);height:var(--s);margin:0 auto 6px;border-radius:50%;padding:7px;background:conic-gradient(from 225deg,#087aa8 calc(var(--v)*270deg),#929ba1 0 270deg,#0000 0)}
-.dial b{display:block;height:100%;border-radius:50%;background:linear-gradient(145deg,#4b545a,#171c1f);border:3px solid var(--metal);transform:rotate(calc(var(--v)*270deg - 135deg));position:relative}
-.dial b:after{content:"";position:absolute;left:calc(50% - 1.5px);top:7%;width:3px;height:26%;background:#fff;border-radius:2px}
-.knob:has(:focus-visible) .dial{outline:3px solid #0a84b5;outline-offset:2px}
-.knob:has(:disabled){opacity:.4;cursor:not-allowed}
-.knob label{display:block;font-weight:600}
-.val{font-size:13px;color:var(--ink-2)}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:4px 44px;margin-top:16px;align-items:start}
+.ctl h3{font-size:14px;font-weight:600;color:var(--ink-2);margin:0 0 4px}
+.sl{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:0 12px;margin-bottom:12px}
+.sl .top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline}
+.sl label{font-weight:600}
+.step{width:44px;height:44px;padding:0;font-size:22px;line-height:1;touch-action:manipulation;user-select:none}
+.sl.off{opacity:.45}.sl.off *{cursor:not-allowed}
+.sl input,.eq input{appearance:none;-webkit-appearance:none;background:none;margin:0;cursor:pointer}
+.sl input{width:100%;height:44px;touch-action:pan-y}
+.sl input::-webkit-slider-runnable-track{height:12px;border-radius:6px;border:1px solid #6d777e;background:linear-gradient(90deg,#087aa8 calc(14px + var(--v)*(100% - 28px)),#f4f6f7 0)}
+.sl input::-moz-range-track{height:12px;border-radius:6px;border:1px solid #6d777e;background:linear-gradient(90deg,#087aa8 calc(14px + var(--v)*(100% - 28px)),#f4f6f7 0)}
+.sl input::-webkit-slider-thumb,.eq input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 1px 4px #0009}
+.sl input::-webkit-slider-thumb{margin-top:-9px}
+.sl input::-moz-range-thumb,.eq input::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 1px 4px #0009}
+.val{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .eq{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px;text-align:center}
-.eq input{writing-mode:vertical-lr;direction:rtl;height:130px;width:28px;accent-color:#087aa8;display:block;margin:2px auto}
+.eq input{writing-mode:vertical-lr;direction:rtl;height:220px;width:min(44px,100%);display:block;margin:4px auto;touch-action:none}
+.eq input::-webkit-slider-runnable-track{width:12px;border-radius:6px;border:1px solid #6d777e;background:linear-gradient(#0000 calc(50% - 1px),#1b2125 0 calc(50% + 1px),#0000 0),#f4f6f7}
+.eq input::-moz-range-track{width:12px;border-radius:6px;border:1px solid #6d777e;background:linear-gradient(#0000 calc(50% - 1px),#1b2125 0 calc(50% + 1px),#0000 0),#f4f6f7}
+.eq input::-webkit-slider-thumb{margin-left:-9px}
 .eq span{font-size:13px;display:block}
 #list{list-style:none;margin:12px 0 0;padding:0;max-height:260px;overflow:auto}
 #list button{width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:5px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -63,7 +70,7 @@ h2{font-size:15px;font-weight:600;margin:0}
 body.drop .amp{outline:4px dashed var(--glow)}
 @media(max-width:640px){
   body{padding:0}.amp{border-radius:0;padding:14px}
-  .knob,.knob.big{grid-column:span 10}.knob.big{--s:86px}
+  .ctl{grid-template-columns:1fr}
   .eq{gap:0}.eq span{font-size:12px}#scope{height:150px}
 }
 </style>
@@ -107,7 +114,7 @@ body.drop .amp{outline:4px dashed var(--glow)}
 
   <section class="block">
     <div class="row"><h2>Kiểu âm</h2><div class="row" id="presets" style="gap:8px"></div></div>
-    <div class="knobs" id="knobs"></div>
+    <div class="ctl"><div id="main"><h3>Chỉnh chính</h3></div><div id="fx"><h3>Hiệu ứng</h3></div></div>
   </section>
 
   <section class="block">
@@ -223,7 +230,7 @@ class LoaXin {
   process(L, R, OL, OR) {
     const N = L.length;
     if (!this.t) { OL.fill(0); OR.fill(0); return; }
-    // làm mượt thông số để vặn núm không bị lụp bụp
+    // làm mượt thông số để kéo thanh chỉnh không bị lụp bụp
     const p = this.p, t = this.t, q = {}, k = 1 - Math.exp(-N / (this.fs * .02)); let dirty = p.mode !== t.mode;
     for (const n in t) if (typeof t[n] === 'number') { q[n] = p[n]; const d = t[n] - p[n]; if (d) { dirty = true; p[n] = Math.abs(d) < 1e-4 ? t[n] : p[n] + d * k; } }
     p.mode = t.mode; if (dirty) this.update();
@@ -384,8 +391,11 @@ const label = () => $('play').textContent = cap ? 'Dừng lấy tiếng' : audio
 audio.onplay = audio.onpause = label;
 audio.onended = () => cur + 1 < list.length && go(cur + 1);
 const mmss = s => isFinite(s) ? `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}` : '–';
-audio.ontimeupdate = () => { if (cap) return; $('time').textContent = `${mmss(audio.currentTime)} / ${mmss(audio.duration)}`; $('seek').value = audio.currentTime / audio.duration * 1000 || 0; };
-$('seek').oninput = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
+audio.ontimeupdate = () => { if (cap || seeking) return; $('time').textContent = `${mmss(audio.currentTime)} / ${mmss(audio.duration)}`; $('seek').value = audio.currentTime / audio.duration * 1000 || 0; };
+// đang kéo thì chỉ hiện giờ, thả tay mới tua, để thanh không giật ngược
+let seeking = false;
+$('seek').oninput = e => { seeking = true; if (audio.duration) $('time').textContent = `${mmss(e.target.value / 1000 * audio.duration)} / ${mmss(audio.duration)}`; };
+$('seek').onchange = e => { seeking = false; if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
 $('open').onclick = () => $('file').click(); $('file').onchange = e => { add(e.target.files); e.target.value = ''; };
 $('play').onclick = toggle; $('prev').onclick = () => audio.currentTime > 4 ? audio.currentTime = 0 : go(cur - 1); $('next').onclick = () => go(cur + 1);
 $('bypass').onclick = () => { bypass = !bypass; $('bypass').setAttribute('aria-pressed', bypass); $('bypass').textContent = bypass ? 'Đang nghe tiếng gốc' : 'Nghe tiếng gốc'; push(); };
@@ -435,29 +445,34 @@ function makeDemo() {
 }
 $('demo').onclick = () => { let i = list.findIndex(t => t.demo); if (i < 0) i = list.push({ name: 'Nhạc mẫu', demo: true, url: makeDemo() }) - 1; go(i); };
 
-/* ---- núm vặn, EQ, nút chọn ---- */
+/* ---- thanh trượt, EQ, nút chọn ---- */
 const ui = {};
 function show() {
-  for (const [k, , max, u] of KNOBS) { const { el, inp, val } = ui[k]; inp.value = S[k]; el.style.setProperty('--v', S[k] / max); val.textContent = u === 'dB' ? `+${(+S[k]).toLocaleString('vi')} dB` : `${Math.round(S[k])}%`; inp.setAttribute('aria-valuetext', val.textContent); }
-  ui.feed.inp.disabled = S.mode !== 'phone';
+  for (const [k, , max, u] of KNOBS) { const { el, inp, val } = ui[k]; inp.value = S[k]; el.style.setProperty('--v', S[k] / max); val.textContent = u === 'dB' ? `${S[k] > 0 ? '+' : ''}${(+S[k]).toLocaleString('vi')} dB` : `${Math.round(S[k])}%`; inp.setAttribute('aria-valuetext', val.textContent); }
+  const off = S.mode !== 'phone'; ui.feed.el.classList.toggle('off', off); ui.feed.el.querySelectorAll('input,button').forEach(x => x.disabled = off);
   S.eq.forEach((v, i) => { ui.eq[i].inp.value = v; ui.eq[i].num.textContent = (v > 0 ? '+' : '') + (+v).toLocaleString('vi'); });
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.mode)); $('modeHint').textContent = MODES[S.mode][1];
   document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', b.textContent === S.preset));
   push(); if (!ctx) draw();
 }
 for (const [k, name, max, u, big] of KNOBS) {
-  const el = document.createElement('div'); el.className = 'knob' + (big ? ' big' : ''); el.title = TIP[k] + '. Kéo lên/xuống để vặn, bấm đúp để về mặc định.';
-  el.innerHTML = `<input type="range" id="k-${k}" min="0" max="${max}" step="${u === 'dB' ? .5 : 1}"><div class="dial"><b></b></div><label for="k-${k}">${name}</label><div class="val"></div>`;
-  const inp = el.firstChild, set = v => { S[k] = Math.max(0, Math.min(max, Math.round(v / inp.step) * inp.step)); if (k !== 'vol') S.preset = ''; show(); };
-  ui[k] = { el, inp, val: el.lastChild }; $('knobs').append(el); inp.oninput = () => set(+inp.value);
-  let y0, v0;
-  el.onpointerdown = e => { if (inp.disabled || e.button) return; e.preventDefault(); inp.focus({ focusVisible: false }); y0 = e.clientY; v0 = +S[k]; el.setPointerCapture(e.pointerId); };
-  el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) set(v0 + (y0 - e.clientY) / 160 * max); };
-  el.ondblclick = () => inp.disabled || set(k === 'vol' ? 80 : MODES[S.mode][0][k] ?? 0);
+  const el = document.createElement('div'), inc = u === 'dB' ? .5 : 1; el.className = 'sl'; el.title = TIP[k] + '. Bấm đúp vào thanh để về mặc định.';
+  el.innerHTML = `<div class="top"><label for="k-${k}">${name}</label><span class="val"></span></div><button class="btn step" aria-label="Giảm ${name}">−</button><input type="range" id="k-${k}" min="0" max="${max}" step="${inc}"><button class="btn step" aria-label="Tăng ${name}">+</button>`;
+  const inp = el.querySelector('input'), set = v => { S[k] = Math.max(0, Math.min(max, Math.round(v / inc) * inc)); if (k !== 'vol') S.preset = ''; show(); };
+  ui[k] = { el, inp, val: el.querySelector('.val') }; $(big ? 'main' : 'fx').append(el); inp.oninput = () => set(+inp.value);
+  inp.ondblclick = () => set(k === 'vol' ? 80 : MODES[S.mode][0][k] ?? 0);
+  el.querySelectorAll('.step').forEach((b, i) => hold(b, () => set(S[k] + (i ? inc : -inc))));
+}
+// bấm một lần đổi một nấc, giữ thì chạy liên tục
+function hold(b, f) {
+  let t; const stop = () => { clearTimeout(t); t = 0; };
+  b.onpointerdown = e => { if (e.button) return; stop(); f(); const go = () => { f(); t = setTimeout(go, 60); }; t = setTimeout(go, 400); };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.oncontextmenu = e => e.preventDefault();
+  b.onclick = e => { if (!e.detail) f(); }; // bàn phím
 }
 ui.eq = EQ_F.map((f, i) => {
   const d = document.createElement('div'), n = f < 1000 ? f : f / 1000 + 'k'; d.innerHTML = `<span class="num"></span><input type="range" min="-12" max="12" step="0.5" aria-label="${f} Hz"><span>${n}</span>`; $('eq').append(d);
-  const inp = d.children[1]; inp.oninput = () => { S.eq[i] = +inp.value; S.preset = ''; show(); }; return { inp, num: d.firstChild };
+  const inp = d.children[1]; inp.oninput = () => { S.eq[i] = +inp.value; S.preset = ''; show(); }; inp.ondblclick = () => { S.eq[i] = 0; S.preset = ''; show(); }; return { inp, num: d.firstChild };
 });
 $('flat').onclick = () => { S.eq = [...F]; S.preset = ''; show(); };
 for (const n in PRESETS) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = n; b.onclick = () => { Object.assign(S, TONE, MODES[S.mode][0], PRESETS[n][0], { eq: [...PRESETS[n][1]], preset: n }); show(); }; $('presets').append(b); }

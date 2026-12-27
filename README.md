@@ -7,7 +7,7 @@ Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble
 1. Tải `index.html` về máy, bấm đúp để mở bằng Chrome hoặc Edge.
 2. Bấm **Nghe thử nhạc mẫu**, hoặc **Mở nhạc** / kéo thả file (MP3, FLAC, WAV, M4A, OGG...).
 3. Chọn **Tai nghe**, **Loa laptop / loa nhỏ** hoặc **Loa lớn / có sub** cho đúng thiết bị.
-4. Chọn kiểu âm rồi vặn thêm. Kéo núm lên/xuống, bấm đúp để về mặc định.
+4. Chọn kiểu âm rồi chỉnh thêm: kéo thanh trượt, bấm thẳng vào vị trí muốn tới, hoặc dùng nút − / + để nhích từng nấc (giữ để chạy nhanh). Bấm đúp vào thanh để về mặc định.
 5. Bấm **Nghe tiếng gốc** để so sánh trước và sau.
 
 **YouTube, Spotify web...:** bấm **Lấy tiếng từ tab trình duyệt**, chọn tab đang phát và bật chia sẻ âm thanh. Chỉ có trên Chrome/Edge máy tính. Nội dung có bảo vệ bản quyền (DRM) có thể không lấy được.
