@@ -1,0 +1,25 @@
+# Loa Xịn
+
+Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble, EQ 10 dải, âm trường, chống rè. Chạy ngay trên máy, không cần cài đặt, không cần mạng, nhạc không bị gửi đi đâu.
+
+## Cách dùng
+
+1. Tải `index.html` về máy, bấm đúp để mở bằng Chrome hoặc Edge.
+2. Bấm **Nghe thử nhạc mẫu**, hoặc **Mở nhạc** / kéo thả file (MP3, FLAC, WAV, M4A, OGG...).
+3. Chọn **Tai nghe**, **Loa laptop / loa nhỏ** hoặc **Loa lớn / có sub** cho đúng thiết bị.
+4. Chọn kiểu âm rồi vặn thêm. Kéo núm lên/xuống, bấm đúp để về mặc định.
+5. Bấm **Nghe tiếng gốc** để so sánh trước và sau.
+
+**YouTube, Spotify web...:** bấm **Lấy tiếng từ tab trình duyệt**, chọn tab đang phát và bật chia sẻ âm thanh. Chỉ có trên Chrome/Edge máy tính. Nội dung có bảo vệ bản quyền (DRM) có thể không lấy được.
+
+**Mọi ứng dụng trên Windows:** cài [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), bấm **Tải cấu hình Equalizer APO**, chép `loa-xin.txt` vào thư mục `config` của nó, rồi thêm dòng `Include: loa-xin.txt` vào `config.txt`. File chỉ gồm sub, bass, giọng, treble và EQ. Khi dùng cách này, chọn kiểu "Nguyên bản" trong trang để không bị xử lý hai lần.
+
+## Lưu ý
+
+- Phần mềm không thay được phần cứng: loa nhỏ vẫn không phát ra sub thật, "Bass ảo" chỉ đánh lừa tai bằng các hài âm.
+- Đèn **Chống rè** sáng liên tục nghĩa là đang tăng quá nhiều, nên giảm Sub/Bass hoặc âm lượng.
+- Nghe tai nghe to trong thời gian dài có thể hại thính lực.
+
+## Kiểm thử
+
+Chạy `node --test` (cần Node 22 trở lên). Bộ xử lý nằm trong thẻ `<script id="dsp">` của `index.html`.

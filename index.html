@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loa Xịn – bộ xử lý âm thanh</title>
+<style>
+:root{
+  --room:#30373d; --metal:#d3d7da; --metal-hi:#e9ecee; --metal-lo:#b4babf;
+  --ink:#1b2125; --ink-2:#4a545b; --glass:#06141b; --glow:#7fdcff; --glow-dim:#4f8ba3; --amber:#ffb547;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--room);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;padding:20px 16px 40px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #0a84b5;outline-offset:2px}
+.amp{max-width:1080px;margin:auto;background:repeating-linear-gradient(90deg,#fff1 0 1px,#0000 1px 3px),linear-gradient(var(--metal-hi),var(--metal) 30%,var(--metal-lo));border-radius:10px;padding:20px;box-shadow:0 1px 0 #fff inset,0 18px 40px #0007}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:24px;font-weight:600;letter-spacing:-.01em;margin:0;margin-right:auto}
+h2{font-size:15px;font-weight:600;margin:0}
+.btn{background:linear-gradient(#fff,#dfe3e5);border:1px solid #8c959b;border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
+.btn:hover{background:#fff}
+.btn.main,.btn[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.glass{background:var(--glass);color:var(--glow);border-radius:8px;padding:14px 16px;box-shadow:0 0 0 1px #000,0 2px 14px #000c inset}
+.now{display:flex;gap:16px;align-items:baseline;justify-content:space-between}
+#title{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#time,.val,.num{font-variant-numeric:tabular-nums}
+#scope{display:block;width:100%;height:200px;margin:8px 0}
+.meters{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px;align-items:center}
+.bar{height:8px;background:#0e2935;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--glow);transform:scaleX(0);transform-origin:left}
+.bar.gr i{background:var(--amber)}
+.transport{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 20px}
+.transport .btn{min-width:44px}
+#seek{flex:1 1 200px;accent-color:var(--ink);min-width:120px;height:30px}
+.row{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.block{border-top:1px solid #8f989e;box-shadow:0 1px 0 #fff9 inset;padding:16px 0}
+.seg{display:flex;flex-wrap:wrap;border:1px solid #8c959b;border-radius:6px;overflow:hidden}
+.seg button{border:0;background:#eef0f1;padding:9px 14px;min-height:40px;cursor:pointer}
+.seg button+button{border-left:1px solid #8c959b}
+.seg button:focus-visible{outline-offset:-3px}
+.hint{color:var(--ink-2);font-size:14px;margin:8px 0 0;max-width:75ch}
+.knobs{display:grid;grid-template-columns:repeat(30,1fr);gap:18px 0;margin-top:14px}
+.knob{position:relative;text-align:center;touch-action:none;cursor:ns-resize;user-select:none;--s:74px}
+.knob{grid-column:span 5}.knob.big{--s:104px;grid-column:span 6}
+.knob input{position:absolute;opacity:0;inset:0;width:100%;height:100%;pointer-events:none}
+.dial{width:var(--s);height:var(--s);margin:0 auto 6px;border-radius:50%;padding:7px;background:conic-gradient(from 225deg,#087aa8 calc(var(--v)*270deg),#929ba1 0 270deg,#0000 0)}
+.dial b{display:block;height:100%;border-radius:50%;background:linear-gradient(145deg,#4b545a,#171c1f);border:3px solid var(--metal);transform:rotate(calc(var(--v)*270deg - 135deg));position:relative}
+.dial b:after{content:"";position:absolute;left:calc(50% - 1.5px);top:7%;width:3px;height:26%;background:#fff;border-radius:2px}
+.knob:has(:focus-visible) .dial{outline:3px solid #0a84b5;outline-offset:2px}
+.knob:has(:disabled){opacity:.4;cursor:not-allowed}
+.knob label{display:block;font-weight:600}
+.val{font-size:13px;color:var(--ink-2)}
+.eq{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px;text-align:center}
+.eq input{writing-mode:vertical-lr;direction:rtl;height:130px;width:28px;accent-color:#087aa8;display:block;margin:2px auto}
+.eq span{font-size:13px;display:block}
+#list{list-style:none;margin:12px 0 0;padding:0;max-height:260px;overflow:auto}
+#list button{width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:5px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list button:hover{background:#fff8}
+#list button[aria-current=true]{background:var(--ink);color:#fff}
+#msg{background:#fff3d6;border:1px solid #a56a00;border-radius:6px;padding:10px 14px;margin:0 0 14px}
+body.drop .amp{outline:4px dashed var(--glow)}
+@media(max-width:640px){
+  body{padding:0}.amp{border-radius:0;padding:14px}
+  .knob,.knob.big{grid-column:span 10}.knob.big{--s:86px}
+  .eq{gap:0}.eq span{font-size:12px}#scope{height:150px}
+}
+</style>
+</head>
+<body>
+<main class="amp">
+  <header>
+    <h1>Loa Xịn</h1>
+    <button class="btn main" id="open">Mở nhạc</button>
+    <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
+    <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
+    <input type="file" id="file" accept="audio/*,video/mp4,.flac,.m4a,.opus" multiple hidden>
+  </header>
+  <p id="msg" role="status" hidden></p>
+
+  <section class="glass" aria-label="Màn hình">
+    <div class="now"><div id="title">Chưa có nhạc – bấm “Mở nhạc” hoặc kéo thả file vào đây</div><div id="time"></div></div>
+    <canvas id="scope" role="img" aria-label="Phổ âm thanh và đường cong chỉnh âm"></canvas>
+    <div class="meters">
+      <span>Trái</span><div class="bar"><i id="mL"></i></div>
+      <span>Phải</span><div class="bar"><i id="mR"></i></div>
+      <span>Chống rè</span><div class="bar gr"><i id="mG"></i></div>
+    </div>
+  </section>
+
+  <div class="transport">
+    <button class="btn" id="prev" aria-label="Bài trước">⏮</button>
+    <button class="btn main" id="play">Phát</button>
+    <button class="btn" id="next" aria-label="Bài sau">⏭</button>
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Tua">
+    <button class="btn" id="bypass" aria-pressed="false">Nghe tiếng gốc</button>
+  </div>
+
+  <section class="block">
+    <div class="row"><h2>Đang nghe bằng</h2>
+      <div class="seg" id="modes">
+        <button data-m="phone">Tai nghe</button><button data-m="small">Loa laptop / loa nhỏ</button><button data-m="big">Loa lớn / có sub</button>
+      </div></div>
+    <p class="hint" id="modeHint"></p>
+  </section>
+
+  <section class="block">
+    <div class="row"><h2>Kiểu âm</h2><div class="row" id="presets" style="gap:8px"></div></div>
+    <div class="knobs" id="knobs"></div>
+  </section>
+
+  <section class="block">
+    <div class="row"><h2>Equalizer 10 dải</h2><button class="btn" id="flat">Đưa về 0</button></div>
+    <div class="eq" id="eq"></div>
+  </section>
+
+  <section class="block" id="listBox" hidden>
+    <h2>Danh sách nhạc</h2><ul id="list"></ul>
+  </section>
+
+  <section class="block" style="padding-bottom:0">
+    <div class="row"><h2>Dùng cho cả máy tính Windows</h2><button class="btn" id="apo">Tải cấu hình Equalizer APO</button></div>
+    <p class="hint">Xuất phần sub, bass, giọng, treble và EQ đang chỉnh thành file cho Equalizer APO (phần mềm miễn phí), để áp dụng lên mọi ứng dụng. Các hiệu ứng khác chỉ có trong trang này.</p>
+  </section>
+</main>
+<audio id="audio"></audio>
+
+<!-- Bộ xử lý âm thanh: chạy cả trong AudioWorklet lẫn trang (để vẽ đường cong) và trong tests/ -->
+<script id="dsp">
+const EQ_F = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+const db2lin = d => Math.pow(10, d / 20);
+
+/* Hệ số biquad theo RBJ Audio EQ Cookbook */
+function coef(type, f, g, q, fs) {
+  const w = 2 * Math.PI * Math.min(f, fs * .45) / fs, c = Math.cos(w), al = Math.sin(w) / (2 * q);
+  const A = Math.pow(10, g / 40), s = 2 * Math.sqrt(A) * al;
+  let b0, b1, b2, a0, a1, a2;
+  if (type === 'PK') { b0 = 1 + al * A; b1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * c; a2 = 1 - al / A; }
+  else if (type === 'LSC') { b0 = A * (A + 1 - (A - 1) * c + s); b1 = 2 * A * (A - 1 - (A + 1) * c); b2 = A * (A + 1 - (A - 1) * c - s); a0 = A + 1 + (A - 1) * c + s; a1 = -2 * (A - 1 + (A + 1) * c); a2 = A + 1 + (A - 1) * c - s; }
+  else if (type === 'HSC') { b0 = A * (A + 1 + (A - 1) * c + s); b1 = -2 * A * (A - 1 + (A + 1) * c); b2 = A * (A + 1 + (A - 1) * c - s); a0 = A + 1 - (A - 1) * c + s; a1 = 2 * (A - 1 - (A + 1) * c); a2 = A + 1 - (A - 1) * c - s; }
+  else if (type === 'LPQ') { b0 = b2 = (1 - c) / 2; b1 = 1 - c; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
+  else { b0 = b2 = (1 + c) / 2; b1 = -1 - c; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; } // HPQ
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+function magDb(k, f, fs) {
+  const w = 2 * Math.PI * f / fs, c = Math.cos(w), s = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+  const n = (k[0] + k[1] * c + k[2] * c2) ** 2 + (k[1] * s + k[2] * s2) ** 2;
+  const d = (1 + k[3] * c + k[4] * c2) ** 2 + (k[3] * s + k[4] * s2) ** 2;
+  return 10 * Math.log10(n / d + 1e-20);
+}
+/* Các bộ lọc chỉnh âm sắc ứng với thông số hiện tại */
+function toneStages(p) {
+  const small = p.mode === 'small';
+  return [
+    ...EQ_F.map((f, i) => ['PK', f, p['eq' + i], 1.41]),
+    ['LSC', small ? 110 : 55, p.sub, .8],   // loa nhỏ không phát nổi 55 Hz nên dời lên dải nó phát được
+    ['PK', small ? 180 : 100, p.bass, .9],
+    ['PK', 300, -.35 * p.voice, 1],         // bớt đục để giọng nổi lên
+    ['PK', 2800, p.voice, .8],
+    ['HSC', 8000, p.treble, .7],
+  ];
+}
+const smallHP = [['HPQ', 80, 0, .541], ['HPQ', 80, 0, 1.307]];
+
+class Biquad {
+  constructor(k) { this.k = k || [1, 0, 0, 0, 0]; this.x = 0; this.y = 0; }
+  run(v) { const k = this.k, o = k[0] * v + this.x; this.x = k[1] * v - k[3] * o + this.y; this.y = k[2] * v - k[4] * o; return o; }
+}
+class Delay {
+  constructor(n) { this.b = new Float64Array(Math.max(1, Math.round(n))); this.i = 0; }
+  peek() { return this.b[this.i]; }
+  push(v) { this.b[this.i] = v; if (++this.i === this.b.length) this.i = 0; }
+  run(v) { const o = this.b[this.i]; this.push(v); return o; }
+}
+/* Limiter nhìn trước: lấy min gain trong cửa sổ, nhả chậm, rồi trung bình trượt => không bao giờ vượt trần */
+class Limiter {
+  constructor(fs, ceil) {
+    const n = this.n = Math.round(fs * .004);
+    this.c = ceil; this.dl = new Delay(n); this.dr = new Delay(n);
+    this.q = new Float64Array(n + 1).fill(1); this.qt = new Float64Array(n + 1); this.h = 0; this.len = 0; this.t = 0;
+    this.avg = new Delay(n); this.avg.b.fill(1); this.sum = n; this.env = 1; this.rel = 1 - Math.exp(-1 / (fs * .12)); this.g = 1;
+  }
+  run(o) {
+    const m = this.n + 1, pk = Math.max(Math.abs(o[0]), Math.abs(o[1])), g = pk > this.c ? this.c / pk : 1;
+    while (this.len && this.q[(this.h + this.len - 1) % m] >= g) this.len--;
+    if (this.len && this.qt[this.h] <= this.t - m) { this.h = (this.h + 1) % m; this.len--; }
+    const j = (this.h + this.len++) % m; this.q[j] = g; this.qt[j] = this.t++;
+    const mn = this.q[this.h];
+    this.env = mn < this.env ? mn : this.env + (mn - this.env) * this.rel;
+    this.sum += this.env - this.avg.run(this.env);
+    this.g = this.sum / this.n;
+    o[0] = this.dl.run(o[0]) * this.g; o[1] = this.dr.run(o[1]) * this.g;
+  }
+}
+
+class LoaXin {
+  constructor(fs) {
+    this.fs = fs; this.t = null; this.p = null; this.o = [0, 0];
+    this.tone = [0, 1].map(() => Array.from({ length: 15 }, () => new Biquad()));
+    const B = (...s) => new Biquad(coef(s[0], s[1], 0, s[2], fs));
+    this.hp = [0, 1].map(() => smallHP.map(s => B('HPQ', s[1], s[3])));
+    // tạo sub: hạ một quãng tám dải 55–110 Hz
+    this.sbp = [B('HPQ', 50, .707), B('LPQ', 110, .707), B('LPQ', 110, .707)]; this.slp = [B('LPQ', 62, .707), B('LPQ', 62, .707), B('HPQ', 22, .707)];
+    this.ff = 1; this.arm = false; this.senv = 0;
+    // bass ảo: sinh hài bậc 2, 3 từ dải trầm
+    this.vlp = [B('LPQ', 110, .707), B('LPQ', 110, .707), B('HPQ', 28, .707)]; this.vbp = [B('HPQ', 95, .707), B('HPQ', 95, .707), B('LPQ', 420, .707)]; this.venv = 0;
+    this.shp = B('HPQ', 160, .6);
+    this.fd = [new Delay(fs * .00028), new Delay(fs * .00028)]; this.flp = [0, 0]; this.fk = 1 - Math.exp(-2 * Math.PI * 700 / fs);
+    this.rhp = B('HPQ', 220, .7); this.rd = [.0231, .0317, .0413, .0539].map(s => new Delay(s * fs)); this.rl = [0, 0, 0, 0]; this.rk = 1 - Math.exp(-2 * Math.PI * 4500 / fs);
+    this.lenv = 0; this.lg = 1;
+    this.lim = new Limiter(fs, db2lin(-1)); this.dry = [new Delay(this.lim.n), new Delay(this.lim.n)];
+    this.atk = 1 - Math.exp(-1 / (fs * .004)); this.rls = 1 - Math.exp(-1 / (fs * .08)); this.lk = 1 - Math.exp(-1 / (fs * .15));
+    this.m = { l: 0, r: 0, g: 1 };
+  }
+  set(p) { this.t = { ...p, on: p.bypass ? 0 : 1, small: p.mode === 'small' ? 1 : 0, feed: p.mode === 'phone' ? p.feed : 0 }; if (!this.p) { this.p = { ...this.t }; this.update(); } }
+  update() { toneStages({ ...this.p, mode: this.t.mode }).forEach((s, i) => { this.tone[0][i].k = this.tone[1][i].k = coef(s[0], s[1], s[2], s[3], this.fs); }); }
+  process(L, R, OL, OR) {
+    const N = L.length;
+    if (!this.t) { OL.fill(0); OR.fill(0); return; }
+    // làm mượt thông số để vặn núm không bị lụp bụp
+    const p = this.p, t = this.t, q = {}, k = 1 - Math.exp(-N / (this.fs * .02)); let dirty = p.mode !== t.mode;
+    for (const n in t) if (typeof t[n] === 'number') { q[n] = p[n]; const d = t[n] - p[n]; if (d) { dirty = true; p[n] = Math.abs(d) < 1e-4 ? t[n] : p[n] + d * k; } }
+    p.mode = t.mode; if (dirty) this.update();
+    const o = this.o, [tl, tr] = this.tone;
+    for (let i = 0; i < N; i++) {
+      const z = i / N, v = n => q[n] + (p[n] - q[n]) * z;
+      const vol = v('vol'), pre = v('pre'), on = v('on');
+      let l = L[i] * pre + 1e-18, r = R[i] * pre + 1e-18;
+      for (let j = 0; j < 15; j++) { l = tl[j].run(l); r = tr[j].run(r); }
+      const mono = (l + r) * .5;
+
+      let s = this.sbp[2].run(this.sbp[1].run(this.sbp[0].run(mono))), a = Math.abs(s);
+      this.senv += (a - this.senv) * (a > this.senv ? this.atk : this.rls);
+      if (s < -.2 * this.senv) this.arm = true; else if (s >= 0 && this.arm) { this.arm = false; this.ff = -this.ff; }
+      s = this.slp[2].run(this.slp[1].run(this.slp[0].run(s * this.ff))) * v('deep') * 2.6;
+
+      let b = this.vlp[2].run(this.vlp[1].run(this.vlp[0].run(mono))); a = Math.abs(b);
+      this.venv += (a - this.venv) * (a > this.venv ? this.atk : this.rls);
+      const x = this.venv > 1e-6 ? Math.max(-1, Math.min(1, b / this.venv)) : 0;
+      b = this.vbp[2].run(this.vbp[1].run(this.vbp[0].run(this.venv * ((2 * x * x - 1) * .8 + (4 * x * x * x - 3 * x) * .5)))) * v('virt') * 1.6;
+
+      l += s; r += s;
+      const sm = v('small'), hl = this.hp[0][1].run(this.hp[0][0].run(l)), hr = this.hp[1][1].run(this.hp[1][0].run(r));
+      l += (hl - l) * sm + b; r += (hr - r) * sm + b;
+
+      const sd = this.shp.run((l - r) * .5) * v('width'); l += sd; r -= sd; // chỉ mở rộng phía trên bass
+
+      const f = this.flp; f[0] += (l - f[0]) * this.fk; f[1] += (r - f[1]) * this.fk;
+      const dl = this.fd[0].run(f[0]), dr = this.fd[1].run(f[1]), fa = v('feed') * .45;
+      l += (dr - f[0]) * fa; r += (dl - f[1]) * fa;
+
+      const d = this.rd, e = this.rl, ri = this.rhp.run((l + r) * .5), room = v('room') * .5;
+      for (let j = 0; j < 4; j++) e[j] += (d[j].peek() - e[j]) * this.rk;
+      const h0 = e[0] + e[1], h1 = e[0] - e[1], h2 = e[2] + e[3], h3 = e[2] - e[3];
+      d[0].push(ri + (h0 + h2) * .39); d[1].push(ri + (h1 + h3) * .39); d[2].push(ri + (h0 - h2) * .39); d[3].push(ri + (h1 - h3) * .39);
+      l += (e[0] - e[2]) * room; r += (e[1] - e[3]) * room;
+
+      const lv = v('level'); this.lenv += ((l * l + r * r) * .5 - this.lenv) * this.lk;
+      const over = 10 * Math.log10(this.lenv + 1e-9) + 30, gdb = lv * (8 - Math.max(0, over) * .65);
+      const lg = Math.exp(gdb * .11512925464970228) * vol;
+
+      o[0] = l * lg; o[1] = r * lg; this.lim.run(o);
+      const yl = this.dry[0].run(L[i] * vol), yr = this.dry[1].run(R[i] * vol);
+      const wl = yl + (o[0] - yl) * on, wr = yr + (o[1] - yr) * on;
+      OL[i] = wl; OR[i] = wr;
+      const m = this.m; m.l = Math.max(m.l, Math.abs(wl)); m.r = Math.max(m.r, Math.abs(wr)); if (on > .5) m.g = Math.min(m.g, this.lim.g);
+    }
+  }
+}
+if (typeof registerProcessor === 'function') registerProcessor('loa-xin', class extends AudioWorkletProcessor {
+  constructor() { super(); this.d = new LoaXin(sampleRate); this.n = 0; this.z = new Float32Array(128); this.port.onmessage = e => this.d.set(e.data); }
+  process([i], [o]) {
+    this.d.process(i[0] || this.z, i[1] || i[0] || this.z, o[0], o[1]);
+    if (++this.n % 12 === 0) { this.port.postMessage(this.d.m); this.d.m = { l: 0, r: 0, g: 1 }; }
+    return true;
+  }
+});
+</script>
+<script>
+const $ = id => document.getElementById(id), audio = $('audio');
+const KNOBS = [ // tên, nhãn, max, đơn vị, lớn?
+  ['sub', 'Sub', 15, 'dB', 1], ['bass', 'Bass', 12, 'dB', 1], ['voice', 'Giọng hát', 9, 'dB', 1], ['treble', 'Treble', 12, 'dB', 1], ['vol', 'Âm lượng', 100, '%', 1],
+  ['deep', 'Tạo sub sâu', 100, '%'], ['virt', 'Bass ảo', 100, '%'], ['width', 'Độ rộng', 100, '%'], ['room', 'Không gian phòng', 100, '%'], ['level', 'Đều tiếng', 100, '%'], ['feed', 'Như nghe loa', 100, '%'],
+];
+const TIP = {
+  sub: 'Độ rung sâu, quanh 55 Hz trở xuống', bass: 'Lực đánh của trống và bass, quanh 100 Hz', voice: 'Giọng rõ, tiến lên trước', treble: 'Độ sáng và chi tiết', vol: 'Âm lượng ra',
+  deep: 'Tạo thêm tiếng trầm thấp hơn một quãng tám cho bài thiếu sub', virt: 'Giúp loa nhỏ nghe như có bass', width: 'Âm trường rộng hơn, bass vẫn ở giữa', room: 'Vang nhẹ như trong phòng nghe',
+  level: 'Đoạn nhỏ to lên, đoạn to dịu xuống', feed: 'Chỉ cho tai nghe: trộn chéo hai tai để tiếng như phát từ loa trước mặt',
+};
+const TONE = { sub: 0, bass: 0, voice: 0, treble: 0, deep: 0, width: 0, room: 0, level: 0 }, F = Array(10).fill(0);
+const PRESETS = {
+  'Loa xịn': [{ sub: 5, bass: 3, voice: 2, treble: 3, width: 25, room: 8 }, F],
+  'Sub rung': [{ sub: 11, bass: 4, deep: 45, voice: 1.5, treble: 3, width: 20 }, F],
+  'Bass mạnh': [{ sub: 6, bass: 8, voice: 2, treble: 3.5, width: 20 }, F],
+  'EDM / Vinahouse': [{ sub: 9, bass: 6, treble: 5, width: 45, deep: 20 }, [0, 0, 0, -2, -2, 0, 0, 1, 1, 0]],
+  'Bolero / giọng hát': [{ sub: 2, bass: 2, voice: 6, treble: 2, width: 15, room: 22 }, F],
+  'Acoustic': [{ sub: 2, bass: 1.5, voice: 3, treble: 4, width: 30, room: 14 }, F],
+  'Xem phim': [{ sub: 8, bass: 3, voice: 5, treble: 1.5, width: 50, room: 10, level: 35 }, F],
+  'Nghe khuya': [{ sub: 3, bass: 2, voice: 4, level: 80 }, F],
+  'Nguyên bản': [{}, F],
+};
+const MODES = {
+  phone: [{ virt: 0, feed: 35 }, 'Tai nghe phát được tiếng trầm rất sâu, nên sub được đẩy thẳng. “Như nghe loa” đưa tiếng ra khỏi giữa đầu.'],
+  small: [{ virt: 65, feed: 0 }, 'Loa nhỏ không phát nổi dưới khoảng 80 Hz. Chương trình bỏ phần đó cho loa đỡ rè, rồi dùng “Bass ảo” để tai vẫn nghe ra tiếng trầm.'],
+  big: [{ virt: 0, feed: 0 }, 'Đẩy sub thật ra loa. Tăng từ từ: loa nhỏ hơn 6 inch dễ đập màng khi vặn Sub quá cao.'],
+};
+let S = { mode: 'phone', preset: 'Loa xịn', vol: 80, virt: 0, feed: 35, ...TONE, ...PRESETS['Loa xịn'][0], eq: [...F] };
+try { const o = JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) S = { ...S, ...o }; } catch { }
+let bypass = false, ctx, node, tap, elSrc, cap, list = [], cur = -1, meter = { l: 0, r: 0, g: 1 }, ready;
+
+/* ---- thông số gửi xuống bộ xử lý ---- */
+const GRID = Array.from({ length: 160 }, (_, i) => 20 * Math.pow(1000, i / 159));
+function params() {
+  const p = { mode: S.mode, bypass };
+  for (const [k, , , u] of KNOBS) p[k] = u === '%' ? S[k] / 100 : S[k];
+  p.vol = p.vol ** 2; S.eq.forEach((v, i) => p['eq' + i] = v); return p;
+}
+function curve(p, fs = ctx ? ctx.sampleRate : 48000) {
+  const c = [...toneStages(p), ...(S.mode === 'small' ? smallHP : [])].map(s => coef(...s, fs));
+  return GRID.map(f => c.reduce((a, k) => a + magDb(k, f, fs), 0));
+}
+let line = [];
+function push() {
+  const p = params(); line = curve(p);
+  p.pre = db2lin(-.5 * Math.max(0, ...line)); // chừa chỗ cho phần tăng, limiter lo phần còn lại
+  if (node) node.port.postMessage(p);
+  try { localStorage.loaXin = JSON.stringify(S); } catch { }
+}
+function say(t) { $('msg').textContent = t || ''; $('msg').hidden = !t; }
+
+/* ---- khởi động âm thanh ---- */
+function start() {
+  return ready ||= (async () => {
+    ctx = new AudioContext({ latencyHint: 'playback' });
+    if (!ctx.audioWorklet) throw Error('Trình duyệt này quá cũ. Hãy dùng Chrome, Edge hoặc Firefox bản mới.');
+    // data: chứ không phải blob: vì Chrome chặn blob khi mở trực tiếp bằng file://
+    await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent($('dsp').textContent));
+    node = new AudioWorkletNode(ctx, 'loa-xin', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
+    node.port.onmessage = e => meter = e.data;
+    tap = ctx.createAnalyser(); tap.fftSize = 8192; tap.smoothingTimeConstant = .75;
+    elSrc = ctx.createMediaElementSource(audio); elSrc.connect(node); node.connect(tap); tap.connect(ctx.destination);
+    push(); requestAnimationFrame(draw);
+  })().catch(e => { ready = null; ctx?.close(); ctx = null; say('Không khởi động được âm thanh: ' + e.message); throw e; });
+}
+
+/* ---- danh sách phát ---- */
+function add(files) {
+  const a = [...files].filter(f => /^(audio|video)\//.test(f.type) || /\.(mp3|flac|wav|m4a|aac|ogg|opus|mp4|webm)$/i.test(f.name));
+  if (!a.length) return say('Không thấy file nhạc nào. Hỗ trợ MP3, FLAC, WAV, M4A, OGG, OPUS.');
+  const first = list.length; list.push(...a.map(f => ({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f) }))); go(first);
+}
+function drawList() {
+  $('listBox').hidden = !list.length;
+  $('list').replaceChildren(...list.map((t, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = t.name; if (i === cur && !cap) b.setAttribute('aria-current', 'true'); b.onclick = () => go(i); li.append(b); return li; }));
+}
+async function go(i) {
+  if (!list[i]) return; stopCapture(); say(); cur = i; audio.src = list[i].url; $('title').textContent = list[i].name; drawList();
+  try { await start(); await ctx.resume(); await audio.play(); } catch (e) { if (e.name === 'NotSupportedError') say(`Trình duyệt không đọc được “${list[i].name}”.`); }
+}
+async function toggle() {
+  if (cap) return stopCapture();
+  if (cur < 0) return $('file').click();
+  if (audio.paused) { try { await start(); await ctx.resume(); await audio.play(); } catch { } } else audio.pause();
+}
+const label = () => $('play').textContent = cap ? 'Dừng lấy tiếng' : audio.paused ? 'Phát' : 'Tạm dừng';
+audio.onplay = audio.onpause = label;
+audio.onended = () => cur + 1 < list.length && go(cur + 1);
+const mmss = s => isFinite(s) ? `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}` : '–';
+audio.ontimeupdate = () => { if (cap) return; $('time').textContent = `${mmss(audio.currentTime)} / ${mmss(audio.duration)}`; $('seek').value = audio.currentTime / audio.duration * 1000 || 0; };
+$('seek').oninput = e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
+$('open').onclick = () => $('file').click(); $('file').onchange = e => { add(e.target.files); e.target.value = ''; };
+$('play').onclick = toggle; $('prev').onclick = () => audio.currentTime > 4 ? audio.currentTime = 0 : go(cur - 1); $('next').onclick = () => go(cur + 1);
+$('bypass').onclick = () => { bypass = !bypass; $('bypass').setAttribute('aria-pressed', bypass); $('bypass').textContent = bypass ? 'Đang nghe tiếng gốc' : 'Nghe tiếng gốc'; push(); };
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); add(e.dataTransfer.files); });
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button,input')) { e.preventDefault(); toggle(); } });
+
+/* ---- lấy tiếng từ tab khác (YouTube, Spotify web...) ---- */
+function stopCapture() { if (!cap) return; cap.src.disconnect(); cap.stream.getTracks().forEach(t => t.stop()); cap = null; $('title').textContent = cur >= 0 ? list[cur].name : 'Đã dừng lấy tiếng'; label(); drawList(); }
+$('capture').onclick = async () => {
+  const md = navigator.mediaDevices;
+  if (!md?.getDisplayMedia || !md.getSupportedConstraints().suppressLocalAudioPlayback) return say('Tính năng này cần Chrome hoặc Edge trên máy tính.');
+  let stream;
+  try {
+    stream = await md.getDisplayMedia({ video: { displaySurface: 'browser', frameRate: 1 }, audio: { suppressLocalAudioPlayback: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' });
+  } catch (e) { if (e.name !== 'NotAllowedError') say('Không lấy được tiếng: ' + e.message); return; }
+  const v = stream.getVideoTracks()[0], a = stream.getAudioTracks()[0], quit = t => { stream.getTracks().forEach(x => x.stop()); say(t); };
+  if (v && v.getSettings().displaySurface !== 'browser') return quit('Hãy chọn một tab, không chọn cửa sổ hay cả màn hình, vì tiếng sẽ bị lặp lại hai lần.');
+  if (!a) return quit('Tab chưa được chia sẻ âm thanh. Thử lại và bật “Chia sẻ cả âm thanh của thẻ”.');
+  try { await start(); await ctx.resume(); } catch { return quit($('msg').textContent); }
+  stopCapture(); audio.pause(); say();
+  const src = ctx.createMediaStreamSource(new MediaStream([a])); src.connect(node); cap = { src, stream };
+  stream.getTracks().forEach(t => t.onended = () => cap?.stream === stream && stopCapture());
+  $('title').textContent = 'Đang xử lý tiếng từ tab trình duyệt'; $('time').textContent = ''; label(); drawList();
+};
+
+/* ---- nhạc mẫu tự tổng hợp ---- */
+function makeDemo() {
+  const fs = 44100, beat = 60 / 112, n = Math.round(fs * beat * 32), L = new Float32Array(n), R = new Float32Array(n), hz = m => 440 * 2 ** ((m - 69) / 12);
+  const put = (t, d, f, pan = 0) => { const s = Math.round(t * fs), e = Math.min(n, s + Math.round(d * fs)), gl = Math.cos((pan + 1) * Math.PI / 4), gr = Math.sin((pan + 1) * Math.PI / 4); for (let i = s; i < e; i++) { const x = (i - s) / fs, v = f(x) * Math.min(1, (e - i) / 300); L[i] += v * gl; R[i] += v * gr; } };
+  const sin = Math.sin, exp = Math.exp, T = 2 * Math.PI, chords = [[57, 60, 64, 67], [53, 57, 60, 64], [48, 55, 60, 64], [55, 59, 62, 65]], root = [33, 29, 36, 31], mel = [76, 0, 72, 74, 76, 79, 0, 74, 72, 0, 69, 72, 74, 0, 71, 67];
+  for (let b = 0; b < 32; b++) {
+    const t = b * beat, c = (b >> 2) % 4, full = b >= 8;
+    if (full || b >= 4) put(t, .35, x => .5 * sin(T * (48 * x + 6 * (1 - exp(-x * 28)))) * exp(-x * 9));
+    if (full && b % 2) put(t, .22, x => (.16 * (Math.random() * 2 - 1) + .1 * sin(T * 190 * x)) * exp(-x * 20));
+    for (const h of [0, .5]) put(t + h * beat, .06, x => (h ? .09 : .04) * (Math.random() * 2 - 1) * exp(-x * 70), h ? .5 : -.4);
+    if (b % 4 === 0) chords[c].forEach((m, i) => put(t, beat * 4, x => { let v = 0; for (let k = 1; k < 7; k++) v += sin(T * hz(m) * k * x * (1 + i * 4e-4)) / k / k; return v * .06 * Math.min(1, x * 8); }, i * .5 - .75));
+    if (full) for (const h of [0, .75, 1.5]) if (h < 1 || b % 2) put(t + (h % 1) * beat, beat * .6, x => .24 * (sin(T * hz(root[c]) * x) + .25 * sin(T * 2 * hz(root[c]) * x)) * exp(-x * 3) * Math.min(1, x * 200));
+    if (b >= 16) { const m = mel[b % 16]; if (m) put(t, beat * 1.4, x => .15 * (sin(T * hz(m) * x) + .3 * sin(T * 3 * hz(m) * x) * exp(-x * 8)) * exp(-x * 3.5) * Math.min(1, x * 300), sin(b) * .5); }
+  }
+  let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
+  const d = new DataView(new ArrayBuffer(44 + n * 4)), w = (o, s) => [...s].forEach((c, i) => d.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); d.setUint32(4, 36 + n * 4, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 2, true); d.setUint32(24, fs, true); d.setUint32(28, fs * 4, true); d.setUint16(32, 4, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 4, true);
+  for (let i = 0; i < n; i++) { d.setInt16(44 + i * 4, L[i] / pk * 23000, true); d.setInt16(46 + i * 4, R[i] / pk * 23000, true); }
+  return URL.createObjectURL(new Blob([d], { type: 'audio/wav' }));
+}
+$('demo').onclick = () => { let i = list.findIndex(t => t.demo); if (i < 0) i = list.push({ name: 'Nhạc mẫu', demo: true, url: makeDemo() }) - 1; go(i); };
+
+/* ---- núm vặn, EQ, nút chọn ---- */
+const ui = {};
+function show() {
+  for (const [k, , max, u] of KNOBS) { const { el, inp, val } = ui[k]; inp.value = S[k]; el.style.setProperty('--v', S[k] / max); val.textContent = u === 'dB' ? `+${(+S[k]).toLocaleString('vi')} dB` : `${Math.round(S[k])}%`; inp.setAttribute('aria-valuetext', val.textContent); }
+  ui.feed.inp.disabled = S.mode !== 'phone';
+  S.eq.forEach((v, i) => { ui.eq[i].inp.value = v; ui.eq[i].num.textContent = (v > 0 ? '+' : '') + (+v).toLocaleString('vi'); });
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.mode)); $('modeHint').textContent = MODES[S.mode][1];
+  document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', b.textContent === S.preset));
+  push(); if (!ctx) draw();
+}
+for (const [k, name, max, u, big] of KNOBS) {
+  const el = document.createElement('div'); el.className = 'knob' + (big ? ' big' : ''); el.title = TIP[k] + '. Kéo lên/xuống để vặn, bấm đúp để về mặc định.';
+  el.innerHTML = `<input type="range" id="k-${k}" min="0" max="${max}" step="${u === 'dB' ? .5 : 1}"><div class="dial"><b></b></div><label for="k-${k}">${name}</label><div class="val"></div>`;
+  const inp = el.firstChild, set = v => { S[k] = Math.max(0, Math.min(max, Math.round(v / inp.step) * inp.step)); if (k in TONE) S.preset = ''; show(); };
+  ui[k] = { el, inp, val: el.lastChild }; $('knobs').append(el); inp.oninput = () => set(+inp.value);
+  let y0, v0;
+  el.onpointerdown = e => { if (inp.disabled || e.button) return; e.preventDefault(); inp.focus({ focusVisible: false }); y0 = e.clientY; v0 = +S[k]; el.setPointerCapture(e.pointerId); };
+  el.onpointermove = e => { if (el.hasPointerCapture(e.pointerId)) set(v0 + (y0 - e.clientY) / 160 * max); };
+  el.ondblclick = () => inp.disabled || set(k === 'vol' ? 80 : MODES[S.mode][0][k] ?? 0);
+}
+ui.eq = EQ_F.map((f, i) => {
+  const d = document.createElement('div'), n = f < 1000 ? f : f / 1000 + 'k'; d.innerHTML = `<span class="num"></span><input type="range" min="-12" max="12" step="0.5" aria-label="${f} Hz"><span>${n}</span>`; $('eq').append(d);
+  const inp = d.children[1]; inp.oninput = () => { S.eq[i] = +inp.value; S.preset = ''; show(); }; return { inp, num: d.firstChild };
+});
+$('flat').onclick = () => { S.eq = [...F]; S.preset = ''; show(); };
+for (const n in PRESETS) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = n; b.onclick = () => { Object.assign(S, TONE, PRESETS[n][0], { eq: [...PRESETS[n][1]], preset: n }); show(); }; $('presets').append(b); }
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { S.mode = b.dataset.m; Object.assign(S, MODES[S.mode][0]); show(); });
+
+/* ---- xuất Equalizer APO (toàn hệ thống Windows) ---- */
+function apoText() {
+  const st = [...toneStages(params()).filter(s => Math.abs(s[2]) > .01), ...(S.mode === 'small' ? smallHP : [])];
+  const pre = -Math.max(0, ...curve(params(), 48000)); // APO không có limiter nên phải hạ đủ
+  return ['# Loa Xin - cau hinh cho Equalizer APO', `Preamp: ${pre.toFixed(1)} dB`, ...st.map((s, i) => `Filter ${i + 1}: ON ${s[0]} Fc ${s[1]} Hz ${s[0] === 'HPQ' ? '' : `Gain ${s[2].toFixed(1)} dB `}Q ${s[3]}`), ''].join('\r\n');
+}
+$('apo').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([apoText()], { type: 'text/plain' })); a.download = 'loa-xin.txt'; a.click(); };
+
+/* ---- màn hình ---- */
+const cv = $('scope'), g = cv.getContext('2d'); let bins, mv = { l: 0, r: 0, g: 0 };
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight, dp = devicePixelRatio || 1; if (cv.width !== Math.round(w * dp) || cv.height !== Math.round(h * dp)) { cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); }
+  g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, w, h);
+  const H = h - 20, X = f => Math.log10(f / 20) / 3 * w, Y = d => H / 2 - d / 24 * H / 2;
+  g.font = '12px "Segoe UI",system-ui,sans-serif'; g.textAlign = 'center';
+  for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) { g.fillStyle = '#12313f'; g.fillRect(X(f), 0, 1, H); g.fillStyle = '#7fb4c8'; g.fillText(f < 1000 ? f : f / 1000 + 'k', X(f), h - 4); }
+  g.fillStyle = '#1d4a5e'; g.fillRect(0, Y(0), w, 1);
+  if (tap) {
+    bins ||= new Float32Array(tap.frequencyBinCount); tap.getFloatFrequencyData(bins);
+    const N = w < 500 ? 40 : 80, bw = w / N, hz = ctx.sampleRate / tap.fftSize; g.fillStyle = '#4f8ba3';
+    for (let i = 0; i < N; i++) {
+      const a = 20 * 1000 ** (i / N) / hz, b = 20 * 1000 ** ((i + 1) / N) / hz; let m = -200;
+      if (b - a < 2) { const c = (a + b) / 2, j = c | 0; m = bins[j] + (bins[j + 1] - bins[j]) * (c - j); } else for (let j = a | 0; j <= b && j < bins.length; j++) m = Math.max(m, bins[j]);
+      const y = Math.max(0, Math.min(1, (m + 85 + i / N * 14) / 75)) * H; g.fillRect(i * bw + 1, H - y, bw - 2, y);
+    }
+  }
+  g.strokeStyle = bypass ? '#4f8ba3' : '#ffb547'; g.lineWidth = 2; g.beginPath(); GRID.forEach((f, i) => g.lineTo(X(f), Math.min(H - 1, Y(bypass ? 0 : line[i])))); g.stroke();
+  const lin = v => v > 1e-3 ? Math.max(0, 1 + 20 * Math.log10(v) / 48) : 0;
+  mv.l = Math.max(lin(meter.l), mv.l - .015); mv.r = Math.max(lin(meter.r), mv.r - .015); mv.g = Math.max(Math.min(1, -20 * Math.log10(meter.g) / 12), mv.g - .02);
+  $('mL').style.transform = `scaleX(${mv.l})`; $('mR').style.transform = `scaleX(${mv.r})`; $('mG').style.transform = `scaleX(${mv.g})`;
+  if (ctx) requestAnimationFrame(draw);
+}
+addEventListener('resize', () => ctx || draw());
+show();
+</script>
+</body>
+</html>
