@@ -12,7 +12,7 @@ Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble
 
 **YouTube, Spotify web...:** bấm **Lấy tiếng từ tab trình duyệt**, chọn tab đang phát và bật chia sẻ âm thanh. Chỉ có trên Chrome/Edge máy tính. Nội dung có bảo vệ bản quyền (DRM) có thể không lấy được.
 
-**Mọi ứng dụng trên Windows:** cài [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), bấm **Tải cấu hình Equalizer APO**, chép `loa-xin.txt` vào thư mục `config` của nó, rồi thêm dòng `Include: loa-xin.txt` vào `config.txt`. File chỉ gồm sub, bass, giọng, treble và EQ. Khi dùng cách này, chọn kiểu "Nguyên bản" trong trang để không bị xử lý hai lần.
+**Mọi ứng dụng trên Windows:** dùng `LoaXin.exe` (xem bên dưới). Cách khác là cài [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), bấm **Tải cấu hình Equalizer APO**, chép `loa-xin.txt` vào thư mục `config` của nó, rồi thêm dòng `Include: loa-xin.txt` vào `config.txt`. File chỉ gồm sub, bass, giọng, treble và EQ. Khi dùng cách này, chọn kiểu "Nguyên bản" trong trang để không bị xử lý hai lần.
 
 ## Lưu ý
 
@@ -20,13 +20,24 @@ Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble
 - Đèn **Chống rè** sáng liên tục nghĩa là đang tăng quá nhiều, nên giảm Sub/Bass hoặc âm lượng.
 - Nghe tai nghe to trong thời gian dài có thể hại thính lực.
 
-## Bản .exe cho Windows
+## Bản .exe cho Windows: xử lý mọi âm thanh trên máy
 
-`LoaXin.exe` chứa sẵn `index.html`. Khi chạy, nó chép giao diện vào `%LocalAppData%\LoaXin` rồi mở thành cửa sổ riêng bằng Edge (hoặc Chrome) có sẵn trên máy. Không cần cài đặt, không cần quyền quản trị. Muốn gỡ thì xóa file `.exe` và thư mục đó.
+Mở `LoaXin.exe` là mọi tiếng đang phát (YouTube, Spotify, game, phim...) được xử lý rồi mới ra loa hoặc tai nghe. Thu nhỏ cửa sổ thì vẫn chạy, đóng cửa sổ thì âm thanh trở lại như cũ. Không cần driver, không cần quyền quản trị. Cần Windows 10 bản 2004 trở lên hoặc Windows 11, và có Edge hoặc Chrome.
+
+**Cách hoạt động:** ứng dụng hạ tiếng gốc của từng chương trình xuống -50 dB, bắt lại tiếng đó, bù đúng mức, xử lý rồi phát ra thiết bị mặc định. Thanh trượt trong Volume Mixer không bị đổi. Trước khi can thiệp, nó tự đo thử bằng một tiếng rất nhỏ; máy nào không đạt thì nó báo và không đụng gì.
+
+**Giới hạn**
+- Tiếng trễ thêm vài chục mili giây; chơi nhạc cụ hoặc game nhịp điệu có thể nhận ra.
+- Mọi tiếng đều dồn về thiết bị phát mặc định.
+- Ứng dụng chiếm riêng loa (WASAPI exclusive, ASIO) không xử lý được.
+- Nếu sau khi mất điện đột ngột có ứng dụng bị nhỏ tiếng: mở ứng dụng đó, mở Loa Xịn rồi đóng lại, mức cũ sẽ được trả về.
+- Đừng dùng cùng lúc với file cấu hình Equalizer APO xuất từ trang web, tiếng sẽ bị xử lý hai lần.
+
+Nhật ký ở `%LocalAppData%\LoaXin\log.txt`. Muốn gỡ thì đóng ứng dụng, xóa file `.exe` và thư mục đó.
 
 File chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC": bấm **More info** rồi **Run anyway**.
 
-Tự đóng gói lại (cần Go): `sh windows/build.sh`, kết quả nằm ở `dist/LoaXin.exe`.
+Tự đóng gói lại (cần Go): `sh windows/build.sh`. Kiểm thử: `cd windows && go test ./dsp ./pipe`. Bộ xử lý có hai bản, `index.html` và `windows/dsp/dsp.go`; bài kiểm thử so từng mẫu giữa hai bản.
 
 ## Đo chất âm
 

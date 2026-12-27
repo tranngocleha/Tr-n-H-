@@ -1,0 +1,394 @@
+// Package dsp là bản Go của bộ xử lý trong index.html (<script id="dsp">). Sửa bên này thì phải sửa bên kia;
+// dsp_test.go đối chiếu hai bản với nhau.
+package dsp
+
+import "math"
+
+const (
+	Vol = iota
+	Pre
+	Sub
+	Bass
+	Deep
+	Virt
+	Voice
+	Treble
+	Width
+	Feed
+	Room
+	Level
+	Eq0
+	on       = Eq0 + 10
+	smallAmt = on + 1
+	soft     = on + 2
+	hug      = on + 3
+	count    = on + 4
+)
+
+var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level",
+	"eq0", "eq1", "eq2", "eq3", "eq4", "eq5", "eq6", "eq7", "eq8", "eq9"}
+
+// Params là thông số do giao diện gửi xuống.
+type Params struct {
+	Mode   string
+	Bypass bool
+	V      [Eq0 + 10]float64
+}
+
+var eqF = [10]float64{31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000}
+
+type coefs [5]float64
+
+func coef(t string, f, g, q, fs float64) coefs {
+	w := 2 * math.Pi * math.Min(f, fs*.45) / fs
+	c, al := math.Cos(w), math.Sin(w)/(2*q)
+	A := math.Pow(10, g/40)
+	s := 2 * math.Sqrt(A) * al
+	var b0, b1, b2, a0, a1, a2 float64
+	switch t {
+	case "PK":
+		b0, b1, b2, a0, a1, a2 = 1+al*A, -2*c, 1-al*A, 1+al/A, -2*c, 1-al/A
+	case "LSC":
+		b0, b1, b2 = A*(A+1-(A-1)*c+s), 2*A*(A-1-(A+1)*c), A*(A+1-(A-1)*c-s)
+		a0, a1, a2 = A+1+(A-1)*c+s, -2*(A-1+(A+1)*c), A+1+(A-1)*c-s
+	case "HSC":
+		b0, b1, b2 = A*(A+1+(A-1)*c+s), -2*A*(A-1+(A+1)*c), A*(A+1+(A-1)*c-s)
+		a0, a1, a2 = A+1-(A-1)*c+s, 2*(A-1-(A+1)*c), A+1-(A-1)*c-s
+	case "LPQ":
+		b0, b1, b2, a0, a1, a2 = (1-c)/2, 1-c, (1-c)/2, 1+al, -2*c, 1-al
+	default:
+		b0, b1, b2, a0, a1, a2 = (1+c)/2, -1-c, (1+c)/2, 1+al, -2*c, 1-al
+	}
+	return coefs{b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0}
+}
+
+type biquad struct {
+	k    coefs
+	x, y float64
+}
+
+func (b *biquad) run(v float64) float64 {
+	o := b.k[0]*v + b.x
+	b.x = b.k[1]*v - b.k[3]*o + b.y
+	b.y = b.k[2]*v - b.k[4]*o
+	return o
+}
+
+type delay struct {
+	b []float64
+	i int
+}
+
+func newDelay(n float64) *delay { return &delay{b: make([]float64, max(1, int(math.Floor(n+.5))))} }
+func (d *delay) peek() float64  { return d.b[d.i] }
+func (d *delay) push(v float64) {
+	d.b[d.i] = v
+	if d.i++; d.i == len(d.b) {
+		d.i = 0
+	}
+}
+func (d *delay) run(v float64) float64 { o := d.b[d.i]; d.push(v); return o }
+
+type limiter struct {
+	n                   int
+	c, sum, env, rel, g float64
+	dl, dr, avg         *delay
+	q                   []float64
+	qt                  []int64
+	h, ln               int
+	t                   int64
+}
+
+func newLimiter(fs, ceil float64) *limiter {
+	n := int(math.Floor(fs*.004 + .5))
+	l := &limiter{n: n, c: ceil, dl: newDelay(float64(n)), dr: newDelay(float64(n)), avg: newDelay(float64(n)),
+		q: make([]float64, n+1), qt: make([]int64, n+1), sum: float64(n), env: 1, rel: 1 - math.Exp(-1/(fs*.12)), g: 1}
+	for i := range l.avg.b {
+		l.avg.b[i] = 1
+	}
+	return l
+}
+func (l *limiter) run(a, b float64) (float64, float64) {
+	m := l.n + 1
+	pk, g := math.Max(math.Abs(a), math.Abs(b)), 1.0
+	if pk > l.c {
+		g = l.c / pk
+	}
+	for l.ln > 0 && l.q[(l.h+l.ln-1)%m] >= g {
+		l.ln--
+	}
+	if l.ln > 0 && l.qt[l.h] <= l.t-int64(m) {
+		l.h = (l.h + 1) % m
+		l.ln--
+	}
+	j := (l.h + l.ln) % m
+	l.ln++
+	l.q[j], l.qt[j] = g, l.t
+	l.t++
+	if mn := l.q[l.h]; mn < l.env {
+		l.env = mn
+	} else {
+		l.env += (mn - l.env) * l.rel
+	}
+	l.sum += l.env - l.avg.run(l.env)
+	l.g = l.sum / float64(l.n)
+	return l.dl.run(a) * l.g, l.dr.run(b) * l.g
+}
+
+// Meter là đỉnh trái/phải và mức limiter kéo xuống kể từ lần đọc trước.
+type Meter struct{ L, R, G float64 }
+
+type Engine struct {
+	fs                 float64
+	target, p, q       [count]float64
+	mode               string
+	ready              bool
+	pmode              string
+	tone               [2][15]biquad
+	hp                 [2][2]biquad
+	sbp, slp, vlp, vbp [3]biquad
+	ff, senv, venv     float64
+	arm                bool
+	shp, rhp           biquad
+	fd                 [2]*delay
+	flp                [2]float64
+	fk, rk             float64
+	rd                 [4]*delay
+	rl                 [4]float64
+	lenv, atk, rls, lk float64
+	xo                 [2][2][4]biquad
+	hold, bg, bk, br   float64
+	hn                 int
+	eb                 [2][2]biquad
+	eenv, menv, eg     float64
+	lim                *limiter
+	dry                [2]*delay
+	M                  Meter
+}
+
+func New(fs float64) *Engine {
+	b := func(t string, f, q float64) biquad { return biquad{k: coef(t, f, 0, q, fs)} }
+	e := &Engine{fs: fs, ff: 1, bg: 1, eg: 1, M: Meter{G: 1}}
+	for i := range e.hp {
+		e.hp[i] = [2]biquad{b("HPQ", 80, .541), b("HPQ", 80, 1.307)}
+		e.eb[i] = [2]biquad{b("HPQ", 5200, .6), b("LPQ", 9500, .6)}
+		for j, f := range [2]float64{140, 260} {
+			e.xo[j][i] = [4]biquad{b("LPQ", f, .7071), b("LPQ", f, .7071), b("HPQ", f, .7071), b("HPQ", f, .7071)}
+		}
+		e.fd[i] = newDelay(fs * .00028)
+	}
+	e.sbp = [3]biquad{b("HPQ", 50, .707), b("LPQ", 110, .707), b("LPQ", 110, .707)}
+	e.slp = [3]biquad{b("LPQ", 62, .707), b("LPQ", 62, .707), b("HPQ", 22, .707)}
+	e.vlp = [3]biquad{b("LPQ", 110, .707), b("LPQ", 110, .707), b("HPQ", 28, .707)}
+	e.vbp = [3]biquad{b("HPQ", 95, .707), b("HPQ", 95, .707), b("LPQ", 420, .707)}
+	e.shp, e.rhp = b("HPQ", 160, .6), b("HPQ", 220, .7)
+	for i, s := range [4]float64{.0231, .0317, .0413, .0539} {
+		e.rd[i] = newDelay(s * fs)
+	}
+	k := func(sec float64) float64 { return 1 - math.Exp(-1/(fs*sec)) }
+	e.fk, e.rk = 1-math.Exp(-2*math.Pi*700/fs), 1-math.Exp(-2*math.Pi*4500/fs)
+	e.atk, e.rls, e.lk, e.bk, e.br = k(.004), k(.08), k(.15), k(.006), k(.15)
+	e.lim = newLimiter(fs, math.Pow(10, -1./20))
+	e.dry = [2]*delay{newDelay(float64(e.lim.n)), newDelay(float64(e.lim.n))}
+	return e
+}
+
+func (e *Engine) Set(p Params) {
+	t := &e.target
+	copy(t[:], p.V[:])
+	t[on], t[smallAmt] = 1, 0
+	if p.Bypass {
+		t[on] = 0
+	}
+	if p.Mode == "small" {
+		t[smallAmt] = 1
+	}
+	if p.Mode != "phone" {
+		t[Feed] = 0
+	}
+	t[soft] = math.Min(1, (p.V[Treble]+p.V[Voice])/4)
+	lo := math.Max(0, math.Max(math.Max(p.V[Eq0], p.V[Eq0+1]), math.Max(p.V[Eq0+2], p.V[Eq0+3])))
+	t[hug] = math.Min(1, (p.V[Sub]+p.V[Bass]+lo)/4+p.V[Deep]+p.V[Virt]+p.V[Level])
+	e.mode = p.Mode
+	if !e.ready {
+		e.ready, e.p, e.pmode = true, *t, p.Mode
+		e.update()
+	}
+}
+
+func (e *Engine) update() {
+	small, p := e.mode == "small", &e.p
+	set := func(i int, t string, f, g, q float64) {
+		k := coef(t, f, g, q, e.fs)
+		e.tone[0][i].k, e.tone[1][i].k = k, k
+	}
+	for i, f := range eqF {
+		set(i, "PK", f, p[Eq0+i], 1.41)
+	}
+	sf, bf, mud := 55., 100., .12*p[Bass]
+	if small {
+		sf, bf, mud = 110, 180, .5*p[Bass]+.25*p[Sub]
+	}
+	set(10, "LSC", sf, p[Sub], .8)
+	set(11, "PK", bf, p[Bass], .9)
+	set(12, "PK", 300, -.35*p[Voice]-mud, 1)
+	set(13, "PK", 2800, p[Voice], .8)
+	set(14, "HSC", 8000, p[Treble], .7)
+}
+
+func run3(b *[3]biquad, v float64) float64 { return b[2].run(b[1].run(b[0].run(v))) }
+
+// Process xử lý tại chỗ một khối ngắn (nên là 128 mẫu).
+func (e *Engine) Process(L, R []float64) {
+	N := len(L)
+	if !e.ready {
+		clear(L)
+		clear(R)
+		return
+	}
+	p, q := &e.p, &e.q
+	k, dirty := 1-math.Exp(-float64(N)/(e.fs*.02)), e.pmode != e.mode
+	*q = *p
+	for i := range p {
+		if d := e.target[i] - p[i]; d != 0 {
+			dirty = true
+			if math.Abs(d) < 1e-4 {
+				p[i] = e.target[i]
+			} else {
+				p[i] += d * k
+			}
+		}
+	}
+	e.pmode = e.mode
+	if dirty {
+		e.update()
+	}
+	xo := &e.xo[0]
+	if e.mode == "small" {
+		xo = &e.xo[1]
+	}
+	for i := 0; i < N; i++ {
+		z := float64(i) / float64(N)
+		v := func(n int) float64 { return q[n] + (p[n]-q[n])*z }
+		il, ir := L[i], R[i]
+		vol, pre := v(Vol), v(Pre)
+		l, r := il*pre+1e-18, ir*pre+1e-18
+		for j := range e.tone[0] {
+			l, r = e.tone[0][j].run(l), e.tone[1][j].run(r)
+		}
+		mono := (l + r) * .5
+
+		s := run3(&e.sbp, mono)
+		a := math.Abs(s)
+		if a > e.senv {
+			e.senv += (a - e.senv) * e.atk
+		} else {
+			e.senv += (a - e.senv) * e.rls
+		}
+		if s < -.2*e.senv {
+			e.arm = true
+		} else if s >= 0 && e.arm {
+			e.arm, e.ff = false, -e.ff
+		}
+		s = run3(&e.slp, s*e.ff) * v(Deep) * 2.6
+
+		b := run3(&e.vlp, mono)
+		a = math.Abs(b)
+		if a > e.venv {
+			e.venv += (a - e.venv) * e.atk
+		} else {
+			e.venv += (a - e.venv) * e.rls
+		}
+		x := 0.
+		if e.venv > 1e-6 {
+			x = math.Max(-1, math.Min(1, b/e.venv))
+		}
+		b = run3(&e.vbp, e.venv*((2*x*x-1)*.8+(4*x*x*x-3*x)*.5)) * v(Virt) * 1.6
+
+		l += s
+		r += s
+		sm := v(smallAmt)
+		hl, hr := e.hp[0][1].run(e.hp[0][0].run(l)), e.hp[1][1].run(e.hp[1][0].run(r))
+		l += (hl-l)*sm + b
+		r += (hr-r)*sm + b
+
+		sd := e.shp.run((l-r)*.5) * v(Width)
+		l += sd
+		r -= sd
+
+		f := &e.flp
+		f[0] += (l - f[0]) * e.fk
+		f[1] += (r - f[1]) * e.fk
+		dl, dr, fa := e.fd[0].run(f[0]), e.fd[1].run(f[1]), v(Feed)*.45
+		l += (dr - f[0]) * fa
+		r += (dl - f[1]) * fa
+
+		d, t, ri, room := &e.rd, &e.rl, e.rhp.run((l+r)*.5), v(Room)*.5
+		for j := range t {
+			t[j] += (d[j].peek() - t[j]) * e.rk
+		}
+		h0, h1, h2, h3 := t[0]+t[1], t[0]-t[1], t[2]+t[3], t[2]-t[3]
+		d[0].push(ri + (h0+h2)*.39)
+		d[1].push(ri + (h1+h3)*.39)
+		d[2].push(ri + (h0-h2)*.39)
+		d[3].push(ri + (h1-h3)*.39)
+		l += (t[0] - t[2]) * room
+		r += (t[1] - t[3]) * room
+
+		xl, xr := &xo[0], &xo[1]
+		bl, br := xl[1].run(xl[0].run(l)), xr[1].run(xr[0].run(r))
+		l, r = xl[3].run(xl[2].run(l)), xr[3].run(xr[2].run(r))
+
+		el, er := e.eb[0][1].run(e.eb[0][0].run(l)), e.eb[1][1].run(e.eb[1][0].run(r))
+		me, he := (l*l+r*r)*.5, (el*el+er*er)*.5
+		if he > e.eenv {
+			e.eenv += (he - e.eenv) * e.atk
+		} else {
+			e.eenv += (he - e.eenv) * e.rls
+		}
+		e.menv += (math.Max(0, me-he) - e.menv) * e.lk
+		th, eg := .3*e.menv+4e-4, 1.
+		if e.eenv > th {
+			eg = math.Max(.4, math.Pow(th/e.eenv, .35))
+		}
+		e.eg += (eg - e.eg) * e.atk
+		ec := (1 - e.eg) * v(soft)
+		l -= el * ec
+		r -= er * ec
+
+		e.lenv += ((l*l+r*r)*.5 - e.lenv) * e.lk
+		lg := vol
+		if lv := v(Level); lv > 0 {
+			over := 10*math.Log10(e.lenv+1e-9) + 30
+			lg *= math.Exp(lv * (8 - math.Max(0, over)*.65) * .11512925464970228)
+		}
+
+		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
+		if a >= e.hold {
+			e.hold, e.hn = a, 0
+		} else if e.hn++; float64(e.hn) > e.fs*.02 {
+			if a > e.hold*.5 {
+				e.hold = a
+			} else {
+				e.hold *= .9995
+			}
+		}
+		bt := 1.
+		if e.hold > .5 {
+			bt = math.Pow(.5/e.hold, .85*p[hug])
+		}
+		if bt < e.bg {
+			e.bg += (bt - e.bg) * e.bk
+		} else {
+			e.bg += (bt - e.bg) * e.br
+		}
+		ol, or := e.lim.run((l+bl*e.bg)*lg, (r+br*e.bg)*lg)
+		yl, yr, w := e.dry[0].run(il*vol), e.dry[1].run(ir*vol), v(on)
+		L[i], R[i] = yl+(ol-yl)*w, yr+(or-yr)*w
+		m := &e.M
+		m.L, m.R = math.Max(m.L, math.Abs(L[i])), math.Max(m.R, math.Abs(R[i]))
+		if w > .5 {
+			m.G = math.Min(m.G, e.lim.g)
+		}
+	}
+}
