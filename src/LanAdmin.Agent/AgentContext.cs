@@ -23,6 +23,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
     private readonly AgentServer _server;
     private readonly CancellationTokenSource _stop = new();
     private readonly ActivityRecorder _activity = new();
+    private readonly FileWatcher _files;
 
     public AgentContext(AgentCredential credential, IPAddress address)
     {
@@ -60,6 +61,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         _banner = new BannerForm { BackColor = Color.Firebrick, Size = new Size(520, 34) };
         _banner.Controls.Add(_bannerText);
 
+        _files = new FileWatcher(text => _tray.ShowBalloonTip(5000, "LanAdmin", text, ToolTipIcon.Warning));
         _server = new AgentServer(credential, this, address, Ports.Control);
         _server.Start();
         _ = RunDiscoveryAsync();
@@ -85,7 +87,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
 
     private async Task RunDiscoveryAsync()
     {
-        try { await Discovery.RespondAsync(Ports.Control, _stop.Token); }
+        try { await Discovery.RespondAsync(Ports.Control, _stop.Token, latestAlert: () => _files.Alerts.Latest); }
         catch (System.Net.Sockets.SocketException e)
         {
             _tray.ShowBalloonTip(5000, "LanAdmin", $"Không bật được chức năng tìm máy: {e.Message}", ToolTipIcon.Warning);
@@ -108,6 +110,12 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
     }
 
     public void SetMute(bool on) => SystemSound.Mute(on);
+
+    public FileAlert[] GetAlerts() => _files.Alerts.All();
+
+    public ChatOnly GetChatOnly() => _files.ChatOnly;
+
+    public void SetChatOnly(ChatOnly apps) => _files.ChatOnly = apps;
 
     public void SetBlank(bool on) => _ui.BeginInvoke(() =>
     {
@@ -205,6 +213,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         _stop.Cancel();
         _server.Dispose();
         _activity.Dispose();
+        _files.Dispose();
         _blank?.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
