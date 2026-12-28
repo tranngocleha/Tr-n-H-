@@ -7,7 +7,7 @@
 <style>
 :root{
   --room:#30373d; --metal:#d3d7da; --metal-hi:#e9ecee; --metal-lo:#b4babf;
-  --ink:#1b2125; --ink-2:#4a545b; --glass:#06141b; --glow:#7fdcff; --glow-dim:#4f8ba3; --amber:#ffb547;
+  --ink:#1b2125; --ink-2:#4a545b; --mo:#a9a6a0; --amber:#ffb547;
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -22,17 +22,30 @@ h2{font-size:15px;font-weight:600;margin:0}
 .btn{background:linear-gradient(#fff,#dfe3e5);border:1px solid #8c959b;border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
 .btn:hover{background:#fff}
 .btn.main,.btn[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.glass{background:var(--glass);color:var(--glow);border-radius:8px;padding:14px 16px;box-shadow:0 0 0 1px #000,0 2px 14px #000c inset}
+.glass{background:radial-gradient(120% 130% at 50% 45%,#191a21,#0b0c10 62%);color:#f3efe8;border-radius:8px;padding:14px 16px;position:relative;height:400px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 0 0 1px #000,0 2px 14px #000c inset}
 .now{display:flex;gap:16px;align-items:baseline;justify-content:space-between}
 #title{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #time,.val,.num{font-variant-numeric:tabular-nums}
-#scope{display:block;width:100%;height:200px;margin:8px 0}
-.meters{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:13px;align-items:center}
-.bar{height:8px;background:#0e2935;border-radius:2px;overflow:hidden}
-.bar i{display:block;height:100%;width:100%;background:var(--glow);transform:scaleX(0);transform-origin:left}
-.bar.gr i{background:var(--amber)}
+#time{color:var(--mo);white-space:nowrap}
+#scope{position:absolute;inset:0;width:100%;height:100%;border-radius:8px}
+.now,.duoi{position:relative;text-shadow:0 1px 6px #000}
+#cong{display:block;width:100%;height:120px;margin-top:12px}
+.duoi{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;font-size:13px;color:var(--mo)}
+#hinh{display:flex;gap:4px;margin-right:auto}
+#hinh button{border:0;background:none;color:var(--mo);border-radius:6px;padding:8px 12px;min-height:36px;cursor:pointer}
+#hinh button:hover{color:#fff}#hinh button[aria-pressed=true]{background:#ffffff1f;color:#fff}
+.glass :focus-visible{outline-color:#fff}
+.muc{display:grid;grid-template-columns:auto 110px;gap:4px 8px;align-items:center;line-height:1}
+.bar{height:4px;background:#ffffff1a;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:#f3efe8;transform:scaleX(0);transform-origin:left}
+.den{display:flex;align-items:center;gap:7px}.den i{width:9px;height:9px;border-radius:50%;background:var(--amber);opacity:.18}
 .transport{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 20px}
 .transport .btn{min-width:44px}
+#yt{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#ytQ{flex:1 1 260px;min-width:0;min-height:44px;padding:8px 14px;border:1px solid #6d777e;border-radius:6px;background:#fff}
+#ytQ::placeholder{color:#5d676e}
+.btn.do{background:#c4161c;border-color:#8f0f14;color:#fff}.btn.do:hover{background:#a81217}
+#ytMau{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 #seek{flex:1 1 200px;accent-color:var(--ink);min-width:120px;height:30px}
 .row{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
 .block{border-top:1px solid #8f989e;box-shadow:0 1px 0 #fff9 inset;padding:16px 0}
@@ -71,11 +84,11 @@ h2{font-size:15px;font-weight:600;margin:0}
 #list button:hover{background:#fff8}
 #list button[aria-current=true]{background:var(--ink);color:#fff}
 #msg{background:#fff3d6;border:1px solid #a56a00;border-radius:6px;padding:10px 14px;margin:0 0 14px}
-body.drop .amp{outline:4px dashed var(--glow)}
+body.drop .amp{outline:4px dashed var(--amber)}
 @media(max-width:640px){#presets{grid-template-columns:1fr 1fr}#taste,#canBox{margin-left:0}
   body{padding:0}.amp{border-radius:0;padding:14px}
   .ctl{grid-template-columns:1fr}
-  .eq{gap:0}.eq span{font-size:12px}#scope{height:150px}
+  .eq{gap:0}.eq span{font-size:12px}#hinh{width:100%}.glass{height:350px}#hinh button{padding:8px 9px}
 }
 </style>
 </head>
@@ -91,12 +104,12 @@ body.drop .amp{outline:4px dashed var(--glow)}
   <p id="msg" role="status" hidden></p>
 
   <section class="glass" aria-label="Màn hình">
-    <div class="now"><div id="title">Chưa có nhạc – bấm “Mở nhạc” hoặc kéo thả file vào đây</div><div id="time"></div></div>
-    <canvas id="scope" role="img" aria-label="Phổ âm thanh và đường cong chỉnh âm"></canvas>
-    <div class="meters">
-      <span>Trái</span><div class="bar"><i id="mL"></i></div>
-      <span>Phải</span><div class="bar"><i id="mR"></i></div>
-      <span>Chống rè</span><div class="bar gr"><i id="mG"></i></div>
+    <div class="now"><div id="title">Chưa có nhạc. Bấm “Mở nhạc” hoặc kéo thả file vào đây</div><div id="time"></div></div>
+    <canvas id="scope" role="img" aria-label="Hình chuyển động theo nhạc"></canvas>
+    <div class="duoi">
+      <div id="hinh" role="group" aria-label="Kiểu hình"></div>
+      <div class="muc"><span>Trái</span><div class="bar"><i id="mL"></i></div><span>Phải</span><div class="bar"><i id="mR"></i></div></div>
+      <div class="den" title="Sáng khi ứng dụng đang giữ cho loa không bị rè"><i id="mG"></i>Chống rè</div>
     </div>
   </section>
 
@@ -108,6 +121,13 @@ body.drop .amp{outline:4px dashed var(--glow)}
     <span id="spacer" hidden style="flex:1"></span>
     <button class="btn" id="bypass" aria-pressed="false">Nghe tiếng gốc</button>
   </div>
+
+  <section class="block" id="ytBox">
+    <div class="row"><h2 style="margin-right:auto">Nghe nhạc trên YouTube</h2><button class="btn" id="ytDong" hidden>Đóng YouTube</button><button class="btn" id="ytMo">Mở YouTube</button></div>
+    <form id="yt"><input id="ytQ" type="search" autocomplete="off" maxlength="300" aria-label="Tìm trên YouTube" placeholder="Tên bài, ca sĩ, hoặc dán đường dẫn YouTube"><button class="btn do">Tìm và nghe</button></form>
+    <div id="ytMau"><span>Mở nhanh, tự chỉnh âm luôn:</span></div>
+    <p class="hint" id="ytNote" role="status"></p>
+  </section>
 
   <section class="block">
     <div class="row"><h2>Bạn đang nghe gì?</h2><button class="btn" id="taste">Chỉnh theo tai bạn</button><button class="btn" id="auto"></button></div>
@@ -162,6 +182,7 @@ body.drop .amp{outline:4px dashed var(--glow)}
 
   <section class="block">
     <div class="row"><h2>Equalizer 10 dải</h2><button class="btn" id="flat">Đưa về 0</button></div>
+    <canvas id="cong" role="img" aria-label="Đường cong chỉnh âm hiện tại"></canvas>
     <div class="eq" id="eq"></div>
   </section>
 
@@ -501,9 +522,9 @@ const MODES = {
 // loa nhỏ: vốn nhỏ tiếng nên to thêm; Siêu bass dừng ở 35% vì loa quá nhỏ, đẩy nữa là rè
 const theoLoa = (m, n) => { const p = { ...TONE, ...PRESETS[n][0] }; return m === 'small' && n !== 'Nguyên bản' ? { amp: p.amp + 50, mega: Math.min(p.mega, 35) } : {}; };
 const VER = 36; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
-let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {} };
+let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {}, hinh: 'loa' };
 // bản cũ: giữ thiết bị, âm lượng và những gì đã chỉnh tay; thể loại thì lấy mức mới
-try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0 }), ...o, ver: VER }; } } catch { }
+try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, hinh: o.hinh || 'loa', ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0 }), ...o, ver: VER }; } } catch { }
 let dev = null, measuring = false, micNote = '', ca = null, thu = null, tt = null, bypass = false, ctx, node, tap, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
 
 /* ---- thông số gửi xuống bộ xử lý ---- */
@@ -659,6 +680,7 @@ function show() {
   const N = { bass: 'trầm', voice: 'giọng', treble: 'sáng', width: 'rộng', punch: 'lực trống' }, w = Object.entries(S.taste).filter(([, v]) => v).map(([k, v]) => `${N[k]} ${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString('vi')}${k === 'width' || k === 'punch' ? '%' : ' dB'}`);
   $('ttDone').textContent = tt ? 'Mở một bài bạn thuộc, nghe đoạn điệp khúc, bấm qua lại hai mẫu rồi chọn.' : w.length ? `Đang theo gu của bạn: ${w.join(', ')}. Áp dụng cho mọi thể loại.` : '';
   if (!tt && w.length) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Xóa gu'; b.onclick = () => { S.taste = {}; show(); }; $('ttDone').append(b); }
+  document.querySelectorAll('#hinh button').forEach(b => b.setAttribute('aria-pressed', b.dataset.h === S.hinh));
   $('taste').setAttribute('aria-pressed', !!tt); fixNote();
   push(); if (!ctx && !raf) draw();
 }
@@ -867,46 +889,116 @@ function apoText() {
 }
 $('apo').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([apoText()], { type: 'text/plain' })); a.download = 'loa-xin.txt'; a.click(); };
 
-/* ---- màn hình ---- */
-const cv = $('scope'), g = cv.getContext('2d'); let raf, bins, mv = { l: 0, r: 0, g: 0 };
+/* ---- hình theo nhạc: màng loa rung theo trống, sóng tỏa hai bên; màu đổi theo thể loại ---- */
+const cv = $('scope'), g = cv.getContext('2d'), NB = 48, HINH = { loa: 'Màng loa', song: 'Sóng nhạc', cot: 'Cột nhạc' };
+const MAU = { // hai màu: phần trầm, phần cao
+  '': ['#ff9d5c', '#ffd9a0'], 'Nhạc cách mạng': ['#ff5a47', '#ffd166'], 'Dân ca': ['#4fc48a', '#e6e07a'], 'Bolero / nhạc vàng': ['#f0a03c', '#ffe2a8'], 'Cải lương / vọng cổ': ['#e8618c', '#ffd08a'], 'Nhạc trẻ': ['#ff7a9c', '#8fd3ff'],
+  'DJ / Vinahouse': ['#ff3d81', '#4de1ff'], 'EDM / Remix': ['#5b7cff', '#5ff0d0'], 'Rap / Hip-hop': ['#ff7a2f', '#ffe14d'], 'Rock': ['#ff4b3a', '#ffb199'], 'Acoustic': ['#d9a066', '#bfe3b4'], 'Cổ điển / không lời': ['#8fb0ff', '#f3e3c0'], 'Nghe khuya': ['#6f7fd6', '#b9c4ff'], phim: ['#3fa7ff', '#ffb15e'],
+};
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), it = matchMedia('(prefers-reduced-motion: reduce)');
+let raf, bins, mv = { l: 0, r: 0, g: 0 }, mau = MAU[''].map(rgb), pho = Array(NB).fill(0), dinh = Array(NB).fill(0), vet = [], top_ = .6, bassTB = 0, day = 0, luc = 0, vetAt = 0;
+const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`, tron = t => { const c = mau[0].map((v, i) => v + (mau[1][i] - v) * t), tb = (c[0] + c[1] + c[2]) / 3; return c.map(v => Math.max(0, Math.min(255, tb + (v - tb) * 1.3))); }; // pha hai màu, giữ cho khỏi xám
+// phổ 0..1 đã làm mượt, tự co giãn theo độ to của bài để nhạc nhỏ vẫn thấy chuyển động
+function docPho(dt) {
+  const live = NAT && audio.paused, raw = pho.map((_, i) => {
+    const a0 = 32 * 500 ** (i / NB), b0 = 32 * 500 ** ((i + 1) / NB), tilt = i / NB * 14; let m = -200;
+    if (live) { if (nat) { const n = nat.b.length, p = f => Math.log(f / 20) / Math.log(1000) * n, a = p(a0), b = p(b0); for (let j = a | 0; j <= b && j < n; j++) m = Math.max(m, nat.b[j]); } }
+    else if (tap) { if (!i) { bins ||= new Float32Array(tap.frequencyBinCount); tap.getFloatFrequencyData(bins); } const hz = ctx.sampleRate / tap.fftSize; for (let j = Math.round(a0 / hz); j <= Math.max(Math.round(a0 / hz), b0 / hz) && j < bins.length; j++) m = Math.max(m, bins[j]); }
+    return Math.max(0, Math.min(1, (m + 85 + tilt) / 75));
+  });
+  top_ += (Math.max(.42, ...raw) - top_) * (1 - Math.exp(-dt / (Math.max(...raw) > top_ ? .15 : 3)));
+  raw.forEach((v, i) => { const x = Math.max(0, (v / top_ - .32) / .68) ** 1.5; pho[i] += (x - pho[i]) * (1 - Math.exp(-dt / (x > pho[i] ? .035 : .16))); dinh[i] = Math.max(pho[i], dinh[i] - dt * .45); });
+  const b = raw.slice(1, 12).reduce((a, v) => a + (v / top_) ** 2, 0) / 11, nhip = Math.max(0, b - bassTB); bassTB += (b - bassTB) * (1 - Math.exp(-dt / .5));
+  const dich = Math.min(1, b * .45 + nhip * 2.6) * (Math.max(...raw) > .2 ? 1 : 0) * (it.matches ? .25 : 1); day += (dich - day) * (1 - Math.exp(-dt / (dich > day ? .03 : .14)));
+  luc += (pho.reduce((a, v) => a + v, 0) / NB - luc) * (1 - Math.exp(-dt / .3));
+}
+function congMuot(p) { g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.lineTo(...p[p.length - 1]); }
+const VE = {
+  loa(w, h, t) {
+    const cx = w / 2, cy = h / 2, R = Math.min(h * .31, w * .2), T = Math.PI * 2, het = w / 2 - R * .8;
+    g.globalCompositeOperation = 'lighter';
+    // sóng tỏa hai bên: trầm sát loa, cao ra mép; vệt cũ mờ dần tạo chiều sâu
+    [[vet[9], .1, 1.35], [vet[4], .17, 1.15], [pho, .5, 1]].forEach(([p, a, k], lop) => p && [-1, 1].forEach(s => {
+      const xs = i => cx + s * (R * .8 + het * i / (NB - 1)), cao = i => (1.2 + p[i] * h * .3 * k * Math.sin(Math.PI * Math.min(1, (i + 2) / 8) / 2) * (1 - (i / NB) ** 3)) * (1 + (it.matches ? 0 : .12 * Math.sin(i * .7 - t * 3 + lop)));
+      const gr = g.createLinearGradient(xs(0), 0, xs(NB - 1), 0); gr.addColorStop(0, css(tron(0), a)); gr.addColorStop(.55, css(tron(.7), a * .8)); gr.addColorStop(1, css(tron(1), 0));
+      const tren = pho.map((_, i) => [xs(i), cy - cao(i)]), duoi = pho.map((_, i) => [xs(i), cy + cao(i)]);
+      g.fillStyle = gr; g.beginPath(); congMuot(tren); g.lineTo(...duoi[NB - 1]); for (const q of duoi.reverse()) g.lineTo(...q); g.closePath(); g.fill();
+      if (lop === 2) { g.strokeStyle = gr; g.lineWidth = 1.5; g.beginPath(); congMuot(tren); g.stroke(); g.beginPath(); congMuot(duoi); g.stroke(); }
+    }));
+    // quầng sáng sau loa
+    const q = g.createRadialGradient(cx, cy, R * .8, cx, cy, h * (.46 + .04 * day)); q.addColorStop(0, css(tron(.1), .16 + .4 * day)); q.addColorStop(1, css(tron(.1), 0)); g.fillStyle = q; g.beginPath(); g.arc(cx, cy, h / 2, 0, T); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    const vong = (r, a, b, y = -.35) => { const k = g.createRadialGradient(cx + r * y, cy + r * y, r * .05, cx, cy, r); k.addColorStop(0, a); k.addColorStop(1, b); g.fillStyle = k; g.beginPath(); g.arc(cx, cy, r, 0, T); g.fill(); };
+    vong(R, '#4a4c55', '#15161b'); g.strokeStyle = css(tron(.25), .35 + .65 * day); g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R - 1, 0, T); g.stroke();
+    vong(R * .92, '#0b0c0f', '#1d1e24'); vong(R * (.86 + .025 * day), '#2b2c34', '#090a0d', .2); // viền, gân cao su
+    const m = R * (.74 + .05 * day); vong(m, css(mau[0].map(v => v * .05 + 8)), css(mau[0].map(v => v * (.17 + .4 * day) + 22)), .1); // màng loa
+    g.strokeStyle = '#ffffff12'; g.lineWidth = 1; for (let i = 3; i < 9; i++) { g.beginPath(); g.arc(cx, cy, m * (i / 9) ** (1 - .2 * day), 0, T); g.stroke(); }
+    const n = R * (.27 + .055 * day); vong(n * 1.14, '#0a0a0c', '#000'); vong(n, css(tron(.45).map(v => v * .75 + 60)), css(mau[0].map(v => v * .34)), -.4); // nắp giữa
+  },
+  song(w, h) {
+    const n = vet.length; for (let k = n - 1; k >= 0; k -= 2) {
+      const z = 1 - k / 44, rong = w * (.62 + .38 * z), x0 = (w - rong) / 2, y0 = h * (.4 + .46 * z * z), p = vet[k], M = NB * 2 - 4;
+      const pt = Array.from({ length: M + 1 }, (_, i) => { const u = i / M * 2 - 1, c = Math.abs(u) * (NB - 1), j = Math.min(NB - 2, c | 0), v = p[j] + (p[j + 1] - p[j]) * (c - j); return [x0 + rong * i / M, y0 - v * h * .36 * (.5 + .5 * z) * (1 - u ** 6)]; });
+      const gr = g.createLinearGradient(x0, 0, x0 + rong, 0), a = .12 + .88 * z ** 3; gr.addColorStop(0, css(tron(1), 0)); gr.addColorStop(.22, css(tron(.85), a)); gr.addColorStop(.5, css(tron(0), a)); gr.addColorStop(.78, css(tron(.85), a)); gr.addColorStop(1, css(tron(1), 0));
+      g.beginPath(); congMuot(pt); g.lineTo(x0 + rong, y0 + h * .1); g.lineTo(x0, y0 + h * .1); g.closePath(); const nen = g.createLinearGradient(x0, 0, x0 + rong, 0); nen.addColorStop(0, '#0d0e1200'); nen.addColorStop(.2, '#0d0e12'); nen.addColorStop(.8, '#0d0e12'); nen.addColorStop(1, '#0d0e1200'); g.fillStyle = nen; g.fill();
+      g.beginPath(); congMuot(pt); g.strokeStyle = gr; g.lineWidth = k < 2 ? 2.5 : 1.3; g.stroke();
+    }
+  },
+  cot(w, h) {
+    const n = w < 500 ? 24 : NB, b = (w - 32) / n, d = Math.max(3, b * .58), san = h * .72, le = 16;
+    for (let i = 0; i < n; i++) {
+      const j = i * NB / n | 0, v = n < NB ? Math.max(pho[j], pho[j + 1]) : pho[j], pk = n < NB ? Math.max(dinh[j], dinh[j + 1]) : dinh[j], c = tron(i / (n - 1)), x = le + i * b + (b - d) / 2, cao = Math.max(d * .5, v * san * .82);
+      let gr = g.createLinearGradient(0, san - cao, 0, san); gr.addColorStop(0, css(c)); gr.addColorStop(1, css(c, .28)); g.fillStyle = gr; g.beginPath(); g.roundRect(x, san - cao, d, cao, [d / 2, d / 2, 2, 2]); g.fill();
+      g.fillStyle = css(c, .85); g.beginPath(); g.roundRect(x, san - Math.max(d * .5, pk * san * .82) - 7, d, 3, 1.5); g.fill();
+      gr = g.createLinearGradient(0, san + 4, 0, san + h * .12); gr.addColorStop(0, css(c, .22)); gr.addColorStop(1, css(c, 0)); g.fillStyle = gr; g.fillRect(x, san + 4, d, Math.min(h * .12 - 4, cao * .4));
+    }
+  },
+};
+// đường cong chỉnh âm, vẽ ngay trên bảng Equalizer
+const cvE = $('cong'), gE = cvE.getContext('2d');
+function khung(c, x) { const w = c.clientWidth, h = c.clientHeight, dp = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * dp) || c.height !== Math.round(h * dp)) { c.width = Math.round(w * dp); c.height = Math.round(h * dp); } x.setTransform(dp, 0, 0, dp, 0, 0); x.clearRect(0, 0, w, h); return [w, h]; }
+function veCong(ac) {
+  const [w, h] = khung(cvE, gE), H = h, X = f => (Math.log2(f / 31.25) + .5) / 10 * w, Y = d => H / 2 - d / 24 * H / 2, fs = ctx ? ctx.sampleRate : 48000, ak = autoStages(ac).map(s => coef(...s, fs));
+  gE.fillStyle = '#1b212522'; for (const f of EQ_F) gE.fillRect(X(f), 0, 1, H); // mỗi vạch thẳng với một thanh kéo bên dưới
+  gE.fillStyle = '#1b212555'; gE.fillRect(0, Y(0), w, 1); gE.strokeStyle = '#087aa8'; gE.lineWidth = 2.5; gE.beginPath();
+  GRID.forEach((f, i) => gE.lineTo(X(f), Math.max(2, Math.min(H - 1, Y(bypass ? 0 : line[i] + ak.reduce((a, k) => a + magDb(k, f, fs), 0)))))); gE.stroke();
+}
 // nói cho người nghe biết ứng dụng đang tự bù gì cho bài này
 let noteAt = 0;
 function autoNote(a) {
-  if (performance.now() - noteAt < 500) return; noteAt = performance.now();
+  if (performance.now() - noteAt < 500) return; noteAt = performance.now(); veCong(a);
   const say = (v, up, down) => Math.abs(v) >= .75 ? `${v > 0 ? up : down} ${Math.abs(v).toFixed(0)} dB` : '', w = [say(a[0], 'thêm trầm', 'bớt trầm'), say(a[1], 'thêm độ rõ', 'bớt gắt'), say(a[2], 'thêm sáng', 'bớt chói'), say(a[3], 'to thêm', '')].filter(Boolean);
   const t = !S.auto ? '' : bypass ? 'Đang nghe tiếng gốc.' : w.length ? `Đang tự cân bài này: ${w.join(', ')}.` : 'Tự cân đang bật, sẽ bù khi bài hát thiếu hoặc thừa âm nào.';
   if ($('autoNote').textContent !== t) $('autoNote').textContent = t;
 }
-function draw() {
-  cancelAnimationFrame(raf);
-  const w = cv.clientWidth, h = cv.clientHeight, dp = devicePixelRatio || 1; if (cv.width !== Math.round(w * dp) || cv.height !== Math.round(h * dp)) { cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); }
-  g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, w, h);
-  const live = NAT && audio.paused, H = h - 20, X = f => Math.log10(f / 20) / 3 * w, Y = d => H / 2 - d / 24 * H / 2;
-  g.font = '12px "Segoe UI",system-ui,sans-serif'; g.textAlign = 'center';
-  for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) { g.fillStyle = '#12313f'; g.fillRect(X(f), 0, 1, H); g.fillStyle = '#7fb4c8'; g.fillText(f < 1000 ? f : f / 1000 + 'k', X(f), h - 4); }
-  g.fillStyle = '#1d4a5e'; g.fillRect(0, Y(0), w, 1);
-  if (live && nat) {
-    const N = nat.b.length, bw = w / N; g.fillStyle = '#4f8ba3';
-    nat.b.forEach((m, i) => { const y = Math.max(0, Math.min(1, (m + 85 + i / N * 14) / 75)) * H; g.fillRect(i * bw + 1, H - y, Math.max(1, bw - 2), y); });
-  } else if (tap) {
-    bins ||= new Float32Array(tap.frequencyBinCount); tap.getFloatFrequencyData(bins);
-    const N = w < 500 ? 40 : 80, bw = w / N, hz = ctx.sampleRate / tap.fftSize; g.fillStyle = '#4f8ba3';
-    for (let i = 0; i < N; i++) {
-      const a = 20 * 1000 ** (i / N) / hz, b = 20 * 1000 ** ((i + 1) / N) / hz; let m = -200;
-      if (b - a < 2) { const c = (a + b) / 2, j = c | 0; m = bins[j] + (bins[j + 1] - bins[j]) * (c - j); } else for (let j = a | 0; j <= b && j < bins.length; j++) m = Math.max(m, bins[j]);
-      const y = Math.max(0, Math.min(1, (m + 85 + i / N * 14) / 75)) * H; g.fillRect(i * bw + 1, H - y, bw - 2, y);
-    }
-  }
-  g.strokeStyle = bypass ? '#4f8ba3' : '#ffb547'; g.lineWidth = 2; g.beginPath(); const ac = (live ? nat?.m.a : now.a) || [0, 0, 0, 0], fs = ctx ? ctx.sampleRate : 48000, ak = autoStages(ac).map(s => coef(...s, fs));
-  GRID.forEach((f, i) => g.lineTo(X(f), Math.min(H - 1, Y(bypass ? 0 : line[i] + ak.reduce((a, k) => a + magDb(k, f, fs), 0))))); g.stroke();
-  const meter = live && nat ? nat.m : now;
-  const lin = v => v > 1e-3 ? Math.max(0, 1 + 20 * Math.log10(v) / 48) : 0;
-  mv.l = Math.max(lin(meter.l), mv.l - .015); mv.r = Math.max(lin(meter.r), mv.r - .015); mv.g = Math.max(Math.min(1, -20 * Math.log10(meter.g) / 12), mv.g - .02);
-  $('mL').style.transform = `scaleX(${mv.l})`; $('mR').style.transform = `scaleX(${mv.r})`; $('mG').style.transform = `scaleX(${mv.g})`;
-  autoNote(ac);
-  if (ctx || NAT) raf = requestAnimationFrame(draw);
+let veAt = 0;
+function draw(at = performance.now()) {
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
+  const dt = Math.min(.1, Math.max(.001, (at - veAt) / 1000)); veAt = at; const [w, h] = khung(cv, g), k = 1 - Math.exp(-dt / .4);
+  const mm = MAU[S.preset] || (laPhim(S.preset) ? MAU.phim : MAU['']); mm.map(rgb).forEach((c, i) => { mau[i] = mau[i].map((v, j) => v + (c[j] - v) * k); });
+  docPho(dt); if (at - vetAt > 32) { vetAt = at; vet.unshift([...pho]); vet.length = Math.min(vet.length, 44); }
+  VE[S.hinh in VE ? S.hinh : 'loa'](w, h, at / 1000);
+  const live = NAT && audio.paused, meter = live ? nat ? nat.m : { l: 0, r: 0, g: 1 } : now, lin = v => v > 1e-3 ? Math.max(0, 1 + 20 * Math.log10(v) / 48) : 0;
+  mv.l = Math.max(lin(meter.l), mv.l - dt); mv.r = Math.max(lin(meter.r), mv.r - dt); mv.g = Math.max(Math.min(1, -20 * Math.log10(meter.g) / 12), mv.g - dt * 1.2);
+  $('mL').style.transform = `scaleX(${mv.l})`; $('mR').style.transform = `scaleX(${mv.r})`; $('mG').style.opacity = .18 + .82 * Math.min(1, mv.g * 3);
+  autoNote((live ? nat?.m.a : now.a) || [0, 0, 0, 0]);
 }
-addEventListener('resize', () => ctx || NAT || draw());
+for (const [k, t] of Object.entries(HINH)) { const b = document.createElement('button'); b.textContent = t; b.dataset.h = k; b.onclick = () => { S.hinh = k; show(); }; $('hinh').append(b); }
+
+/* ---- YouTube: mở bằng cửa sổ riêng nằm ngoài giao diện, nhờ vậy tiếng của nó đi qua bộ xử lý như mọi ứng dụng khác ---- */
+const YT = [['Nhạc cách mạng'], ['Dân ca'], ['Bolero', 'Bolero / nhạc vàng'], ['Cải lương', 'Cải lương / vọng cổ'], ['Nhạc trẻ'], ['Vinahouse', 'DJ / Vinahouse'], ['EDM', 'EDM / Remix'], ['Rap Việt', 'Rap / Hip-hop']];
+const ytNote = t => $('ytNote').textContent = t || (NAT ? 'YouTube mở ở cửa sổ riêng, tiếng tự được xử lý. Muốn nghe danh sách của bạn thì đăng nhập ngay trong cửa sổ đó, chỉ cần một lần.' : 'YouTube mở ở thẻ mới. Mở xong, quay lại đây bấm “Lấy tiếng từ tab trình duyệt” rồi chọn thẻ YouTube.');
+async function moYT(q) {
+  q = q.trim();
+  if (!NAT) { const link = /^https:\/\/((www|m|music)\.)?(youtube\.com|youtu\.be)\//i.test(q); open(link ? q : 'https://www.youtube.com/' + (q && 'results?search_query=' + encodeURIComponent(q)), '_blank', 'noopener'); return; }
+  audio.pause(); ytNote('Đang mở YouTube…');
+  try { const r = await fetch('youtube', { method: 'POST', body: JSON.stringify({ q }) }); if (!r.ok) throw Error(await r.text()); setTimeout(ytNote, 4000); } catch (e) { ytNote('Không mở được YouTube: ' + e.message); }
+}
+$('yt').onsubmit = e => { e.preventDefault(); if ($('ytQ').value.trim()) moYT($('ytQ').value); else $('ytQ').focus(); };
+$('ytMo').onclick = () => moYT('');
+$('ytDong').onclick = () => fetch('youtube', { method: 'POST', body: '{"dong":true}' }).catch(() => { });
+for (const [t, p = t] of YT) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = () => { if (tt) ttEnd(); pick(p); moYT(t); }; $('ytMau').append(b); }
+ytNote();
 
 /* ---- bản Windows: nhận trạng thái từ bộ máy ---- */
 function natLayout() {
@@ -922,7 +1014,10 @@ if (NAT) {
     if (x !== err) say(err = x);
     follow(nat.dev); const v = nat.vol; $('volNote').hidden = !(v >= 0 && v < .6) || S.mode === 'small'; // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
     if (v < .6) $('volNote').textContent = `Âm lượng Windows đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`;
+    $('ytDong').hidden = !nat.yt; $('ytMo').textContent = nat.yt ? 'Đưa YouTube lên trước' : 'Mở YouTube';
     if (!audio.paused) return;
+    const bai = on && apps && nat.yt?.bai;
+    if (bai) { $('title').textContent = bai; $('time').textContent = 'YouTube, đang xử lý'; return; }
     $('title').textContent = on ? 'Đang xử lý mọi âm thanh trên máy' : x ? 'Chưa xử lý được toàn máy' : 'Đang chuẩn bị…';
     $('time').textContent = on ? (apps ? `${apps} ứng dụng đang phát` : 'Hãy mở nhạc ở bất kỳ đâu') : '';
   };

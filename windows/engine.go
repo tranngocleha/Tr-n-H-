@@ -557,12 +557,8 @@ func tone() {
 	}
 }
 
-// guard chờ tiến trình chính kết thúc (kể cả bị sập) rồi trả lại âm lượng.
-func guard(pid uint32) {
-	if h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, pid); err == nil {
-		windows.WaitForSingleObject(h, windows.INFINITE)
-		windows.CloseHandle(h)
-	}
+// bringBack trả lại âm lượng sau khi bộ xử lý dừng, kể cả khi nó bị sập.
+func bringBack() {
 	w.Init()
 	en, err := w.Enumerator()
 	if err != nil {

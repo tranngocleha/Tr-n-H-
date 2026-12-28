@@ -18,7 +18,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"sync"
 	"syscall"
 	"time"
@@ -69,6 +68,7 @@ func browser() string {
 
 type server struct {
 	eng   *engine
+	yt    *youtube
 	file  string
 	mu    sync.Mutex
 	saved json.RawMessage
@@ -137,7 +137,7 @@ func (s *server) events(rw http.ResponseWriter, r *http.Request) {
 	}()
 	for {
 		st, m, auto, bands := s.eng.snapshot()
-		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "b": bands, "dev": s.eng.device(), "vol": s.eng.volume()})
+		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "b": bands, "dev": s.eng.device(), "vol": s.eng.volume(), "yt": s.yt.state()})
 		if _, err := fmt.Fprintf(rw, "data: %s\n\n", b); err != nil || http.NewResponseController(rw).Flush() != nil {
 			return
 		}
@@ -191,11 +191,8 @@ func main() {
 		case "--tone":
 			tone()
 			return
-		case "--guard":
-			if len(os.Args) > 2 {
-				pid, _ := strconv.ParseUint(os.Args[2], 10, 32)
-				guard(uint32(pid))
-			}
+		case "--may":
+			machine()
 			return
 		}
 	}
@@ -207,6 +204,12 @@ func main() {
 			return
 		}
 	}
+	parent()
+	windows.ReleaseMutex(mtx)
+}
+
+// machine là tiến trình con: bộ xử lý và giao diện.
+func machine() {
 	base, err := os.UserCacheDir() // %LocalAppData%
 	if err != nil {
 		say("Không tìm thấy thư mục dữ liệu của người dùng.\n" + err.Error())
@@ -221,10 +224,11 @@ func main() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.16, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.17, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
-	srv := &server{eng: eng, file: filepath.Join(dir, "settings.json")}
+	tube := &youtube{out: os.Stdout}
+	srv := &server{eng: eng, yt: tube, file: filepath.Join(dir, "settings.json")}
 	if b, err := os.ReadFile(srv.file); err == nil && json.Valid(b) {
 		srv.saved = b
 	}
@@ -241,15 +245,16 @@ func main() {
 	mux.HandleFunc("POST "+root+"set", srv.set)
 	mux.HandleFunc("GET "+root+"events", srv.events)
 	mux.HandleFunc("POST "+root+"bye", func(http.ResponseWriter, *http.Request) { srv.mu.Lock(); srv.bye = true; srv.mu.Unlock() })
+	mux.HandleFunc("POST "+root+"youtube", tube.handle)
 	go http.Serve(ln, mux)
+	go tube.watch()
 	link := "http://" + ln.Addr().String() + root
 
-	if err := self("--guard", strconv.Itoa(os.Getpid())).Start(); err != nil {
-		log.Print("không chạy được tiến trình canh: ", err)
-	}
 	go eng.run()
 	finish := func() { eng.stop(); srv.save() }
 	go func() { runtime.LockOSThread(); watchShutdown(finish) }()
+	lost := make(chan struct{})
+	go func() { io.Copy(io.Discard, os.Stdin); close(lost) }() // tiến trình mẹ mất thì không còn ai canh: dừng cho an toàn
 
 	gone := make(chan struct{})
 	opened := false
@@ -272,7 +277,7 @@ func main() {
 			return
 		}
 	}
-	start, saved := time.Now(), time.Now()
+	start, saved, shown := time.Now(), time.Now(), false
 	for range time.Tick(300 * time.Millisecond) {
 		closed := false
 		select {
@@ -282,7 +287,19 @@ func main() {
 		}
 		srv.mu.Lock()
 		quit := srv.views == 0 && (srv.seen && (srv.bye || closed) && time.Since(srv.idle) > 2*time.Second || !srv.seen && time.Since(start) > 90*time.Second)
+		seen := srv.seen
 		srv.mu.Unlock()
+		if seen && !shown { // giao diện vừa hiện: đưa lên trước các cửa sổ khác
+			for _, h := range windowsOf(uint32(os.Getpid())) {
+				raise(h)
+				shown = true
+			}
+		}
+		select {
+		case <-lost:
+			quit = true
+		default:
+		}
 		if quit {
 			break
 		}
@@ -292,6 +309,6 @@ func main() {
 		}
 	}
 	log.Print("đóng")
+	shut(tube.windows())
 	finish()
-	windows.ReleaseMutex(mtx)
 }

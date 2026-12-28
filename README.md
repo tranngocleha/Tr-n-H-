@@ -1,6 +1,6 @@
 # Loa Xịn
 
-Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble, EQ 10 dải, âm trường, chống rè. Chạy ngay trên máy, không cần cài đặt, không cần mạng, nhạc không bị gửi đi đâu.
+Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble, EQ 10 dải, âm trường, chống rè. Chạy ngay trên máy, không cần cài đặt, nhạc không bị gửi đi đâu. Chỉ mục YouTube mới cần mạng.
 
 ## Cách dùng
 
@@ -37,7 +37,7 @@ Nhật ký ở `%LocalAppData%\LoaXin\log.txt`. Muốn gỡ thì đóng ứng d�
 
 File chưa có chữ ký số nên Windows có thể hiện "Windows protected your PC": bấm **More info** rồi **Run anyway**.
 
-Tự đóng gói lại (cần Go): `sh windows/build.sh`. Kiểm thử: `cd windows && go test ./dsp ./pipe`. Bộ xử lý có hai bản, `index.html` và `windows/dsp/dsp.go`; bài kiểm thử so từng mẫu giữa hai bản.
+Tự đóng gói lại (cần Go): `sh windows/build.sh`. Kiểm thử: `cd windows && go test ./dsp ./pipe ./loa ./yt`. Bộ xử lý có hai bản, `index.html` và `windows/dsp/dsp.go`; bài kiểm thử so từng mẫu giữa hai bản.
 
 ## Chọn thể loại, ứng dụng tự chỉnh
 
@@ -54,6 +54,19 @@ Mở một bài bạn thuộc rồi bấm **Chỉnh theo tai bạn**. Ứng dụ
 Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, **Chói, mệt tai**, **Rè**, **Khác tiếng gốc ít quá**. Mỗi lần bấm chỉnh thêm một nấc (tối đa 5) và nghe được ngay. Ứng dụng nhớ riêng cho từng loa, từng tai nghe. **Bỏ chỉnh** để quay lại như đầu.
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
+
+## Bản 2.17: hình theo nhạc mới, nghe YouTube ngay trong ứng dụng
+
+**Hình theo nhạc** có ba kiểu, bấm để đổi và ứng dụng nhớ lựa chọn: *Màng loa* (màng loa rung theo trống, sóng tỏa hai bên), *Sóng nhạc*, *Cột nhạc*. Màu đổi theo thể loại. Đường cong chỉnh âm chuyển xuống mục Equalizer.
+
+**Nghe nhạc trên YouTube:** gõ tên bài, ca sĩ hoặc dán đường dẫn rồi bấm **Tìm và nghe**. Các nút mở nhanh (Bolero, Cải lương, Vinahouse...) vừa tìm nhạc vừa chọn sẵn kiểu âm.
+
+- YouTube mở ở cửa sổ riêng, là trang YouTube thật. Tiếng được xử lý như mọi ứng dụng khác. Mỗi lần tìm mới, cửa sổ cũ tự đóng; đóng Loa Xịn thì YouTube đóng theo.
+- Cửa sổ này dùng hồ sơ trình duyệt riêng, nên muốn có danh sách phát của mình thì đăng nhập một lần trong đó. Loa Xịn không đọc tài khoản hay mật khẩu.
+- Phần này cần mạng. Quảng cáo của YouTube vẫn hiện như bình thường.
+- Với trang `index.html`, YouTube mở ở thẻ mới, sau đó bấm **Lấy tiếng từ tab trình duyệt**.
+
+Về kỹ thuật: `LoaXin.exe` giờ gồm tiến trình mẹ (canh để trả âm lượng, mở YouTube) và tiến trình con `--may` (bộ xử lý, giao diện), vì Windows chỉ cho bộ xử lý loại trừ đúng một cây tiến trình.
 
 ## Bản 2.16: tiếng thoáng, giọng không giật theo trống
 
