@@ -55,6 +55,12 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.14: nhạc trong hơn, giọng không bị trầm nuốt
+
+- **Nhạc trầm dày, thu to** (EDM, DJ, Rap): trước đây trầm chiếm chỗ làm giọng nhỏ hơn bản gốc tới gần 6 dB trên tai nghe. Giờ trầm nhường chỗ trước, giọng gần như giữ nguyên.
+- **Loa laptop**: "Bass ảo" được lọc dốc hơn nên không còn rò vào giọng (sạch hơn 8–9 dB với DJ, EDM, Rap); ứng dụng tự hạ mức đẩy khi thấy tiếng đang bị ép.
+- **Mọi thể loại** trên loa: âm thanh tỏa rộng hơn, tiếng gõ và tiếng trống được nhấn đúng lúc.
+
 ## Bản 2.13: phim sống động hơn hẳn
 
 Đo trên phim thật (Sintel, Tears of Steel của Blender Foundation, giấy phép CC BY) thì bản 2.12 làm cảnh đánh nhau, cháy nổ bị ép nhỏ lại. Bản này sửa:
