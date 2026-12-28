@@ -8,7 +8,7 @@ namespace LanAdmin.Core;
 /// <param name="Waiting">Tablet đang có yêu cầu chờ duyệt. Chỉ là gợi ý: nội dung phải đọc qua kết nối có mật khẩu.</param>
 public sealed record DiscoveredAgent(string Name, string Address, int Port, bool Waiting = false, long Alert = 0);
 
-/// <summary>Tìm agent trong cùng mạng con bằng UDP broadcast.</summary>
+/// <summary>Tìm agent bằng UDP: quảng bá trong mạng con, và hỏi trực tiếp các địa chỉ ở mạng khác.</summary>
 public static class Discovery
 {
     private const string Query = "LANADMIN?";
@@ -38,14 +38,23 @@ public static class Discovery
         }
     }
 
-    public static async Task<IReadOnlyList<DiscoveredAgent>> ScanAsync(TimeSpan wait, int discoveryPort = Ports.Discovery)
+    public static async Task<IReadOnlyList<DiscoveredAgent>> ScanAsync(TimeSpan wait, int discoveryPort = Ports.Discovery,
+        IReadOnlyList<IPAddress>? direct = null)
     {
         using var udp = new UdpClient(0) { EnableBroadcast = true };
+        udp.Client.ReceiveBufferSize = 1 << 20; // Nhiều máy trả lời cùng lúc.
         var query = Encoding.UTF8.GetBytes(Query);
         foreach (var target in BroadcastAddresses())
         {
             try { await udp.SendAsync(query, new IPEndPoint(target, discoveryPort)); }
             catch (SocketException) { }
+        }
+        var sent = 0;
+        foreach (var target in direct ?? [])
+        {
+            try { await udp.SendAsync(query, new IPEndPoint(target, discoveryPort)); }
+            catch (SocketException) { } // Đơn vị đang mất VPN thì bỏ qua.
+            if (++sent % 64 == 0) await Task.Delay(10); // Gửi thành đợt để không rớt gói.
         }
 
         var found = new Dictionary<string, DiscoveredAgent>();

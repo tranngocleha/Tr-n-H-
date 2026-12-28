@@ -10,7 +10,7 @@ internal static class BlockForm
         using var form = new Form
         {
             Text = "Chặn website và ứng dụng", ClientSize = new Size(640, 420), MinimizeBox = false,
-            StartPosition = FormStartPosition.CenterParent, AutoScaleMode = AutoScaleMode.Dpi,
+            StartPosition = FormStartPosition.CenterParent, AutoScaleMode = AutoScaleMode.Dpi, Font = Theme.Font(9.5F),
         };
         var sites = ListBox(current.Sites);
         var apps = ListBox(current.Apps);

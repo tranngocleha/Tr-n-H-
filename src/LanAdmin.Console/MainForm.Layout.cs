@@ -78,7 +78,7 @@ internal sealed partial class MainForm
             if (_stats.Visible) await _stats.ReloadAsync();
         };
         _autoScan.Tick += async (_, _) => await ScanAsync(report: false);
-        Shown += async (_, _) => { _autoScan.Start(); await ScanAsync(report: false); };
+        Shown += async (_, _) => { UseNetwork(_network); _autoScan.Start(); await ScanAsync(report: false); };
         ShowTab(_screens);
     }
 
@@ -117,6 +117,7 @@ internal sealed partial class MainForm
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 76, BackColor = Theme.Surface, Padding = new Padding(6, 4, 6, 2), WrapContents = false, AutoScroll = true };
         var add = Tool(bar, "Thêm máy", Symbol.Plus, AddByAddress);
         Tool(bar, "Tìm máy", Symbol.Search, async () => await ScanAsync(report: true));
+        Tool(bar, "Đơn vị", Symbol.Globe, EditUnits);
         Separator(bar);
         Tool(bar, "Khóa máy", Symbol.Lock, () => Run(() => SendAsync(Command.Lock)));
         Choice(bar, "USB", Symbol.Usb, "Khóa USB", "Mở USB", on => Restrict(r => r with { Usb = on }));
