@@ -43,3 +43,24 @@ test('mọi kiểu phim, mọi loại loa: thoại rõ hơn bản gốc, không 
   }
   if (process.env.XEM) console.table(r);
 });
+test('phim qua loa: tiếng bên trái vẫn nghe ở bên trái, đo tại hai tai', () => {
+  const F = [500, 700, 1000, 1400, 2000, 2800, 4000], M = FS * 2 >> 7 << 7, Z = new Float64Array(M), L = Z.map((_, i) => F.reduce((s, f) => s + .06 * Math.sin(T * f * i + f), 0));
+  const muc = (x, f) => { let c = 0, s = 0; const n = FS * .9 | 0; for (let i = 0; i < n; i++) { const w = .5 - .5 * Math.cos(2 * Math.PI * i / n); c += w * x[FS + i] * Math.cos(T * f * i); s += w * x[FS + i] * Math.sin(T * f * i); } return 10 * Math.log10(c * c + s * s + 1e-20); };
+  // mỗi tai nghe cả hai loa: loa bên kia đến trễ 0,11 ms, nhỏ và tối hơn
+  const tai = (l, r) => { let a = 0, b = 0; const E = Z.slice(), G = Z.slice(); for (let i = 6; i < M; i++) { a += (r[i - 5] * .8 + r[i - 6] * .2 - a) * .45; b += (l[i - 5] * .8 + l[i - 6] * .2 - b) * .45; E[i] = l[i] + .8 * a; G[i] = r[i] + .8 * b; } return [E, G]; };
+  const lech = (l, r) => { const [a, b] = tai(l, r); return F.map(f => muc(a, f) - muc(b, f)); }, g = lech(L, Z), tb = x => x.reduce((a, b) => a + b) / x.length;
+  for (const n of PHIM) for (const mode of ['small', 'mix', 'big']) {
+    const d = new LoaXin(FS), a = Z.slice(), b = Z.slice(); d.set(q.params(n, mode)); for (let i = 0; i < M; i += 128) d.process(...[L, Z, a, b].map(x => x.subarray(i, i + 128)));
+    const y = lech(a, b); assert.ok(tb(y) > tb(g) + (mode === 'small' ? 1.5 : 0), `${n} ${mode}: ${y.map(v => v.toFixed(1))} gốc ${g.map(v => v.toFixed(1))}`); assert.ok(y.every((v, i) => v > g[i] - 2), `${n} ${mode} mất hướng: ${y.map(v => v.toFixed(1))}`);
+  }
+});
+test('cảnh lớn (bản gốc đã sát trần): dải giữa và cao không được nhỏ hơn bản gốc', () => {
+  const to = [0, 1].map(k => Float64Array.from({ length: N }, (_, i) => Math.max(-.98, Math.min(.98, rung[i] * 1.6 + mua[k][i] * .35 + mua[0][i] * .3))));
+  for (const n of ['Xem phim', 'Phim hành động', 'Phim kinh dị']) for (const mode of ['phone', 'small', 'big']) {
+    const y = chay({ ...q.params(n, mode), cut: 0 }, to), d = db(loc(giua(y), 400, 6000), 4, 9) - db(loc(giua(to), 400, 6000), 4, 9); if (process.env.XEM) console.log(n, mode, d.toFixed(1)); assert.ok(d > -1, `${n} ${mode}: ${d}`);
+  }
+});
+test('cú va đập (kính vỡ, tiếng súng) bật hơn khi bật Cảnh mạnh', () => {
+  const v = X.map(x => x.slice()); for (let i = 0; i < FS * .3; i++) for (const x of v) x[6 * FS + i] += mua[0][i] * .5 * Math.exp(-i / FS * 25);
+  const a = chay({ ...phang, ...co, rung: 1 }, v), b = chay({ ...phang, ...co }, v), d = db(a[0], 6, 6.03) - db(b[0], 6, 6.03); assert.ok(d > 2, 'va đập ' + d);
+});

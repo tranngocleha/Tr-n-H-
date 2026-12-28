@@ -55,6 +55,14 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.13: phim sống động hơn hẳn
+
+Đo trên phim thật (Sintel, Tears of Steel của Blender Foundation, giấy phép CC BY) thì bản 2.12 làm cảnh đánh nhau, cháy nổ bị ép nhỏ lại. Bản này sửa:
+
+- **Cảnh lớn không còn bị ép**: dải giữa, dải cao không nhỏ hơn bản gốc đáng kể, trầm tự nhường chỗ khi cảnh đã đầy tiếng.
+- **Vòm rạp trên loa laptop và loa rời**: khử phần tiếng lọt chéo sang tai bên kia nên âm thanh tỏa ra ngoài hai loa. Hợp nhất khi ngồi chính giữa, trước máy.
+- **Tiếng kính vỡ, kim loại** không còn bị bộ dịu âm "x, s" làm cùn; chỉ dịu khi có người nói.
+
 ## Bản 2.12: xem phim sống động hơn
 
 Bấm **Xem phim** thì hiện thêm bảng chọn: Mọi phim, Hành động, Tình cảm, Kinh dị, Xem khuya. Mỗi kiểu tự đặt ba phần mới, có thể kéo tay:

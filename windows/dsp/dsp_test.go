@@ -13,7 +13,7 @@ const html=require('fs').readFileSync('../../index.html','utf8');
 const {LoaXin}=new Function(html.match(/<script id="dsp">([\s\S]*?)<\/script>/)[1]+';return {LoaXin}')();
 const d=new LoaXin(48000),out=[];let s=1;
 const P=JSON.parse(process.argv[1]);
-for(let b=0;b<900;b++){ if(b%300===0)d.set(P[b/300]);
+for(let b=0;b<1200;b++){ if(b%300===0)d.set(P[b/300]);
  const l=new Float64Array(128),r=new Float64Array(128),ol=new Float64Array(128),or=new Float64Array(128);
  for(let i=0;i<128;i++){const n=b*128+i;s=s*16807%2147483647;const z=s/2147483647*2-1;const a=n%24000<12000?.8:.1;l[i]=a*(Math.sin(n*.0065)*.6+Math.sin(n*.13)*.2+z*.2);r[i]=a*(Math.sin(n*.0065)*.6+Math.sin(n*.09)*.2-z*.1)}
  d.process(l,r,ol,or);if(b%9===0)for(let i=0;i<128;i+=16)out.push(ol[i],or[i])}
@@ -22,7 +22,8 @@ console.log(JSON.stringify(out))`
 func TestGiongBanJS(t *testing.T) {
 	sets := []map[string]any{
 		{"mode": "phone", "bypass": false, "sub": 11, "bass": 4, "deep": .45, "voice": 1.5, "treble": 3, "width": .2, "feed": .35, "eq3": -2, "amp": 1},
-		{"mode": "small", "bypass": false, "cut": 210., "sub": 8, "bass": 6, "virt": .65, "voice": 5, "room": .3, "level": .5, "eq7": 6, "amp": 3, "mega": .7, "auto": 1, "tl": -4, "ta": 2, "punch": .6, "air": .5, "vom": .7, "thoai": .8, "rung": .9},
+		{"mode": "small", "bypass": false, "cut": 210., "sub": 8, "bass": 6, "virt": .65, "voice": 5, "room": .3, "level": .5, "eq7": 6, "amp": 3, "mega": .7, "auto": 1, "tl": -4, "ta": 2, "punch": .6, "air": .5, "vom": .7, "thoai": .8, "rung": .9, "phim": 1},
+		{"mode": "mix", "bypass": false, "sub": 5, "bass": 3, "virt": .14, "voice": 2, "width": .4, "amp": 1.5, "mega": .12, "auto": 1, "vom": 1, "thoai": .6, "rung": 1, "phim": 1},
 		{"mode": "big", "bypass": true, "sub": 3, "amp": 2},
 	}
 	var ps []Params
@@ -56,7 +57,7 @@ func TestGiongBanJS(t *testing.T) {
 		t.Fatal(err)
 	}
 	e, k, worst, seed := New(48000), 0, 0., int64(1)
-	for b := 0; b < 900; b++ {
+	for b := 0; b < 1200; b++ {
 		if b%300 == 0 {
 			e.Set(ps[b/300])
 		}

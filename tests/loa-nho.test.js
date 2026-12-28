@@ -10,7 +10,7 @@ test('chất âm các kiểu có sẵn đạt ngưỡng trên loa nhỏ cắt �
     const at = `${n} / ${mode}: ${JSON.stringify(m)}`;
     const manh = (PRESETS[n][0].mega || 0) >= 20; // nhóm bass mạnh cố ý dồn lực cho trầm nên được nới một chút
     assert.ok(m.pump > (manh ? -2 : -1), 'bass kéo giọng xuống – ' + at); assert.ok(m.thd < (manh ? 3 : 1), 'méo – ' + at);
-    assert.ok(m.ess < 3, 'gắt – ' + at); assert.ok(m.mud < .5, 'đục – ' + at); assert.ok(m.sep > 10, 'lẫn trái phải – ' + at);
+    assert.ok(m.ess < 3, 'gắt – ' + at); assert.ok(m.mud < .5, 'đục – ' + at); if (mode === 'phone' || !/phim /i.test(n + ' ')) assert.ok(m.sep > 10, 'lẫn trái phải – ' + at); // phim qua loa: đo tại tai, xem xem-phim.test.js
     if (!PRESETS[n][0].level) assert.ok(m.dyn > (manh ? 17 : 21), 'mất độ động – ' + at);
   }
 });
