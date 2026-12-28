@@ -1,0 +1,266 @@
+package vn.loaxin;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.graphics.drawable.Icon;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
+import android.media.audiofx.AudioEffect;
+import android.media.audiofx.Visualizer;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.List;
+
+/** Dịch vụ chạy nền: giữ bộ chỉnh âm và bảng điều khiển, kể cả khi tắt màn hình hoặc vuốt bỏ ứng dụng. */
+public final class DichVu extends Service {
+    static final String DOI = "vn.loaxin.DOI", THOAT = "vn.loaxin.THOAT";
+    static DichVu may;
+
+    final HieuUng hieuUng = new HieuUng();
+    private final Handler chinh = new Handler(Looper.getMainLooper());
+    SharedPreferences luu;
+    Trang trang;
+    private AudioManager am;
+    private Visualizer hinh;
+    private boolean chay, hien, goc;
+    private String kieu = "", thongBaoCu = "", loaCu = "";
+    private int dem;
+    private AudioFocusRequest xinIm;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        may = this;
+        luu = getSharedPreferences("loaxin", MODE_PRIVATE);
+        am = getSystemService(AudioManager.class);
+        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("chay", "Đang chạy", NotificationManager.IMPORTANCE_LOW));
+        JSONObject g = null;
+        try { g = new JSONObject(luu.getString("g", "")); kieu = g.optString("ten"); } catch (JSONException ignored) { }
+        if (!chayNen()) return; // báo với Android trước, vì dựng giao diện trên máy chậm mất vài giây
+        if (g != null) hieuUng.dat(g); // áp dụng ngay mức lần trước, không chờ giao diện
+        loaCu = Loa.dangPhat(am).toString();
+        am.registerAudioDeviceCallback(doiLoa, chinh);
+        am.registerAudioPlaybackCallback(coNhac, chinh);
+        IntentFilter f = new IntentFilter(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION);
+        f.addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(phien, f, Context.RECEIVER_EXPORTED); else registerReceiver(phien, f);
+        chay = true;
+        chinh.post(() -> trang = new Trang(this)); // dựng giao diện sau cùng: trên máy yếu mất nhiều giây, Android tưởng dịch vụ bị treo
+    }
+
+    private boolean chayNen() {
+        try {
+            Notification n = thongBao();
+            if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(1, n);
+            return true;
+        } catch (RuntimeException e) { // Android 12+ có thể không cho dựng lại khi đang ở nền
+            Log.w("LoaXin", "không chạy nền được", e);
+            stopSelf();
+            return false;
+        }
+    }
+
+    @Override
+    public int onStartCommand(Intent i, int co, int id) {
+        if (!chay) return START_NOT_STICKY;
+        String a = i == null ? null : i.getAction();
+        if (DOI.equals(a) && trang != null) trang.lenh("document.getElementById('bypass').click()");
+        if (THOAT.equals(a)) {
+            if (ManHinh.dangMo != null) ManHinh.dangMo.finishAndRemoveTask();
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        may = null;
+        chinh.removeCallbacksAndMessages(null);
+        if (!chay) { super.onDestroy(); return; }
+        am.unregisterAudioDeviceCallback(doiLoa);
+        am.unregisterAudioPlaybackCallback(coNhac);
+        imLang(false);
+        unregisterReceiver(phien);
+        dungHinh();
+        hieuUng.tat();
+        if (trang != null) trang.huy();
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent i) { return null; }
+
+    /** Thông số mới từ bảng điều khiển. */
+    void dat(String json) {
+        try {
+            JSONObject o = new JSONObject(json), g = o.getJSONObject("g");
+            imLang(g.optBoolean("im"));
+            hieuUng.dat(g);
+            goc = g.optBoolean("goc");
+            kieu = g.optString("ten");
+            SharedPreferences.Editor e = luu.edit().putString("s", o.getJSONObject("s").toString());
+            if (!g.optBoolean("tam")) e.putString("g", g.toString()); // "tam": đang phát file hoặc đo loa, không phải mức để dùng lần sau
+            e.apply();
+        } catch (JSONException e) {
+            Log.w("LoaXin", "thông số hỏng", e);
+        }
+        capNhatThongBao();
+        guiTrangThai();
+    }
+
+    /** Lúc thử loa cần yên lặng: nhờ ứng dụng đang phát tạm dừng, xong thì trả lại. */
+    private void imLang(boolean co) {
+        if (co == (xinIm != null)) return;
+        if (co) am.requestAudioFocus(xinIm = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).build());
+        else { am.abandonAudioFocusRequest(xinIm); xinIm = null; }
+    }
+
+    /* ---- thông báo ---- */
+
+    private Notification thongBao() {
+        PendingIntent mo = PendingIntent.getActivity(this, 0, new Intent(this, ManHinh.class), PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Builder(this, "chay").setSmallIcon(R.drawable.loa).setOngoing(true).setShowWhen(false).setContentIntent(mo)
+                .setContentTitle(goc ? "Đang nghe tiếng gốc" : "Đang chỉnh âm cho mọi ứng dụng").setContentText(kieu.isEmpty() ? null : kieu)
+                .addAction(nut(DOI, goc ? "Bật chỉnh âm" : "Nghe tiếng gốc")).addAction(nut(THOAT, "Tắt hẳn")).build();
+    }
+
+    private Notification.Action nut(String viec, String chu) {
+        PendingIntent p = PendingIntent.getService(this, 0, new Intent(this, DichVu.class).setAction(viec), PendingIntent.FLAG_IMMUTABLE);
+        return new Notification.Action.Builder((Icon) null, chu, p).build();
+    }
+
+    private void capNhatThongBao() {
+        String moi = goc + kieu;
+        if (moi.equals(thongBaoCu)) return;
+        thongBaoCu = moi;
+        getSystemService(NotificationManager.class).notify(1, thongBao());
+    }
+
+    /* ---- đổi loa, đổi ứng dụng ---- */
+
+    private final AudioDeviceCallback doiLoa = new AudioDeviceCallback() {
+        @Override
+        public void onAudioDevicesAdded(AudioDeviceInfo[] d) { hen(); }
+
+        @Override
+        public void onAudioDevicesRemoved(AudioDeviceInfo[] d) { hen(); }
+
+        private void hen() { chinh.removeCallbacks(xong); chinh.postDelayed(xong, 600); }
+
+        private final Runnable xong = () -> {
+            JSONObject l = Loa.dangPhat(am);
+            String moi = l.toString();
+            if (moi.equals(loaCu)) return;
+            loaCu = moi;
+            hieuUng.ganLai(); // đầu ra mới có thể là luồng khác
+            guiTrangThai();
+        };
+    };
+
+    private final AudioManager.AudioPlaybackCallback coNhac = new AudioManager.AudioPlaybackCallback() {
+        @Override
+        public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> c) { hieuUng.kiemTra(); }
+    };
+
+    private final BroadcastReceiver phien = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (getPackageName().equals(i.getStringExtra(AudioEffect.EXTRA_PACKAGE_NAME))) return;
+            hieuUng.phien(i.getIntExtra(AudioEffect.EXTRA_AUDIO_SESSION, 0), AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION.equals(i.getAction()));
+            guiTrangThai();
+        }
+    };
+
+    /* ---- trạng thái cho màn hình: chỉ gửi đều khi người dùng đang nhìn ---- */
+
+    void nhinThay(boolean co) {
+        hien = co;
+        chinh.removeCallbacks(nhip);
+        if (co) chinh.post(nhip); else dungHinh();
+    }
+
+    private final Runnable nhip = new Runnable() {
+        @Override
+        public void run() {
+            guiTrangThai();
+            chinh.postDelayed(this, hinh != null ? 50 : 500);
+        }
+    };
+
+    boolean coMicro() { return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
+
+    void guiTrangThai() {
+        if (trang == null || !trang.san) return;
+        if (hien && hinh == null && coMicro() && dem++ % 10 == 0) moHinh();
+        try {
+            boolean bat = hieuUng.dangXuLy(), nhac = am.isMusicActive();
+            JSONObject st = new JSONObject().put("on", hieuUng.chung || hieuUng.soPhien() > 0).put("bat", bat).put("chung", hieuUng.chung).put("apps", nhac ? 1 : 0);
+            JSONObject o = new JSONObject().put("st", st).put("dev", Loa.dangPhat(am)).put("m", new JSONObject().put("l", 0).put("r", 0).put("g", 1))
+                    .put("vol", am.getStreamVolume(AudioManager.STREAM_MUSIC) / (double) Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)))
+                    .put("hinh", hinh != null).put("nen", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()));
+            if (hinh != null) o.put("b", nhac ? pho() : null);
+            trang.gui(o.toString());
+        } catch (JSONException e) {
+            Log.w("LoaXin", "trạng thái", e);
+        }
+    }
+
+    private void moHinh() {
+        try {
+            hinh = new Visualizer(0);
+            hinh.setCaptureSize(Math.min(1024, Visualizer.getCaptureSizeRange()[1]));
+            hinh.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED);
+            hinh.setEnabled(true);
+        } catch (RuntimeException e) {
+            Log.w("LoaXin", "không đọc được phổ", e);
+            dungHinh();
+        }
+    }
+
+    private void dungHinh() {
+        if (hinh == null) return;
+        hinh.release();
+        hinh = null;
+    }
+
+    /** 80 dải từ 20 Hz tới 20 kHz, theo dB, cùng kiểu với bản Windows. */
+    private JSONArray pho() {
+        int n = hinh.getCaptureSize();
+        byte[] x = new byte[n];
+        if (hinh.getFft(x) != Visualizer.SUCCESS) return null;
+        double hz = hinh.getSamplingRate() / 1000. / n;
+        JSONArray a = new JSONArray();
+        for (int i = 0; i < 80; i++) {
+            double tu = 20 * Math.pow(1000, i / 80.) / hz, toi = 20 * Math.pow(1000, (i + 1) / 80.) / hz, v = 0;
+            int k0 = (int) Math.max(1, Math.round(tu));
+            for (int k = k0; k <= Math.max(k0, toi) && k < n / 2; k++) v = Math.max(v, Math.hypot(x[2 * k], x[2 * k + 1]));
+            a.put((int) (20 * Math.log10(v / 128 + 1e-4)) - 12);
+        }
+        return a;
+    }
+}

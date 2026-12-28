@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nen">#30373d</color>
+    <color name="nen_icon">#d3d7da</color>
+    <style name="Giao" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/nen</item>
+        <item name="android:statusBarColor">@color/nen</item>
+        <item name="android:navigationBarColor">@color/nen</item>
+    </style>
+</resources>

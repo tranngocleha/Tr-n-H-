@@ -39,6 +39,30 @@ File chưa có chữ ký số nên Windows có thể hiện "Windows protected y
 
 Tự đóng gói lại (cần Go): `sh windows/build.sh`. Kiểm thử: `cd windows && go test ./dsp ./pipe ./loa ./yt`. Bộ xử lý có hai bản, `index.html` và `windows/dsp/dsp.go`; bài kiểm thử so từng mẫu giữa hai bản.
 
+## Bản .apk cho Android: chỉnh âm mọi ứng dụng, chạy ngầm
+
+Mở Loa Xịn một lần là nhạc từ YouTube, Spotify, Zalo, TikTok... trên điện thoại đều được chỉnh. Tắt màn hình, chuyển ứng dụng hay vuốt bỏ cửa sổ thì vẫn chạy; thông báo nhỏ trên thanh trạng thái có nút **Nghe tiếng gốc** và **Tắt hẳn**. Cần Android 9 trở lên.
+
+**Cài đặt:** mở `LoaXin.apk` trên điện thoại, cho phép "Cài ứng dụng không rõ nguồn gốc" cho trình duyệt đang dùng. Play Protect có thể cảnh báo vì ứng dụng không nằm trên CH Play: chọn **Thông tin chi tiết** rồi **Vẫn cài đặt**.
+
+**Để không bị máy tự tắt:** bấm **Cho phép chạy ngầm** trong ứng dụng. Xiaomi, Oppo, Vivo, Realme cần thêm: Thông tin ứng dụng, Pin, chọn Không hạn chế.
+
+**Có gì**
+- Mọi nút thể loại, Khuếch đại, Siêu bass, Sub, Bass, Giọng, Treble, EQ 10 dải, chế độ phim (thoại rõ, cảnh mạnh).
+- Tự nhận loa điện thoại, tai nghe dây, Bluetooth, và nhớ mức riêng cho từng thiết bị.
+- Mở YouTube ngay từ ứng dụng, đúng thể loại đã chọn.
+- Mở file nhạc trong Loa Xịn thì có đủ mọi hiệu ứng như bản máy tính.
+
+**Giới hạn**
+- Android không cho ứng dụng thường lấy tiếng của ứng dụng khác ra xử lý, nên Loa Xịn dùng bộ chỉnh âm có sẵn trong máy. Độ rộng, vòm rạp, không gian phòng, lực trống, bass ảo và tự cân theo từng bài chỉ có khi phát file trong Loa Xịn.
+- Một số máy không cho gắn vào đầu ra chung; khi đó ứng dụng báo và chỉ chỉnh được những ứng dụng nhạc có hỗ trợ. Cuộc gọi và một số game không đi qua bộ chỉnh âm.
+- Nếu máy đang bật Dolby Atmos hoặc bộ chỉnh âm khác, nên tắt một trong hai.
+- YouTube tự dừng khi tắt màn hình nếu không có Premium.
+
+Ứng dụng không xin quyền Internet. Quyền micro chỉ hỏi khi bấm **Cho hình chạy theo nhạc** (Android bắt buộc quyền này để đọc phổ âm) hoặc đo loa bằng micro.
+
+Tự đóng gói lại: `sh android/build.sh` (xem đầu file). Khóa ký không nằm trong kho mã.
+
 ## Chọn thể loại, ứng dụng tự chỉnh
 
 Bấm một nút (Nhạc cách mạng, Dân ca, Bolero, Cải lương, DJ / Vinahouse, Xem phim...) là mọi thông số được đặt lại, hợp với thiết bị đang chọn. Nút **Tự động** dùng cho mọi loại nhạc.
