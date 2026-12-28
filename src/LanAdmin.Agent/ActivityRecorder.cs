@@ -7,7 +7,8 @@ namespace LanAdmin.Agent;
 
 /// <summary>
 /// Cứ 5 giây ghi lại cửa sổ đang ở phía trước (tên ứng dụng và tiêu đề). Không ghi phím gõ hay nội dung.
-/// Không tính lúc khóa máy hoặc không chạm chuột, phím quá 5 phút.
+/// Không tính lúc khóa máy hoặc không chạm chuột, phím quá 5 phút,
+/// trừ khi đang xem YouTube, TikTok, Facebook mà loa vẫn phát tiếng.
 /// </summary>
 internal sealed class ActivityRecorder : IDisposable
 {
@@ -51,7 +52,7 @@ internal sealed class ActivityRecorder : IDisposable
     private void Record()
     {
         var info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
-        if (GetLastInputInfo(ref info) && unchecked((uint)Environment.TickCount - info.Time) > IdleLimitMs) return;
+        var idle = GetLastInputInfo(ref info) && unchecked((uint)Environment.TickCount - info.Time) > IdleLimitMs;
         var window = GetForegroundWindow();
         if (window == IntPtr.Zero) return; // VD: đang khóa máy.
         GetWindowThreadProcessId(window, out var id);
@@ -65,6 +66,8 @@ internal sealed class ActivityRecorder : IDisposable
         if (app.Equals("LockApp", StringComparison.OrdinalIgnoreCase)) return;
         var title = new StringBuilder(256);
         GetWindowText(window, title, title.Capacity);
+        // Ngồi xem video thì không đụng chuột, phím nhưng vẫn là đang dùng.
+        if (idle && (WebReport.Classify(app + ".exe", title.ToString()) is null or "Zalo" || !SystemSound.IsPlaying())) return;
         Log.Add(app + ".exe", title.ToString(), SampleSeconds, DateTime.Now);
     }
 

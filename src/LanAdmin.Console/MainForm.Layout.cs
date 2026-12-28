@@ -37,6 +37,7 @@ internal sealed partial class MainForm
         AddTab(tabBar, pages, "Nhắn tin & gửi file", BuildMessages());
         AddTab(tabBar, pages, "Công cụ & hạn chế", BuildTools());
         AddTab(tabBar, pages, "Thống kê", _stats);
+        AddTab(tabBar, pages, "Báo cáo", new ReportPage(Selected, ConnectAsync));
         tabBar.Controls.Add(Ui.Button("Đổi mật khẩu", ChangePassword, width: 130));
 
         var center = new Panel { Dock = DockStyle.Fill };
