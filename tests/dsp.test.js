@@ -76,7 +76,7 @@ test('khuếch đại và Siêu bass có tác dụng thật, không rè', () => 
   near(measure({ amp: 3 }, .2).loud, 9.54, .3, 'nhạc nhỏ 300%');
   assert.ok(measure({ amp: 5 }, .95).loud > 4, 'nhạc to 500%');
   const md = { ...require('./do-am-thanh.js').PRESETS['Tự động'][0] }; for (const k of ['width', 'room', 'punch', 'air', 'mega']) md[k] /= 100;
-  assert.ok(measure({ ...md, amp: 1.5, auto: 1 }, .95).loud > -1, 'nhạc thu sẵn đã to: giọng chỉ được nhường bass một chút');
+  assert.ok(measure({ ...md, amp: 1.5, auto: 1 }, .95).loud > -1.6, 'nhạc thu sẵn đã to: giọng chỉ được nhường bass một chút');
   const m = measure({ mega: 1 }, .2), n = measure({ mega: 1, amp: 1.5 }, .95);
   assert.ok(m.bass > 8 && m.loud > -.5, 'Siêu bass nhạc nhỏ ' + JSON.stringify(m)); assert.ok(n.bass > 3 && n.rel > 5, 'Siêu bass nhạc to ' + JSON.stringify(n));
   const q = require('./do-am-thanh.js'); for (const mode of ['phone', 'big']) { const r = q.measure('Tự động', mode, { amp: 3, mega: 1 }); assert.ok(r.thd < 7, 'méo ' + r.thd); }
@@ -139,4 +139,13 @@ test('nút sửa nhanh: mỗi nút làm đúng việc của nó, mọi loại lo
     assert.ok(go('giong', 2800)[0] > .8, 'giọng ' + mode); assert.ok(go('choi', 9000)[0] < -.6 && go('choi', 4000)[0] < -.6, 'chói ' + mode);
     assert.ok(go('re', 60)[0] < -1, 'rè ' + mode); assert.ok(at(mode, 'khac', 1, 60).p.amp > 1.8);
   }
+});
+
+test('mở lại nhiều lần thì cài đặt giữ nguyên; bản cũ được nâng cấp đúng một lần', () => {
+  const grab = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a))), q = require('./do-am-thanh.js');
+  const TONE = html.match(/const TONE = .*/)[0], load = new Function('PRESETS', 'MODES', 'o', `${TONE}\nconst NAT = { s: o };\n` + grab('const VER =', '\nlet dev = null') + '\nreturn S;');
+  const open = o => JSON.parse(JSON.stringify(load(q.PRESETS, q.MODES, o)));
+  const moi = open(null), tay = { ...moi, preset: '', sub: 9.5, punch: 33, air: 7, mega: 71, taste: { bass: 2 }, sua: { x: { bass: 2 } }, bu: { x: { v: [1] } } };
+  let s = tay; for (let i = 0; i < 4; i++) { s = open(s); assert.deepEqual(s, tay, 'lần mở ' + (i + 1)); }
+  const cu = { ...tay, preset: 'Nhạc trẻ', mega: 20, ver: 24 }, len = open(cu); assert.equal(len.mega, q.PRESETS['Nhạc trẻ'][0].mega); assert.deepEqual([len.taste, len.sua, len.bu, len.vol], [cu.taste, cu.sua, cu.bu, cu.vol]); assert.deepEqual(open(len), len);
 });

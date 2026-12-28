@@ -55,6 +55,10 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.8: bass mạnh hơn nữa
+
+Mọi thể loại nhạc có bass sâu và lực đấm mạnh hơn; DJ, EDM, Rap tăng nhiều nhất. Bass được chừa thêm chỗ thay vì bị bo đỉnh, nên to hơn mà ít méo hơn. Muốn mạnh nữa: bấm **Bass yếu** hoặc kéo **Siêu bass**.
+
 ## Cân tiếng cho đúng loa, đúng tai nghe
 
 Mỗi loa, mỗi tai nghe phát lệch một kiểu: cái chói ở 4 kHz, cái ù ở 250 Hz. Cân một lần thì ứng dụng bù đúng chỗ lệch đó cho mọi thể loại, và nhớ riêng từng thiết bị.

@@ -303,22 +303,22 @@ func (e *Engine) update() {
 		set(i, "PK", f, p[Eq0+i], 1.41)
 	}
 	sub, bass := p[Sub]+14*p[Mega], p[Bass]+11*p[Mega]
-	sf, bf, mf, mud := 60., 85., 230., .25*bass+.1*sub
+	sf, bf, mf, mud, bq := 60., 85., 230., math.Min(2, .25*bass+.1*sub), 1.
 	if small {
-		sf, bf, mf, mud = 120, 160, 330, .3*bass+.2*sub
-		sub, bass = .45*sub, .8*bass
+		sf, bf, mf, mud, bq = 120, 145, 300, math.Min(4, .35*bass+.2*sub), 1.4
+		sub, bass = .45*sub, .9*bass
 	}
 	set(10, "LSC", sf, sub, 1)
-	set(11, "PK", bf, bass, 1.3)
-	set(12, "PK", mf, -.1*p[Voice]-math.Min(3, mud), 1.15)
+	set(11, "PK", bf, bass, bq)
+	set(12, "PK", mf, -.1*p[Voice]-mud, 1.15)
 	set(13, "PK", 2800, p[Voice], .8)
 	set(14, "HSC", 9000, p[Treble], .7)
 }
 
 // fat làm "đặc" bass: bo tròn dần phần đỉnh để trung bình to hơn dưới cùng một trần.
 func fat(x, h float64) float64 {
-	if a := math.Abs(x); a > .56 && h > 0 {
-		return x + (math.Copysign(.56+.2*math.Tanh((a-.56)/.2), x)-x)*h
+	if a := math.Abs(x); a > .74 && h > 0 {
+		return x + (math.Copysign(.74+.12*math.Tanh((a-.74)/.12), x)-x)*h
 	}
 	return x
 }
@@ -518,7 +518,7 @@ func (e *Engine) Process(L, R []float64) {
 			e.lowe += (eb - e.lowe) * ar
 		}
 		pb := math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))
-		lg := lv0 * vol * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, .1+.3*mega), math.Min((.19+.04*v(Amp)-.05*mega)/(math.Sqrt(e.aenv)*lv0+1e-9), (.47+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
+		lg := lv0 * vol * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, .1+.3*mega), math.Min((.19+.04*v(Amp)-.05*mega)/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.2*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
 
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
 		if a >= e.hold {
@@ -526,7 +526,7 @@ func (e *Engine) Process(L, R []float64) {
 		} else if e.hn++; float64(e.hn) > e.fs*.03 {
 			e.hold *= e.hd
 		}
-		bh, bt := .56+.1*mega, 1.
+		bh, bt := .68-.08*v(smallAmt)+.1*mega, 1.
 		if e.hold > bh {
 			bt = math.Pow(bh/e.hold, .85*p[hug])
 		}
