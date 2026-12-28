@@ -4,7 +4,7 @@ const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), FS 
 const D = new Function(html.match(/<script id="dsp">([\s\S]*?)<\/script>/)[1] + ';return {LoaXin,toneStages,smallHP,coef,magDb,db2lin}')();
 const grab = n => html.match(new RegExp(`const ${n} = \\{[\\s\\S]*?\\n\\};`))[0];
 const { TONE, PRESETS, MODES, theoLoa } = new Function(html.match(/const TONE = .*/)[0] + grab('PRESETS') + grab('MODES') + html.match(/const theoLoa = .*/)[0] + '\nreturn {TONE,PRESETS,MODES,theoLoa}')();
-const PCT = ['amp', 'mega', 'deep', 'width', 'room', 'level', 'virt', 'feed', 'punch', 'air'];
+const PCT = ['amp', 'mega', 'deep', 'width', 'room', 'level', 'virt', 'feed', 'punch', 'air', 'vom', 'thoai', 'rung'];
 function resp(p, f) { return [...D.toneStages(p), ...(p.mode === 'small' ? D.smallHP(p) : [])].reduce((a, s) => a + D.magDb(D.coef(...s, FS), f, FS), 0); }
 function params(preset, mode) {
   const p = { mode, bypass: false, vol: 1, amp: 100, mega: 0, ...TONE, ...MODES[mode][0], ...PRESETS[preset][0], ...theoLoa(mode, preset) };

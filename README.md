@@ -55,6 +55,14 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.12: xem phim sống động hơn
+
+Bấm **Xem phim** thì hiện thêm bảng chọn: Mọi phim, Hành động, Tình cảm, Kinh dị, Xem khuya. Mỗi kiểu tự đặt ba phần mới, có thể kéo tay:
+
+- **Vòm rạp**: tiếng mưa, xe, đám đông, nhạc nền tỏa rộng hai bên; thoại ở giữa giữ nguyên. Phim chỉ có tiếng mono thì phần này không có tác dụng.
+- **Thoại rõ**: tự nâng giọng đúng lúc có người nói.
+- **Cảnh mạnh**: tiếng nổ, va đập có lực hơn; kéo về **Dịu** thì tiếng nổ được giữ nhỏ (dùng khi xem khuya).
+
 ## Bản 2.11: hết méo
 
 Bản 2.9 và 2.10 thêm quá nhiều họa âm cho loa nhỏ, chúng lẫn vào dải giọng nên nghe méo. Bản này lọc dốc để họa âm chỉ nằm ở dải bass, bỏ phần bo đỉnh bass, và bớt Siêu bass của các thể loại sôi động. Độ sạch được đo tự động trong `tests/do-meo.test.js`.

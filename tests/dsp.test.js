@@ -4,7 +4,7 @@ const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const src = html.match(/<script id="dsp">([\s\S]*?)<\/script>/)[1];
 const { LoaXin, toneStages, coef, magDb } = new Function(src + ';return {LoaXin,toneStages,coef,magDb}')();
 const FS = 48000;
-const P = (o = {}) => ({ mode: 'big', bypass: false, vol: 1, pre: 1, sub: 0, bass: 0, deep: 0, virt: 0, voice: 0, treble: 0, width: 0, feed: 0, room: 0, level: 0, amp: 1, mega: 0, auto: 0, tl: 0, tp: 0, ta: 0, punch: 0, air: 0, ...Object.fromEntries([...Array(10)].map((_, i) => ['eq' + i, 0])), ...o });
+const P = (o = {}) => ({ mode: 'big', bypass: false, vol: 1, pre: 1, sub: 0, bass: 0, deep: 0, virt: 0, voice: 0, treble: 0, width: 0, feed: 0, room: 0, level: 0, amp: 1, mega: 0, auto: 0, tl: 0, tp: 0, ta: 0, punch: 0, air: 0, vom: 0, thoai: 0, rung: 0, ...Object.fromEntries([...Array(10)].map((_, i) => ['eq' + i, 0])), ...o });
 function run(p, fn, sec = 2, d = new LoaXin(FS)) {
   d.set(p); const n = Math.floor(FS * sec / 128) * 128, l = new Float32Array(n), r = new Float32Array(n), ol = new Float32Array(n), or = new Float32Array(n);
   for (let i = 0; i < n; i++) [l[i], r[i]] = fn(i);

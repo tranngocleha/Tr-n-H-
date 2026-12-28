@@ -25,6 +25,9 @@ const (
 	Ta   // sáng
 	Punch
 	Air
+	Vom   // vòm rạp phim
+	Thoai // nâng thoại khi có người nói
+	Rung  // nhấn cảnh nổ, va đập
 	Eq0
 	on       = Eq0 + 10
 	smallAmt = on + 1
@@ -33,7 +36,7 @@ const (
 	count    = on + 4
 )
 
-var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega", "auto", "tl", "tp", "ta", "punch", "air",
+var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega", "auto", "tl", "tp", "ta", "punch", "air", "vom", "thoai", "rung",
 	"eq0", "eq1", "eq2", "eq3", "eq4", "eq5", "eq6", "eq7", "eq8", "eq9"}
 
 // Params là thông số do giao diện gửi xuống.
@@ -166,6 +169,15 @@ type Engine struct {
 	rd                 [8]*delay
 	rl, rg             [8]float64
 	ra                 [3]*delay
+	vs                 [2]biquad
+	vd                 [2]*delay
+	va                 [2][2]*delay
+	tb                 [2][2]biquad
+	tpk                biquad
+	tm, ts, tg         float64
+	rf, rs, rg2        float64
+	k5, k200           float64
+	k300, k1500        float64
 	xs                 [2][5]biquad
 	xe                 [2]float64
 	pf, ps, pg         float64
@@ -209,6 +221,15 @@ func New(fs float64) *Engine {
 		for j := range e.aq[i] {
 			e.aq[i][j].k[0] = 1
 		}
+	}
+	e.vs = [2]biquad{b("HPQ", 220, .707), b("LPQ", 7000, .707)}
+	for i, s := range [2][3]float64{{.0113, .0031, .0071}, {.0167, .0043, .0089}} {
+		e.vd[i], e.va[i] = newDelay(s[0]*fs), [2]*delay{newDelay(s[1] * fs), newDelay(s[2] * fs)}
+		e.tb[i] = [2]biquad{b("HPQ", 300, .707), b("LPQ", 3400, .707)}
+	}
+	e.tpk = biquad{k: coef("PK", 2000, 5, .6, fs)}
+	for i, s := range [4]float64{.005, .2, .3, 1.5} {
+		*[4]*float64{&e.k5, &e.k200, &e.k300, &e.k1500}[i] = 1 - math.Exp(-1/(fs*s))
 	}
 	e.shp, e.rhp = b("HPQ", 160, .6), b("HPQ", 220, .7)
 	for i, s := range roomD {
@@ -401,6 +422,23 @@ func (e *Engine) Process(L, R []float64) {
 		c := (l + r) * .5
 		c = e.tone[0][13].run(c) - c // giọng hát nằm giữa: chỉ nâng phần giữa
 		l, r = l+c, r+c
+
+		// xem phim: thoại nằm giữa hai loa, phần giữa trội hẳn thì mới nâng
+		side0, c0 := (l-r)*.5, (l+r)*.5
+		cm, cs := e.tb[0][1].run(e.tb[0][0].run(c0)), e.tb[1][1].run(e.tb[1][0].run(side0))
+		e.tm += (cm*cm - e.tm) * e.k50
+		e.ts += (cs*cs - e.ts) * e.k50
+		g := 0.
+		if e.tm > 1e-7 {
+			g = math.Max(0, math.Min(1, (e.tm/(e.tm+e.ts)-.7)*4))
+		}
+		if g > e.tg {
+			e.tg += (g - e.tg) * e.k30
+		} else {
+			e.tg += (g - e.tg) * e.k300
+		}
+		c0 = (e.tpk.run(c0) - c0) * e.tg * v(Thoai)
+		l, r = l+c0, r+c0
 		mono := (l + r) * .5
 
 		s := run3(&e.sbp, mono)
@@ -440,6 +478,21 @@ func (e *Engine) Process(L, R []float64) {
 		sd := e.shp.run((l-r)*.5) * v(Width)
 		l += sd
 		r -= sd
+		vs, vg := e.vs[1].run(e.vs[0].run(side0)), v(Vom)*.75
+		for c := range e.vd {
+			y := e.vd[c].run(vs)
+			for _, A := range e.va[c] {
+				o := A.peek()
+				u := y - .5*o
+				A.push(u)
+				y = o + .5*u
+			}
+			if c == 0 {
+				l += y * vg
+			} else {
+				r -= y * vg
+			}
+		}
 
 		air := v(Air) + xa
 		for c, h := range [2]float64{l, r} {
@@ -527,13 +580,32 @@ func (e *Engine) Process(L, R []float64) {
 		} else {
 			e.aenv += (en - e.aenv) * ar
 		}
-		if eb := (bl*bl + br*br) * .5; eb > e.lowe {
+		eb := (bl*bl + br*br) * .5
+		if eb > e.lowe {
 			e.lowe += (eb - e.lowe) * ak
 		} else {
 			e.lowe += (eb - e.lowe) * ar
 		}
 		pb := math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))
 		lg := lv0 * vol * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, .1+.3*mega), math.Min((.19+.04*v(Amp)-.1*mega-.05*v(smallAmt))/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.2*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
+
+		if eb > e.rf {
+			e.rf += (eb - e.rf) * e.k20
+		} else {
+			e.rf += (eb - e.rf) * e.k200
+		}
+		e.rs += (eb - e.rs) * e.k1500
+		g = 0
+		if e.rf > 1e-6 {
+			g = math.Max(0, math.Min(1, (e.rf/(e.rs+1e-9)-4)/5))
+		}
+		if g > e.rg2 {
+			e.rg2 += (g - e.rg2) * e.k5
+		} else {
+			e.rg2 += (g - e.rg2) * e.k200
+		}
+		bb := 1 + .6*v(Rung)*e.rg2
+		bl, br = bl*bb, br*bb
 
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
 		if a >= e.hold {

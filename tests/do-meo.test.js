@@ -17,6 +17,6 @@ function lan(preset, mode, cut, nac = 0) {
   return db(dai(a)) - db(x);
 }
 for (const [mode, cut] of [['small', 0], ['small', 200], ['small', 250], ['phone', 0], ['mix', 0], ['big', 0]]) test(`tiếng trầm không làm méo dải giọng: ${mode}${cut ? ' cắt ' + cut : ''}`, () => {
-  const o = {}; for (const n of ['Tự động', 'Nhạc trẻ', 'DJ / Vinahouse', 'EDM / Remix', 'Rap / Hip-hop', 'Rock']) for (const nac of [0, 3]) o[n + (nac ? ' +3 nấc' : '')] = +lan(n, mode, cut, nac).toFixed(1);
+  const o = {}; for (const n of ['Tự động', 'Nhạc trẻ', 'DJ / Vinahouse', 'EDM / Remix', 'Rap / Hip-hop', 'Rock', 'Xem phim', 'Phim hành động', 'Phim kinh dị']) for (const nac of [0, 3]) o[n + (nac ? ' +3 nấc' : '')] = +lan(n, mode, cut, nac).toFixed(1);
   if (process.env.TRANG || process.env.XEM) console.log(mode, cut, JSON.stringify(o)); for (const k in o) assert.ok(o[k] < (k.endsWith('nấc') ? -25 : -28), `${k}: ${o[k]} dB`);
 });
