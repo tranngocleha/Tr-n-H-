@@ -49,6 +49,12 @@ Bấm một nút (Nhạc cách mạng, Dân ca, Bolero, Cải lương, DJ / Vina
 
 Mở một bài bạn thuộc rồi bấm **Chỉnh theo tai bạn**. Ứng dụng phát hai mẫu trên chính bài đang nghe, đã cân cho to gần bằng nhau, bạn chọn mẫu nghe hay hơn. Sau 8 câu (trầm, giọng, sáng, rộng, lực trống), gu của bạn được cộng vào mọi thể loại. Bấm **Xóa gu** để bỏ.
 
+## Nghe chưa ổn chỗ nào? Bấm vào đó
+
+Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, **Chói, mệt tai**, **Rè**, **Khác tiếng gốc ít quá**. Mỗi lần bấm chỉnh thêm một nấc (tối đa 5) và nghe được ngay. Ứng dụng nhớ riêng cho từng loa, từng tai nghe. **Bỏ chỉnh** để quay lại như đầu.
+
+Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
+
 ## Tự nhận loa
 
 Ứng dụng đọc loại thiết bị Windows đang phát rồi tự chuyển chế độ: tai nghe, loa laptop, loa Bluetooth nhỏ, loa màn hình, dàn có loa trầm. Cắm hay rút tai nghe thì đổi theo.

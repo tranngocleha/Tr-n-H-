@@ -98,7 +98,7 @@ test('tự cân: đúng hướng với từng kiểu bản thu', () => {
   const chuan = autoOf(record(() => 0)), duc = autoOf(record(f => f > 2000 ? -10 : 0)), mong = autoOf(record(f => f < 200 ? -10 : 0)), choi = autoOf(record(f => f > 5000 ? 9 : f > 2500 ? 6 : 0)), nho = autoOf(record(() => 0, .3)), cu = autoOf(record(f => f > 5500 ? -50 : f < 120 ? -40 : 0), { tl: -4, tp: 1, ta: -4 }); // với nút Nhạc cách mạng
   console.log(JSON.stringify({ chuan, duc, mong, choi, nho, cu }));
   assert.ok(chuan.slice(0, 3).every(v => Math.abs(v) < 1), 'bản chuẩn phải để yên');
-  assert.ok(duc[1] > 1 && duc[2] > 2, 'bản đục'); assert.ok(mong[0] > 3 && Math.abs(mong[2]) < 1, 'bản thiếu trầm'); assert.ok(choi[2] < -2 && choi[1] < -.7, 'bản chói');
+  assert.ok(duc[1] > 1 && duc[2] > 1.4, 'bản đục'); assert.ok(mong[0] > 3 && Math.abs(mong[2]) < 1, 'bản thiếu trầm'); assert.ok(choi[2] < -2 && choi[1] < -.7, 'bản chói');
   assert.ok(nho[3] > chuan[3] + 2, 'bản nhỏ tiếng'); assert.ok(cu[2] < 1 && cu[0] < 1, 'bản cổ mất hẳn dải thì không tăng ồn');
 });
 test('tự cân: dân ca vốn ít trầm thì không bị thêm trầm như DJ', () => {
@@ -124,4 +124,19 @@ test('bài nhiều bass: nút DJ phải tăng bass thật, không để khuếch
 test('nút Tự động phải cho bass nghe rõ là mạnh hơn, trên nhạc thường và nhạc đã to', () => {
   const { measure } = require('./do-to-bass.js'), o = { ...require('./do-am-thanh.js').PRESETS['Tự động'][0], amp: 150, auto: 1 }; o.mega ??= 0; for (const k of ['width', 'room', 'punch', 'air', 'amp', 'mega']) o[k] /= 100;
   const a = measure(o, .4), b = measure(o, .95); assert.ok(a.bass > 8 && a.rel > 2.5, 'nhạc thường ' + JSON.stringify(a)); assert.ok(b.rel > 2.5, 'nhạc to ' + JSON.stringify(b));
+});
+
+test('nút sửa nhanh: mỗi nút làm đúng việc của nó, mọi loại loa', () => {
+  const FIX = new Function(html.match(/const FIX = \{[\s\S]*?\n\};/)[0] + ';return FIX')(), q = require('./do-am-thanh.js');
+  const at = (mode, k, n, f) => { // đáp tuyến sau n lần bấm, so với giọng ở 1 kHz
+    const p = { ...P({ mode }), ...q.PRESETS['Tự động'][0], mode, virt: q.MODES[mode][0].virt, amp: 150 }; for (const x of ['width', 'room', 'punch', 'air', 'mega', 'virt', 'amp']) p[x] /= 100;
+    for (const [d, v, lo, hi] of FIX[k][1]) { assert.ok(d in p, d); p[d] = Math.max(lo, Math.min(hi, p[d] + v * n)); }
+    const g = f => toneStages(p).reduce((s, x) => s + magDb(coef(x[0], x[1], x[2], x[3], FS), f, FS), 0); return { p, d: g(f) - g(1000) };
+  };
+  for (const mode of Object.keys(q.MODES)) {
+    const go = (k, f) => [1, 5].map(n => at(mode, k, n, f).d - at(mode, k, 0, f).d), low = mode === 'small' ? 150 : 70;
+    assert.ok(go('bass', low)[0] > .8 && go('bass', low)[1] > 4, 'bass ' + mode + go('bass', low)); assert.ok(go('duc', 240)[0] < -1.2, 'đục ' + mode);
+    assert.ok(go('giong', 2800)[0] > .8, 'giọng ' + mode); assert.ok(go('choi', 9000)[0] < -.6 && go('choi', 4000)[0] < -.6, 'chói ' + mode);
+    assert.ok(go('re', 60)[0] < -1, 'rè ' + mode); assert.ok(at(mode, 'khac', 1, 60).p.amp > 1.8);
+  }
 });
