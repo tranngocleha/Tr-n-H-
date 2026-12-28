@@ -10,5 +10,27 @@ public interface Actions {
     BlockList getBlocks() throws Exception;
     void setBlocks(BlockList blocks) throws Exception;
     String getInfo() throws Exception;
+    /* JSON cùng dạng với bản Windows: Restrictions và ActivityEntry[]. */
+    default String getRestrictions() throws Exception {
+        throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
+    }
+
+    default void setRestrictions(String json) throws Exception {
+        throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
+    }
+
+    default void setMute(boolean on) throws Exception {
+        throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
+    }
+
+    default void setBlank(boolean on) throws Exception {
+        throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
+    }
+
+    /** @param day dạng yyyy-MM-dd. */
+    default String getActivity(String day) throws Exception {
+        throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
+    }
+
     void sessionChanged(String adminAddress, boolean connected);
 }

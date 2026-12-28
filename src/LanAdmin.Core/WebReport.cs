@@ -16,7 +16,7 @@ public sealed record WebUsage(int Facebook, int YouTube, int TikTok, int Zalo, i
 public static partial class WebReport
 {
     private static readonly HashSet<string> Browsers = new(StringComparer.OrdinalIgnoreCase)
-        { "chrome.exe", "msedge.exe", "firefox.exe", "browser.exe" /* Cốc Cốc */, "brave.exe", "opera.exe" };
+        { "com.android.chrome", "com.sec.android.app.sbrowser", "org.mozilla.firefox", "com.coccoc.trinhduyet", "chrome.exe", "msedge.exe", "firefox.exe", "browser.exe" /* Cốc Cốc */, "brave.exe", "opera.exe" };
 
     // Tên trang phải đứng thành một đoạn riêng trong tiêu đề, không phải chữ nằm giữa câu.
     [GeneratedRegex(@"(?:^|[-|–—)•]\s*)(Facebook|Messenger|YouTube|TikTok|Zalo(?: Web)?)(?=\s*$|\s+[-|–—]\s|\s+and \d|\s+và \d)", RegexOptions.IgnoreCase)]
@@ -26,10 +26,18 @@ public static partial class WebReport
     [GeneratedRegex(@"Google Search|Tìm trên Google|Tìm kiếm trên Google|Search - |Bing")]
     private static partial Regex SearchPage();
 
+    // Ứng dụng trên tablet Android được nhận theo tên gói.
+    private static readonly Dictionary<string, string> Apps = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["com.facebook.katana"] = "Facebook", ["com.facebook.lite"] = "Facebook", ["com.facebook.orca"] = "Facebook",
+        ["com.google.android.youtube"] = "YouTube", ["com.zhiliaoapp.musically"] = "TikTok",
+        ["com.ss.android.ugc.trill"] = "TikTok", ["com.zing.zalo"] = "Zalo", ["Zalo.exe"] = "Zalo",
+    };
+
     /// <summary>"Facebook", "YouTube", "TikTok", "Zalo" hoặc null.</summary>
     public static string? Classify(string app, string title)
     {
-        if (app.Equals("Zalo.exe", StringComparison.OrdinalIgnoreCase)) return "Zalo";
+        if (Apps.TryGetValue(app, out var site)) return site;
         if (!Browsers.Contains(app) || SearchPage().IsMatch(title)) return null;
         var match = Site().Match(title);
         if (!match.Success) return null;

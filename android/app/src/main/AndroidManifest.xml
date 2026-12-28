@@ -24,6 +24,9 @@
         </activity>
         <activity android:name=".MessageActivity" android:exported="false"
             android:theme="@android:style/Theme.Material.Light.Dialog" />
+        <activity android:name=".BlankActivity" android:exported="false" android:launchMode="singleInstance"
+            android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
         <service android:name=".AgentService" android:exported="false"
             android:foregroundServiceType="connectedDevice|mediaProjection" />
         <receiver android:name=".BootReceiver" android:exported="true">
