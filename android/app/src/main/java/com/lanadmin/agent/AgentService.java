@@ -25,6 +25,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.StatFs;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -35,6 +36,7 @@ import com.lanadmin.protocol.AgentServer;
 import com.lanadmin.protocol.BlockList;
 import com.lanadmin.protocol.Credential;
 import com.lanadmin.protocol.ForegroundTime;
+import com.lanadmin.protocol.InstallGate;
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -76,11 +78,20 @@ public final class AgentService extends Service implements Actions {
     private WifiManager.WifiLock wifi;
     private volatile ScreenCapture capture;
     private Runnable pendingRestart;
+    private InstallGate gate;
+    private final Runnable closeInstalls = this::applyGate;
+    static AgentService running; // Để màn hình chính gửi yêu cầu xin cài.
 
     // Ứng dụng mới cài cũng phải bị chặn nếu nằm trong danh sách.
     private final BroadcastReceiver installed = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            // Cập nhật ứng dụng có sẵn không tính là cài mới.
+            if (!intent.getBooleanExtra(Intent.EXTRA_REPLACING, false) && intent.getData() != null
+                    && gate.open(SystemClock.elapsedRealtime())) {
+                gate.installed(label(intent.getData().getSchemeSpecificPart()));
+                applyGate();
+            }
             reapply();
         }
     };
@@ -89,6 +100,8 @@ public final class AgentService extends Service implements Actions {
     public void onCreate() {
         super.onCreate();
         policy = new Policy(this);
+        gate = new InstallGate(Store.installs(this));
+        running = this;
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel("agent", "Trạng thái quản lý", NotificationManager.IMPORTANCE_LOW));
         locations = new LocationRecorder(this);
@@ -106,6 +119,7 @@ public final class AgentService extends Service implements Actions {
         wifi.acquire();
 
         policy.protect();
+        applyGate();
         reapply();
         startServers();
         locations.start();
@@ -115,6 +129,44 @@ public final class AgentService extends Service implements Actions {
         int types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
         if (LocationRecorder.permitted(this)) types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
         return types;
+    }
+
+    /** Áp dụng trạng thái khóa cài đặt và lưu lại; hẹn giờ khóa khi hết lượt duyệt. */
+    private synchronized void applyGate() {
+        long uptime = SystemClock.elapsedRealtime();
+        gate.expire(uptime);
+        Store.saveInstalls(this, gate.toJson());
+        main.removeCallbacks(closeInstalls);
+        if (policy.isOwner()) policy.gateInstalls(gate.locked(), gate.open(uptime));
+        if (gate.open(uptime)) main.postDelayed(closeInstalls, InstallGate.WINDOW_MS);
+    }
+
+    @Override
+    public String getInstalls() {
+        return gate.toJson();
+    }
+
+    @Override
+    public synchronized void setInstallLock(boolean on) {
+        if (!policy.isOwner()) throw new IllegalStateException("Cần Device Owner để khóa cài đặt.");
+        gate.setLocked(on);
+        applyGate();
+    }
+
+    @Override
+    public synchronized void decideInstall(String id, boolean approve) {
+        gate.decide(id, approve, SystemClock.elapsedRealtime());
+        applyGate();
+        String text = approve
+                ? "Đã được duyệt cài: " + gate.text() + ".\nMở CH Play và cài trong 10 phút (một ứng dụng)."
+                : "Yêu cầu cài " + gate.text() + " không được duyệt.";
+        main.post(() -> showMessage(text));
+    }
+
+    /** Người dùng tablet xin cài ứng dụng. */
+    synchronized void askInstall(String text) {
+        gate.ask(text, System.currentTimeMillis());
+        applyGate();
     }
 
     private void reapply() {
@@ -168,8 +220,13 @@ public final class AgentService extends Service implements Actions {
             try {
                 DatagramPacket request = new DatagramPacket(buffer, buffer.length);
                 discovery.receive(request);
-                if ("LANADMIN?".equals(new String(buffer, 0, request.getLength(), StandardCharsets.UTF_8)))
+                if ("LANADMIN?".equals(new String(buffer, 0, request.getLength(), StandardCharsets.UTF_8))) {
                     discovery.send(new DatagramPacket(reply, reply.length, request.getSocketAddress()));
+                    if (gate.pending()) {
+                        byte[] notice = "LANADMIN!REQ".getBytes(StandardCharsets.UTF_8);
+                        discovery.send(new DatagramPacket(notice, notice.length, request.getSocketAddress()));
+                    }
+                }
             } catch (IOException e) {
                 Log.d(TAG, "Lỗi tìm máy", e);
             }
@@ -400,6 +457,8 @@ public final class AgentService extends Service implements Actions {
     @Override
     public void onDestroy() {
         locations.stop();
+        main.removeCallbacks(closeInstalls);
+        running = null;
         for (AgentServer server : servers) server.close();
         servers.clear();
         if (discovery != null) discovery.close();

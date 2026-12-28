@@ -38,4 +38,12 @@ final class Store {
     static void clear(Context context) {
         prefs(context).edit().clear().apply();
     }
+
+    static String installs(Context context) {
+        return context.getSharedPreferences("installs", Context.MODE_PRIVATE).getString("state", "");
+    }
+
+    static void saveInstalls(Context context, String state) {
+        context.getSharedPreferences("installs", Context.MODE_PRIVATE).edit().putString("state", state).apply();
+    }
 }

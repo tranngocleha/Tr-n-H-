@@ -5,13 +5,15 @@ using System.Text;
 
 namespace LanAdmin.Core;
 
-public sealed record DiscoveredAgent(string Name, string Address, int Port);
+/// <param name="Waiting">Tablet đang có yêu cầu chờ duyệt. Chỉ là gợi ý: nội dung phải đọc qua kết nối có mật khẩu.</param>
+public sealed record DiscoveredAgent(string Name, string Address, int Port, bool Waiting = false);
 
 /// <summary>Tìm agent trong cùng mạng con bằng UDP broadcast.</summary>
 public static class Discovery
 {
     private const string Query = "LANADMIN?";
     private const string Answer = "LANADMIN!";
+    private const string WaitingNotice = "LANADMIN!REQ"; // Gói riêng, bảng điều khiển bản cũ bỏ qua.
 
     public static async Task RespondAsync(int controlPort, CancellationToken ct, int discoveryPort = Ports.Discovery)
     {
@@ -41,13 +43,16 @@ public static class Discovery
         }
 
         var found = new Dictionary<string, DiscoveredAgent>();
+        var waiting = new HashSet<string>();
         using var timeout = new CancellationTokenSource(wait);
         while (!timeout.IsCancellationRequested)
         {
             try
             {
                 var result = await udp.ReceiveAsync(timeout.Token);
-                var parts = Encoding.UTF8.GetString(result.Buffer).Split('|', 3);
+                var text = Encoding.UTF8.GetString(result.Buffer);
+                if (text == WaitingNotice) waiting.Add(result.RemoteEndPoint.Address.ToString());
+                var parts = text.Split('|', 3);
                 if (parts.Length == 3 && parts[0] == Answer && int.TryParse(parts[1], out var port) && port is > 0 and < 65536)
                 {
                     var address = result.RemoteEndPoint.Address.ToString();
@@ -57,7 +62,7 @@ public static class Discovery
             catch (OperationCanceledException) { break; }
             catch (SocketException) { }
         }
-        return [.. found.Values.OrderBy(a => a.Name)];
+        return [.. found.Values.Select(a => a with { Waiting = waiting.Contains(a.Address) }).OrderBy(a => a.Name)];
     }
 
     private static IEnumerable<IPAddress> BroadcastAddresses()

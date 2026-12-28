@@ -117,6 +117,10 @@ Tablet cũng nhận: khóa USB, chặn in, tắt tiếng, che đen màn hình (g
 
 Agent tablet (Device Owner) tự cấp quyền, bật Vị trí và ghi vị trí 10 phút một lần, giữ 7 ngày trong máy. Tab **Vị trí** trên bảng điều khiển lấy bản mới nhất hoặc lịch sử, bấm đúp để mở Google Maps. Chỉ lấy được khi tablet đang ở cùng mạng; vị trí ghi lúc ra ngoài được xem khi máy về. Trong nhà sai số có thể lớn hoặc không có vị trí. Android 10 cần tự bật Vị trí trong Cài đặt. Hãy thông báo cho người dùng rằng máy có ghi vị trí.
 
+## Duyệt cài ứng dụng (tablet)
+
+Tab **Cài ứng dụng**: tick tablet, bấm **Khóa cài đặt**. Người dùng mở LanAdmin Agent, bấm **Xin cài ứng dụng**; bảng điều khiển đang mở trong cùng mạng sẽ kêu và hiện số yêu cầu. **Duyệt** cho cài một ứng dụng từ CH Play trong 10 phút; **Từ chối** thì không. File APK ngoài luôn bị cấm khi đang khóa. Khi khóa, cập nhật ứng dụng và lệnh `adb install` cũng có thể bị chặn, nên hãy **Mở khóa** trước khi cập nhật agent.
+
 ## Bảo mật
 
 - Bảng điều khiển chỉ lưu khóa suy ra từ mật khẩu (`%LOCALAPPDATA%\LanAdmin\console.json`), sai 5 lần thì tự đóng. Quên mật khẩu thì xóa file này rồi đặt lại; làm vậy không cho thêm quyền gì trên agent vì agent vẫn đòi đúng mật khẩu.
