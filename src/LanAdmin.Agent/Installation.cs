@@ -91,6 +91,7 @@ internal static class Installation
         StopRunningAgents();
         // Bỏ chặn website trước khi gỡ, nếu không máy bị chặn mãi.
         Blocker.ApplyHosts([]);
+        Blocker.Release(BlockListPath);
         File.Delete(BlockListPath);
         using (var key = Registry.LocalMachine.CreateSubKey(RunKey)) key.DeleteValue(Name, throwOnMissingValue: false);
         DeleteFirewallRule();

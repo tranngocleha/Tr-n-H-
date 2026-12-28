@@ -5,24 +5,31 @@ namespace LanAdmin.Console;
 internal sealed partial class MainForm : Form
 {
     private string _password;
-    private readonly TextBox _address = new() { BorderStyle = BorderStyle.FixedSingle, PlaceholderText = "Thêm bằng địa chỉ IP", Dock = DockStyle.Fill };
-    private readonly MachineListBox _machines = new() { Dock = DockStyle.Fill };
-    private readonly Label _machinesTitle = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = Theme.Font(12F, bold: true) };
-    private readonly PictureBox _screen = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Theme.Screen };
-    private readonly Label _status = new() { Dock = DockStyle.Bottom, Height = 30, Text = "Sẵn sàng", TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Muted, AutoEllipsis = true };
-    private readonly System.Windows.Forms.Timer _refresh = new() { Interval = 1000 };
     private readonly System.Windows.Forms.Timer _autoScan = new() { Interval = 5000 };
     private readonly MachineList _list = new();
     private bool _scanning;
-    private AgentClient? _viewer;
-    private readonly FlatButton _control = new() { Text = "Điều khiển", Look = ButtonLook.Tile, Glyph = Symbol.Mouse, Toggle = true };
-    private readonly RemoteControl _remote;
-    private bool _busy;
 
-    private void AddManual(string address)
+    /// <summary>Chạy một thao tác và báo lỗi ở dòng trạng thái.</summary>
+    private async void Run(Func<Task> action)
     {
-        if (address.Length == 0) return;
-        _list.AddManual(address, Ports.Control);
+        try { await action(); }
+        catch (Exception e) { _status.Text = e.Message; }
+    }
+
+    private void AddByAddress()
+    {
+        using var form = new Form
+        {
+            Text = "Thêm máy theo địa chỉ IP", ClientSize = new Size(320, 100), StartPosition = FormStartPosition.CenterParent,
+            FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
+        };
+        var box = new TextBox { Location = new Point(16, 16), Width = 288, PlaceholderText = "Ví dụ 192.168.1.20" };
+        var ok = new Button { Text = "Thêm", Location = new Point(204, 56), Size = new Size(100, 30), DialogResult = DialogResult.OK };
+        form.Controls.Add(box);
+        form.Controls.Add(ok);
+        form.AcceptButton = ok;
+        if (form.ShowDialog(this) != DialogResult.OK || box.Text.Trim().Length == 0) return;
+        _list.AddManual(box.Text.Trim(), Ports.Control);
         ShowMachines();
     }
 
@@ -43,31 +50,9 @@ internal sealed partial class MainForm : Form
         finally { _scanning = false; }
     }
 
-    /// <summary>Cập nhật tại chỗ để không mất các dòng đang chọn.</summary>
-    private void ShowMachines()
-    {
-        var now = DateTime.UtcNow;
-        var current = _list.All.ToDictionary(m => m.Agent.Address);
-        _machines.BeginUpdate();
-        foreach (var row in _machines.Items.Cast<MachineRow>().Where(r => !current.ContainsKey(r.Agent.Address)).ToList())
-            _machines.Items.Remove(row);
-        foreach (var machine in current.Values.OrderBy(m => m.Agent.Name))
-        {
-            var row = _machines.Find(machine.Agent.Address);
-            if (row == null) _machines.Items.Add(row = new MachineRow(machine.Agent));
-            row.Agent = machine.Agent;
-            row.Online = machine.IsOnline(now);
-        }
-        _machines.EndUpdate();
-        _machines.Invalidate();
-        ShowCount();
-        _screen.Invalidate();
-    }
+    private void ShowMachines() => _machines.Update(_list.All);
 
-    private List<DiscoveredAgent> Selected() =>
-        _machines.SelectedItems.Count > 0
-            ? [.. _machines.SelectedItems.Cast<MachineRow>().Select(r => r.Agent)]
-            : throw new InvalidOperationException("Hãy chọn máy trong danh sách.");
+    private List<DiscoveredAgent> Selected() => _machines.Targets();
 
     private Task<AgentClient> ConnectAsync(DiscoveredAgent agent)
     {
@@ -75,95 +60,76 @@ internal sealed partial class MainForm : Form
         return Task.Run(() => AgentClient.ConnectAsync(agent.Address, agent.Port, password));
     }
 
-    private async Task ViewAsync()
+    private void Open(DiscoveredAgent agent)
     {
-        var agent = Selected()[0];
-        StopViewing();
-        _status.Text = $"Đang kết nối {agent.Name}...";
-        var client = await ConnectAsync(agent);
-        StopViewing();
-        _viewer = client;
-        _status.Text = $"Đang xem {agent.Name}.";
-        await RefreshScreenAsync();
-        _refresh.Start();
+        var viewer = new ViewerForm(agent, _password);
+        viewer.FormClosed += (_, _) => viewer.Dispose();
+        viewer.Show(this);
     }
 
-    /// <summary>Xem các máy đang chọn; chọn dưới 2 máy thì xem mọi máy không bị mất kết nối.</summary>
-    private void ShowWall()
+    private ContextMenuStrip TileMenu(DiscoveredAgent agent)
     {
-        var now = DateTime.UtcNow;
-        var targets = _machines.SelectedItems.Count > 1
-            ? Selected()
-            : [.. _list.All.Where(m => m.IsOnline(now) != false).Select(m => m.Agent).OrderBy(a => a.Name)];
-        if (targets.Count == 0) throw new InvalidOperationException("Chưa có máy nào để xem.");
-        if (targets.Count > WallForm.MaxMachines)
-        {
-            _status.Text = $"Chỉ hiện {WallForm.MaxMachines}/{targets.Count} máy đầu tiên.";
-            targets = targets[..WallForm.MaxMachines];
-        }
+        var menu = new ContextMenuStrip();
+        List<DiscoveredAgent> one = [agent];
+        menu.Items.Add("Xem và điều khiển", null, (_, _) => Open(agent));
+        menu.Items.Add("Khóa máy", null, (_, _) => Run(() => SendAsync(Command.Lock, targets: one)));
+        menu.Items.Add("Che đen màn hình", null, (_, _) => Run(() => SendAsync(Command.SetBlank, "1", one)));
+        menu.Items.Add("Bỏ che màn hình", null, (_, _) => Run(() => SendAsync(Command.SetBlank, "0", one)));
+        menu.Items.Add("Gửi tin nhắn...", null, (_, _) => Run(() => MessageAsync(one)));
+        menu.Items.Add("Khởi động lại...", null, (_, _) => Run(() => RestartAsync(one)));
+        menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
+        return menu;
+    }
 
-        StopViewing();
-        WallForm? wall = null;
-        wall = new WallForm(targets, _password, async agent =>
+    private async Task<byte[]?> RequestAsync(DiscoveredAgent agent, Command command, string? text)
+    {
+        using var client = await ConnectAsync(agent);
+        return await client.SendAsync(command, text);
+    }
+
+    /// <summary>Đổi một hạn chế, giữ nguyên các hạn chế khác của từng máy.</summary>
+    private async Task Restrict(Func<Restrictions, Restrictions> change)
+    {
+        var targets = Selected();
+        _status.Text = "Đang gửi...";
+        var results = await Task.WhenAll(targets.Select(async agent =>
         {
-            wall!.Close();
             try
             {
-                _machines.ClearSelected();
-                if (_machines.Find(agent.Address) is { } row) _machines.SelectedItem = row;
-                await ViewAsync();
+                using var client = await ConnectAsync(agent with { Port = Ports.Blocker });
+                var current = System.Text.Json.JsonSerializer.Deserialize<Restrictions>(await client.SendAsync(Command.GetRestrictions)) ?? new();
+                await client.SendAsync(Command.SetRestrictions, System.Text.Json.JsonSerializer.Serialize(change(current)));
+                return null;
             }
-            catch (Exception e) { _status.Text = e.Message; }
-        });
-        wall.FormClosed += (_, _) => wall.Dispose();
-        wall.Show(this);
+            catch (Exception e) when (e is System.Net.Sockets.SocketException or OperationCanceledException)
+            {
+                return $"{agent.Name}: máy Windows cần \"Cài cố định\" bằng bản agent mới.";
+            }
+            catch (Exception e) { return $"{agent.Name}: {e.Message}"; }
+        }));
+        Report(targets.Count, results);
     }
 
-    private async Task RefreshScreenAsync()
+    private async Task ShowRestrictionsAsync()
     {
-        var viewer = _viewer;
-        if (_busy || viewer == null) return;
-        _busy = true;
-        try
-        {
-            var data = await viewer.SendAsync(Command.Screenshot);
-            if (viewer != _viewer || data == null) return;
-            using var stream = new MemoryStream(data);
-            using var image = Image.FromStream(stream);
-            _screen.Image?.Dispose();
-            _screen.Image = new Bitmap(image);
-        }
-        catch (InvalidOperationException e) { _status.Text = e.Message; } // VD: máy đang khóa nên không chụp được.
-        catch (Exception e)
-        {
-            if (viewer == _viewer) { StopViewing(); _status.Text = $"Mất kết nối: {e.Message}"; }
-        }
-        finally { _busy = false; }
+        var agent = Selected()[0];
+        var data = await RequestAsync(agent with { Port = Ports.Blocker }, Command.GetRestrictions, null);
+        var r = System.Text.Json.JsonSerializer.Deserialize<Restrictions>(data) ?? new();
+        string State(bool blocked) => blocked ? "đang khóa" : "cho phép";
+        MessageBox.Show($"USB: {State(r.Usb)}\nCD/DVD: {State(r.Cd)}\nIn: {State(r.Print)}\nInternet: {State(r.Internet)}", agent.Name);
     }
 
-    private void SetControl(bool on)
+    private void Report(int total, string?[] results)
     {
-        if (on && _viewer == null)
-        {
-            _status.Text = "Hãy bấm Xem màn hình trước khi điều khiển.";
-            _control.Checked = false;
-            return;
-        }
-        _remote.Enabled = on;
-        _refresh.Interval = on ? 200 : 1000; // Cập nhật nhanh hơn khi đang điều khiển.
-        if (on) { _screen.Focus(); _status.Text = "Đang điều khiển. Bỏ nút Điều khiển để dừng."; }
+        var errors = results.OfType<string>().ToList();
+        _status.Text = $"Thành công {total - errors.Count}/{total} máy.";
+        if (errors.Count > 0) MessageBox.Show(string.Join(Environment.NewLine, errors), "Lỗi");
     }
 
-    private void StopViewing()
+    private async Task<ActivityEntry[]> LoadActivityAsync(DiscoveredAgent agent, DateOnly day)
     {
-        _refresh.Stop();
-        _remote.Reset();
-        _control.Checked = false;
-        _viewer?.Dispose();
-        _viewer = null;
-        _screen.Image?.Dispose();
-        _screen.Image = null;
-        _screen.Invalidate();
+        var data = await RequestAsync(agent, Command.GetActivity, ActivityLog.Format(day));
+        return System.Text.Json.JsonSerializer.Deserialize<ActivityEntry[]>(data ?? "[]"u8) ?? [];
     }
 
     private async Task SendAsync(Command command, string? text = null, List<DiscoveredAgent>? targets = null)
@@ -180,28 +146,24 @@ internal sealed partial class MainForm : Form
             }
             catch (Exception e) { return $"{agent.Name}: {e.Message}"; }
         }));
-        var errors = results.OfType<string>().ToList();
-        _status.Text = $"Thành công {targets.Count - errors.Count}/{targets.Count} máy.";
-        if (errors.Count > 0) MessageBox.Show(string.Join(Environment.NewLine, errors), "Lỗi");
+        Report(targets.Count, results);
     }
 
-    private Task RestartAsync()
+    private Task RestartAsync() => RestartAsync(Selected());
+
+    private Task RestartAsync(List<DiscoveredAgent> targets)
     {
-        var targets = Selected();
         return RestartForm.Ask(this, targets.Count) is { } seconds
             ? SendAsync(Command.Restart, seconds.ToString(), targets)
             : Task.CompletedTask;
     }
 
-    private Task ChangePasswordAsync()
+    private void ChangePassword()
     {
-        if (LoginForm.Change(this) is { } password)
-        {
-            StopViewing();
-            _password = password;
-            _status.Text = "Đã đổi mật khẩu bảng điều khiển. Mật khẩu trên các máy được quản lý không đổi.";
-        }
-        return Task.CompletedTask;
+        if (LoginForm.Change(this) is not { } password) return;
+        _password = password;
+        _screens.Reset();
+        _status.Text = "Đã đổi mật khẩu bảng điều khiển. Mật khẩu trên các máy được quản lý không đổi.";
     }
 
     private Task ConfirmAndSendAsync(Command command, string verb)
@@ -254,9 +216,10 @@ internal sealed partial class MainForm : Form
         if (errors.Count > 0) MessageBox.Show(string.Join(Environment.NewLine, errors), "Lỗi");
     }
 
-    private Task MessageAsync()
+    private Task MessageAsync() => MessageAsync(Selected());
+
+    private Task MessageAsync(List<DiscoveredAgent> targets)
     {
-        var targets = Selected();
         using var form = new Form { Text = "Gửi tin nhắn", ClientSize = new Size(420, 180), StartPosition = FormStartPosition.CenterParent };
         var box = new TextBox { Multiline = true, Dock = DockStyle.Fill, MaxLength = 1000 };
         var send = new Button { Text = "Gửi", Dock = DockStyle.Bottom, Height = 34, DialogResult = DialogResult.OK };
@@ -296,8 +259,6 @@ internal sealed partial class MainForm : Form
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
         _autoScan.Stop();
-        StopViewing();
-        _remote.Dispose();
         base.OnFormClosed(e);
     }
 }
