@@ -125,6 +125,12 @@ Tab **Cài ứng dụng**: tick tablet, bấm **Khóa cài đặt**. Người d�
 
 Tab **Cảnh báo file**: báo khi người dùng mở hộp chọn file trong ứng dụng chat, email hoặc trình duyệt, hoặc chép file ra USB. **Ứng dụng chỉ cho chat...** nhập tên tiến trình (ví dụ `Zalo.exe`): hộp chọn file bị đóng ngay và file trong bộ nhớ tạm bị xóa khi ứng dụng đó đang mở. Đây là rào cản, không phải chống thất thoát dữ liệu: **kéo thả file, điện thoại, và phần mềm không dùng hộp chọn file của Windows vẫn gửi được**; người dùng cũng có thể tắt agent bằng Task Manager. Tab **Báo cáo** có biểu đồ theo máy và theo ngày.
 
+## Quản lý nhiều đơn vị qua VPN
+
+Nối các đơn vị về trụ sở bằng VPN giữa các router (LAN-to-LAN), mỗi đơn vị một dải IP riêng. Trên bảng điều khiển bấm **Đơn vị** và nhập mỗi dòng `Tên đơn vị = dải IP`, ví dụ `Chi nhánh A = 192.168.10.0/24` (mỗi dải tối đa 1024 địa chỉ, tổng tối đa 4096). Bảng điều khiển hỏi trực tiếp từng địa chỉ nên máy, yêu cầu cài ứng dụng và cảnh báo file ở đơn vị khác tự hiện. Chọn đơn vị ở ô trên danh sách máy; lệnh chỉ chạy trên máy đang hiện. Máy thêm tay được lưu lại.
+
+VPN phải cho đi UDP 47801, TCP 47800 và 47802 (cả hai chiều trả lời). Máy Windows phải để mạng là Private hoặc Domain. Agent không cần cập nhật cho tính năng này.
+
 ## Bảo mật
 
 - Bảng điều khiển chỉ lưu khóa suy ra từ mật khẩu (`%LOCALAPPDATA%\LanAdmin\console.json`), sai 5 lần thì tự đóng. Quên mật khẩu thì xóa file này rồi đặt lại; làm vậy không cho thêm quyền gì trên agent vì agent vẫn đòi đúng mật khẩu.

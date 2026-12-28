@@ -92,7 +92,7 @@ internal sealed class AlertsPage : Panel
         using var form = new Form
         {
             Text = "Ứng dụng chỉ cho chat, không cho gửi file", ClientSize = new Size(480, 340), MinimizeBox = false,
-            StartPosition = FormStartPosition.CenterParent, AutoScaleMode = AutoScaleMode.Dpi,
+            StartPosition = FormStartPosition.CenterParent, AutoScaleMode = AutoScaleMode.Dpi, Font = Theme.Font(9.5F),
         };
         var apps = new TextBox
         {

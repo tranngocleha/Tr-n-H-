@@ -12,6 +12,10 @@ internal sealed class MachinePanel : Panel
     };
     private readonly TextBox _search = new() { Dock = DockStyle.Fill, PlaceholderText = "Tìm theo tên, IP", BorderStyle = BorderStyle.FixedSingle };
     private readonly Label _count = new() { Dock = DockStyle.Bottom, Height = 26, ForeColor = Theme.Muted, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly ComboBox _unit = new() { Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList, Visible = false };
+    private Network _network = Network.Empty;
+    private const string AllUnits = "Tất cả đơn vị";
+    private const string OtherUnit = "Mạng nội bộ / khác";
     private readonly HashSet<string> _checked = [];
     private List<Machine> _machines = [];
     private bool _filling;
@@ -51,8 +55,10 @@ internal sealed class MachinePanel : Panel
             if (!_filling && _list.SelectedItems.Count > 0) HighlightChanged?.Invoke();
         };
         Controls.Add(_list);
+        Controls.Add(_unit);
         Controls.Add(top);
         Controls.Add(_count);
+        _unit.SelectedIndexChanged += (_, _) => { if (!_filling) Fill(); };
     }
 
     private Control Toggle(Symbol symbol, string tip, bool check)
@@ -65,6 +71,27 @@ internal sealed class MachinePanel : Panel
         };
         return button;
     }
+
+    /// <summary>Đổi danh sách đơn vị: hiện ô lọc và chia nhóm khi có đơn vị.</summary>
+    public void SetNetwork(Network network)
+    {
+        _network = network;
+        var names = network.Units.Select(u => u.Name).Distinct().ToArray();
+        _filling = true;
+        var selected = _unit.SelectedItem as string;
+        _unit.Items.Clear();
+        _unit.Items.AddRange([AllUnits, .. names, OtherUnit]);
+        _unit.SelectedIndex = Math.Max(0, _unit.Items.IndexOf(selected ?? AllUnits));
+        _unit.Visible = names.Length > 0;
+        _list.Items.Clear();
+        _list.Groups.Clear();
+        foreach (var name in (string[])[.. names, OtherUnit]) _list.Groups.Add(new ListViewGroup(name, name));
+        _list.ShowGroups = names.Length > 0;
+        _filling = false;
+        Fill();
+    }
+
+    private string UnitOf(Machine machine) => _network.UnitOf(machine.Agent.Address) ?? OtherUnit;
 
     public void Update(IEnumerable<Machine> machines)
     {
@@ -81,13 +108,15 @@ internal sealed class MachinePanel : Panel
     /// <summary>Máy đã tick; nếu không tick máy nào thì máy đang bôi sáng.</summary>
     public List<DiscoveredAgent> Targets()
     {
-        var checkedAgents = _machines.Where(m => _checked.Contains(m.Agent.Address)).Select(m => m.Agent).ToList();
+        // Chỉ máy đang hiện: không để lệnh chạy lên máy của đơn vị khác đang bị ẩn.
+        var checkedAgents = VisibleMachines.Where(m => _checked.Contains(m.Agent.Address)).Select(m => m.Agent).ToList();
         if (checkedAgents.Count > 0) return checkedAgents;
         return Highlighted is { } agent ? [agent] : throw new InvalidOperationException("Hãy tick hoặc bấm chọn máy trong danh sách.");
     }
 
     private bool Matches(Machine machine)
     {
+        if (_network.Units.Length > 0 && _unit.SelectedItem is string unit && unit != AllUnits && UnitOf(machine) != unit) return false;
         var text = _search.Text.Trim();
         return text.Length == 0 || machine.Agent.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || machine.Agent.Address.Contains(text);
     }
@@ -110,6 +139,7 @@ internal sealed class MachinePanel : Panel
             if (online == false) text += " - mất kết nối";
             if (item.Text != text) item.Text = text;
             item.Tag = agent;
+            if (_list.ShowGroups) item.Group = _list.Groups[UnitOf(machine)];
             item.Checked = _checked.Contains(agent.Address);
             item.ForeColor = online == false ? Theme.Muted : Theme.Text;
         }
@@ -119,7 +149,7 @@ internal sealed class MachinePanel : Panel
         Changed?.Invoke();
     }
 
-    private void Count() => _count.Text = $"{_machines.Count} máy · đã tick {_checked.Count}";
+    private void Count() => _count.Text = $"{VisibleMachines.Count()} máy · đã tick {VisibleMachines.Count(m => _checked.Contains(m.Agent.Address))}";
 
     protected override void OnLayout(LayoutEventArgs e)
     {

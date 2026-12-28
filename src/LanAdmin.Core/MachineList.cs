@@ -19,6 +19,9 @@ public sealed class MachineList
     public void AddManual(string address, int port) =>
         _machines.TryAdd(address, new Machine(new DiscoveredAgent(address, address, port), null));
 
+    /// <summary>Bỏ một máy thêm tay. Nếu máy còn trả lời thì lần quét sau thấy lại.</summary>
+    public void Remove(string address) => _machines.Remove(address);
+
     public void Update(IEnumerable<DiscoveredAgent> found, DateTime now)
     {
         foreach (var agent in found)

@@ -1,3 +1,4 @@
+using System.Net;
 using LanAdmin.Core;
 
 namespace LanAdmin.Console;
@@ -8,6 +9,10 @@ internal sealed partial class MainForm : Form
     private readonly System.Windows.Forms.Timer _autoScan = new() { Interval = 5000 };
     private readonly MachineList _list = new();
     private bool _scanning;
+    private static readonly string NetworkPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LanAdmin", "units.json");
+    private Network _network = Network.Load(NetworkPath);
+    private IPAddress[]? _direct;
 
     /// <summary>Chạy một thao tác và báo lỗi ở dòng trạng thái.</summary>
     private async void Run(Func<Task> action)
@@ -29,7 +34,30 @@ internal sealed partial class MainForm : Form
         form.Controls.Add(ok);
         form.AcceptButton = ok;
         if (form.ShowDialog(this) != DialogResult.OK || box.Text.Trim().Length == 0) return;
-        _list.AddManual(box.Text.Trim(), Ports.Control);
+        var address = box.Text.Trim();
+        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, address]));
+    }
+
+    private void EditUnits()
+    {
+        if (UnitsForm.Edit(this, _network) is { } network) SaveNetwork(network);
+    }
+
+    private void SaveNetwork(Network network)
+    {
+        try { network.Save(NetworkPath); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _status.Text = $"Không lưu được: {e.Message}"; }
+        foreach (var removed in _network.Machines.Except(network.Machines)) _list.Remove(removed);
+        UseNetwork(network);
+        _ = ScanAsync(report: false);
+    }
+
+    private void UseNetwork(Network network)
+    {
+        _network = network;
+        _direct = network.Targets();
+        foreach (var address in network.Machines) _list.AddManual(address, Ports.Control);
+        _machines.SetNetwork(network);
         ShowMachines();
     }
 
@@ -40,7 +68,7 @@ internal sealed partial class MainForm : Form
         try
         {
             if (report) _status.Text = "Đang tìm...";
-            var found = await Discovery.ScanAsync(TimeSpan.FromSeconds(2));
+            var found = await Discovery.ScanAsync(TimeSpan.FromSeconds(2), direct: _direct);
             if (IsDisposed) return;
             _list.Update(found, DateTime.UtcNow);
             ShowMachines();
