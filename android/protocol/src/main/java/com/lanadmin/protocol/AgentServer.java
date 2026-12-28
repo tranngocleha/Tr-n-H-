@@ -177,6 +177,9 @@ public final class AgentServer implements AutoCloseable {
                     if (request.text == null || !request.text.matches("\\d{4}-\\d{2}-\\d{2}")) return error("Ngày không hợp lệ.");
                     data = actions.getActivity(request.text).getBytes(StandardCharsets.UTF_8);
                     break;
+                case GET_LOCATIONS:
+                    data = actions.getLocations().getBytes(StandardCharsets.UTF_8);
+                    break;
                 case GET_INFO:
                     data = actions.getInfo().getBytes(StandardCharsets.UTF_8);
                     break;
