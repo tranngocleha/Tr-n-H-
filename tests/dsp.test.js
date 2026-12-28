@@ -38,11 +38,10 @@ test('không bao giờ vượt -1 dBFS dù vặn hết cỡ, mọi chế độ',
     for (const x of [ol, or]) for (const v of x) assert.ok(Number.isFinite(v) && Math.abs(v) <= .8913, String(v));
   }
 });
-test('bass ảo: 50 Hz sinh họa âm đúng dải loa nhỏ phát được, theo số đo của loa', () => {
+test('bass ảo: 50 Hz sinh họa âm trong dải loa nhỏ phát được, không lẫn vào giọng', () => {
   const on = run(P({ mode: 'small', virt: 1 }), sine(50, .3)).ol, off = run(P({ mode: 'small' }), sine(50, .3)).ol;
-  assert.ok(lvl(on, 150) > -20 && lvl(on, 200) > -25 && lvl(on, 250) > -32, [150, 200, 250].map(f => lvl(on, f).toFixed(1)).join(' ')); assert.ok(lvl(off, 100) < -60);
-  const at = cut => { const y = run(P({ mode: 'small', virt: 1, cut }), sine(50, .3)).ol; return lvl(y, 200) + lvl(y, 250) - 2 * lvl(y, 100); };
-  assert.ok(at(200) > at(100) + 6, `loa cắt cao thì họa âm phải dời lên: ${at(100)} ${at(200)}`);
+  assert.ok(lvl(on, 150) > -20 && lvl(on, 200) < 0, `${lvl(on, 150)} ${lvl(on, 200)}`); assert.ok(lvl(off, 100) < -60);
+  for (const f of [400, 450, 500, 600]) assert.ok(lvl(on, f) < lvl(on, 150) - 30, `họa âm lẫn vào giọng: ${f} Hz ${lvl(on, f)}`);
 });
 test('tạo sub: 80 Hz sinh thêm 40 Hz', () => {
   const y = run(P({ deep: 1 }), sine(80, .3)).ol; assert.ok(lvl(y, 40) > -14, String(lvl(y, 40)));

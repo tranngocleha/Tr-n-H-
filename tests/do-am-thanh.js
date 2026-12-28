@@ -40,7 +40,7 @@ function measure(preset, mode, extra = {}) {
   m.mud = [200, 250, 300, 350].reduce((s, f) => s + resp(p, f), 0) / 4 - resp(p, 1000);
   return m;
 }
-module.exports = { measure, PRESETS, MODES };
+module.exports = { measure, params, PRESETS, MODES };
 if (require.main === module) for (const mode in MODES) {
   console.log('\n' + mode); console.table(Object.fromEntries(Object.keys(PRESETS).map(n => { const m = measure(n, mode); return [n, Object.fromEntries(Object.entries({ 'Giọng tụt (dB)': m.pump, 'Méo (%)': m.thd, 'Gắt 7k (dB)': m.ess, 'Độ động /24': m.dyn, 'Bass ngưng (ms)': m.decay, 'Tách T/P (dB)': m.sep, 'Đục (dB)': m.mud }).map(([k, v]) => [k, +v.toFixed(2)]))]; })));
 }

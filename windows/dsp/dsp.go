@@ -316,34 +316,26 @@ func (e *Engine) update() {
 	sf, bf, mf, mud, bq := 60., 85., 230., math.Min(2, .25*bass+.1*sub), 1.
 	if small { // phần nâng chung dừng ở 150 Hz để giọng không ồm; chỉ họa âm của trống đi theo điểm cắt của loa
 		n := math.Min(150, c)
-		sf, bf, mf, mud, bq = n*.8, n, n*1.9, math.Min(6, .5*bass), 1.6
-		sub, bass = .45*sub, 1.3*bass
+		sf, bf, mf, mud, bq = n*.8, n, n*1.9, math.Min(3, .5*bass), 1.6
+		sub, bass = .4*sub, 1.3*bass
 	}
 	set(10, "LSC", sf, sub, 1)
 	set(11, "PK", bf, bass, bq)
 	set(12, "PK", mf, -.1*p[Voice]-mud, 1.15)
 	set(13, "PK", 2800, p[Voice], .8)
 	set(14, "HSC", 9000, p[Treble], .7)
-	// loa nhỏ: đặt họa âm của bass ảo đúng vào dải loa phát được
-	lo, hi := 95., 280.
+	// loa nhỏ: họa âm của bass ảo chỉ nằm trong 140–220 Hz, lọc dốc để không lẫn vào giọng (lẫn vào là nghe méo)
+	lo, hi := 95., 240.
 	if small {
-		lo, hi = c*.75, c*2.4
+		lo, hi = 140, 220
 		for i, q := range [2]float64{.541, 1.307} {
 			k := coef("HPQ", c*.62, 0, q, e.fs)
 			e.hp[0][i].k, e.hp[1][i].k = k, k
 		}
 	}
 	e.vbp[0].k = coef("HPQ", lo, 0, .707, e.fs)
-	e.vbp[1].k = e.vbp[0].k
-	e.vbp[2].k = coef("LPQ", hi, 0, .707, e.fs)
-}
-
-// fat làm "đặc" bass: bo tròn dần phần đỉnh để trung bình to hơn dưới cùng một trần.
-func fat(x, h float64) float64 {
-	if a := math.Abs(x); a > .74 && h > 0 {
-		return x + (math.Copysign(.74+.12*math.Tanh((a-.74)/.12), x)-x)*h
-	}
-	return x
+	e.vbp[1].k = coef("LPQ", hi, 0, .707, e.fs)
+	e.vbp[2].k = e.vbp[1].k
 }
 
 func run3(b *[3]biquad, v float64) float64 { return b[2].run(b[1].run(b[0].run(v))) }
@@ -436,7 +428,7 @@ func (e *Engine) Process(L, R []float64) {
 		if e.venv > 1e-6 {
 			x = math.Max(-1, math.Min(1, b/e.venv))
 		}
-		b = run3(&e.vbp, e.venv*((2*x*x-1)*.8+(4*x*x*x-3*x)*.5+v(smallAmt)*((8*x*x*x*x-8*x*x+1)*.5+(16*x*x*x*x*x-20*x*x*x+5*x)*.4))) * (v(Virt)*(1-.75*v(Level)*v(smallAmt)) + .45*v(Mega)*v(smallAmt)) * 1.6
+		b = run3(&e.vbp, e.venv*((2*x*x-1)*.8+(4*x*x*x-3*x)*.5)) * (v(Virt) * (1 - .75*v(Level)*v(smallAmt))) * 1.6
 
 		l += s
 		r += s
@@ -575,7 +567,7 @@ func (e *Engine) Process(L, R []float64) {
 			e.pg += (pt - e.pg) * e.k20
 		}
 		og := lg * e.pg
-		ol, or := e.lim.run(l*og+fat(bl*e.bg*og, p[hug]), r*og+fat(br*e.bg*og, p[hug]))
+		ol, or := e.lim.run(l*og+bl*e.bg*og, r*og+br*e.bg*og)
 		yl, yr, wet := e.dry[0].run(il*vol), e.dry[1].run(ir*vol), v(on)
 		L[i], R[i] = yl+(ol-yl)*wet, yr+(or-yr)*wet
 		m := &e.M

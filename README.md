@@ -55,6 +55,10 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.11: hết méo
+
+Bản 2.9 và 2.10 thêm quá nhiều họa âm cho loa nhỏ, chúng lẫn vào dải giọng nên nghe méo. Bản này lọc dốc để họa âm chỉ nằm ở dải bass, bỏ phần bo đỉnh bass, và bớt Siêu bass của các thể loại sôi động. Độ sạch được đo tự động trong `tests/do-meo.test.js`.
+
 ## Bản 2.10: bass cho loa laptop
 
 - Ứng dụng nhận ra loa gắn trong laptop và đặt sẵn điểm bass ở 200 Hz, không cần thử loa trước. Bấm **Thử loa có bass không** nếu muốn đo đúng máy của bạn.
