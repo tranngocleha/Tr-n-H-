@@ -57,7 +57,7 @@ Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350
 
 ## Bản 2.8: bass mạnh hơn nữa
 
-Mọi thể loại nhạc có bass sâu và lực đấm mạnh hơn; DJ, EDM, Rap tăng nhiều nhất. Bass được chừa thêm chỗ thay vì bị bo đỉnh, nên to hơn mà ít méo hơn. Muốn mạnh nữa: bấm **Bass yếu** hoặc kéo **Siêu bass**.
+Mọi thể loại nhạc có bass sâu và lực đấm mạnh hơn; DJ, EDM, Rap tăng nhiều nhất. Bass được chừa thêm chỗ thay vì bị bo đỉnh, nên to hơn mà méo vẫn thấp (nút Tự động: khoảng 0,7% trên tín hiệu thử). Muốn mạnh nữa: bấm **Bass yếu** hoặc kéo **Siêu bass**.
 
 ## Cân tiếng cho đúng loa, đúng tai nghe
 
