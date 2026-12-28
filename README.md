@@ -55,11 +55,20 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Cân tiếng cho đúng loa, đúng tai nghe
+
+Mỗi loa, mỗi tai nghe phát lệch một kiểu: cái chói ở 4 kHz, cái ù ở 250 Hz. Cân một lần thì ứng dụng bù đúng chỗ lệch đó cho mọi thể loại, và nhớ riêng từng thiết bị.
+
+- **Loa:** bấm **Đo và cân loa bằng micro**, giữ yên lặng khoảng 11 giây.
+- **Tai nghe** (hoặc máy không có micro): bấm **Cân tiếng bằng tai**, nghe từng cặp tiếng “xì” rồi chọn tiếng thứ hai to hơn, bằng hay nhỏ hơn. Nhiều nhất 15 lần bấm.
+
+Mức bù có giới hạn (tối đa −6 đến +4 dB) vì micro máy tính không phải micro đo chuyên dụng. Bấm **Bỏ cân** để quay lại.
+
 ## Tự nhận loa
 
 Ứng dụng đọc loại thiết bị Windows đang phát rồi tự chuyển chế độ: tai nghe, loa laptop, loa Bluetooth nhỏ, loa màn hình, dàn có loa trầm. Cắm hay rút tai nghe thì đổi theo.
 
-Loa rời thì Windows không cho biết có sub hay không. Khi đó ứng dụng dùng chế độ hợp cả hai (giữ trầm thật và thêm Bass ảo). Bấm **Đo loa bằng micro** để biết chắc: ứng dụng phát vài tiếng thử trong khoảng 7 giây rồi nghe lại. Tiếng thu chỉ dùng để đo, không lưu và không gửi đi đâu. Nếu micro quá kém, ứng dụng giữ chế độ hợp cả hai thay vì đoán bừa.
+Loa rời thì Windows không cho biết có sub hay không. Khi đó ứng dụng dùng chế độ hợp cả hai (giữ trầm thật và thêm Bass ảo). Bấm **Đo và cân loa bằng micro** để biết chắc: ứng dụng phát vài tiếng thử trong khoảng 11 giây rồi nghe lại. Tiếng thu chỉ dùng để đo, không lưu và không gửi đi đâu. Nếu micro quá kém, ứng dụng giữ chế độ hợp cả hai thay vì đoán bừa.
 
 Bạn chọn tay lúc nào cũng được; lựa chọn được nhớ riêng cho từng thiết bị. Bấm **Tự nhận** để quay lại.
 
