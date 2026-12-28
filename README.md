@@ -20,24 +20,14 @@ dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:Pu
 
 ## Sử dụng
 
-1. Chạy agent trên từng máy, đặt mật khẩu quản trị (ít nhất 10 ký tự). Khi Windows hỏi tường lửa, chỉ cho phép trên mạng riêng (Private). Cổng: TCP 47800 và 47802, UDP 47801.
-2. Chạy bảng điều khiển. Lần đầu, đặt mật khẩu (trùng mật khẩu quản trị của agent); các lần sau nhập mật khẩu đó để mở. Máy đang chạy agent tự hiện trong danh sách (quét 5 giây một lần); máy không thấy quá 20 giây được ghi "Mất kết nối". Quét tự động chỉ thấy máy cùng mạng con; máy khác mạng thì thêm theo IP.
-3. Chọn máy (giữ Ctrl để chọn nhiều) rồi bấm lệnh. **Khởi động lại** cho chọn: sau 30 giây, 1 phút, 5 phút (bấm **Hủy tắt** để hủy) hoặc ngay lập tức (mất việc chưa lưu). Agent bản cũ luôn chờ 30 giây.
-4. Xem nhiều máy: bấm **Nhiều máy** (chọn từ 2 máy để chỉ xem các máy đó, tối đa 36). Bấm đúp một ô để mở máy đó. Cập nhật khoảng 2 giây một lần.
-5. Gửi file: chọn một hoặc nhiều máy, bấm **Gửi file** (chọn được nhiều file, mỗi file tối đa 2 GB). File nằm ở thư mục `LanAdmin nhận` trên Desktop máy đó; trùng tên thì thêm số, không ghi đè, không tự mở.
-6. Điều khiển chuột/bàn phím: bấm **Xem màn hình**, rồi bật nút **Điều khiển**. Cả Agent và Console phải cùng bản mới.
+1. Đăng nhập bảng điều khiển. Máy trong mạng tự hiện ở danh sách bên trái; **Thêm máy** để nhập IP.
+2. Tick nhiều máy để ra lệnh cùng lúc. Không tick thì lệnh áp dụng cho máy đang bôi sáng.
+3. Tab **Màn hình**: lưới ảnh thu nhỏ của các máy (tối đa 48), chỉnh cỡ ảnh, chu kỳ làm mới, tạm dừng. Nút **Menu** trên mỗi ô hoặc bấm đúp để xem lớn và điều khiển chuột, phím. Khi lưới đang mở, máy được xem sẽ hiện dải báo.
+4. Tab **Ứng dụng & tiến trình**: xem và tắt tiến trình của người đang đăng nhập (chỉ máy Windows).
+5. Tab **Nhắn tin & gửi file**, **Công cụ & hạn chế**, **Thống kê**.
+6. Thanh công cụ: khóa máy, USB, CD/DVD, máy in, tắt tiếng, che đen màn hình, chặn web/app, chặn Internet, tin nhắn, gửi file, khởi động lại, tắt máy.
 
-Agent tự chạy khi đăng nhập Windows. Tắt: bấm chuột phải biểu tượng khiên ở khay, bỏ chọn **Tự khởi động cùng Windows**. Hãy đặt file exe ở thư mục cố định (ví dụ `C:\LanAdmin`) trước khi chạy lần đầu.
-
-Thoát agent hoặc đổi tự khởi động phải nhập mật khẩu quản trị.
-
-### Chặn gỡ
-
-Bấm chuột phải biểu tượng khiên, chọn **Cài cố định, chặn gỡ**. Agent được chép vào `C:\Program Files\LanAdmin`, tự chạy cho mọi người dùng và được mở tường lửa (mạng Private/Domain). Gỡ: menu **Gỡ agent**, cần quyền Administrator và mật khẩu.
-
-Việc chặn chỉ có tác dụng khi người dùng máy đó dùng **tài khoản thường** (Standard user). Họ vẫn tắt được tiến trình bằng Task Manager cho tới lần đăng nhập sau; người có quyền Administrator thì gỡ được bằng tay.
-
-Đổi mật khẩu: bản cài cố định thì chạy bản exe mới tải về với tham số `--install`; bản chạy trực tiếp thì xóa `%LOCALAPPDATA%\LanAdmin\agent.json` rồi chạy lại.
+USB, CD/DVD, máy in, chặn Internet và chặn web/app cần agent **Cài cố định**. Máy đã cài bản cũ chạy `LanAdmin.Agent.exe --install` bằng file mới. Chặn Internet chỉ chặn địa chỉ công cộng, mạng nội bộ vẫn dùng được. Gỡ agent sẽ mở lại các hạn chế. Tablet Android chưa hỗ trợ các mục USB, CD/DVD, máy in, Internet, tắt tiếng, che màn hình và tiến trình.
 
 ## Thống kê sử dụng
 

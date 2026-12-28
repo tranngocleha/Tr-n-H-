@@ -14,6 +14,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
 
     private readonly AgentCredential _credential;
     private bool _asking;
+    private BlankScreen? _blank;
     private readonly Control _ui = new();
     private readonly NotifyIcon _tray;
     private readonly Form _banner;
@@ -105,6 +106,41 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         return buffer.ToArray();
     }
 
+    public void SetMute(bool on) => SystemSound.Mute(on);
+
+    public void SetBlank(bool on) => _ui.BeginInvoke(() =>
+    {
+        _blank?.Dispose();
+        _blank = on ? new BlankScreen() : null;
+    });
+
+    /// <summary>Chỉ liệt kê tiến trình trong phiên đăng nhập này.</summary>
+    public ProcessEntry[] GetProcesses()
+    {
+        using var self = Process.GetCurrentProcess();
+        var list = new List<ProcessEntry>();
+        foreach (var process in Process.GetProcesses())
+            using (process)
+            {
+                try
+                {
+                    if (process.SessionId != self.SessionId) continue;
+                    list.Add(new ProcessEntry(process.Id, process.ProcessName + ".exe", process.MainWindowTitle, process.WorkingSet64 >> 20));
+                }
+                catch (InvalidOperationException) { } // Vừa thoát.
+            }
+        return [.. list];
+    }
+
+    public void KillProcess(int id)
+    {
+        using var process = Process.GetProcessById(id);
+        using var self = Process.GetCurrentProcess();
+        if (process.Id == self.Id || process.SessionId != self.SessionId || BlockList.IsProtected(process.ProcessName + ".exe"))
+            throw new InvalidOperationException("Không được tắt tiến trình hệ thống.");
+        process.Kill();
+    }
+
     public ActivityEntry[] GetActivity(DateOnly day) => _activity.Log.Get(day);
 
     public string ReceiveFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "LanAdmin nhận");
@@ -168,6 +204,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
         _stop.Cancel();
         _server.Dispose();
         _activity.Dispose();
+        _blank?.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
         _banner.Dispose();

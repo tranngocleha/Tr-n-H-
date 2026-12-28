@@ -27,6 +27,12 @@ public interface IAgentActions
     /// <summary>Gọi khi quản trị viên kết nối/ngắt, để người dùng máy luôn được biết.</summary>
     void SessionChanged(string adminAddress, bool connected);
     ActivityEntry[] GetActivity(DateOnly day) => throw new NotSupportedException("Máy này chưa hỗ trợ thống kê.");
+    Restrictions GetRestrictions() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
+    void SetRestrictions(Restrictions restrictions) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
+    void SetMute(bool on) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
+    void SetBlank(bool on) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
+    ProcessEntry[] GetProcesses() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
+    void KillProcess(int id) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     BlockList GetBlocks() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     void SetBlocks(BlockList blocks) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
 }
@@ -209,6 +215,21 @@ public sealed class AgentServer : IDisposable
                 case Command.GetActivity:
                     if (!ActivityLog.TryParse(request.Text, out var day)) return new Packet(Command.Error, "Ngày không hợp lệ.");
                     return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetActivity(day)));
+                case Command.GetRestrictions:
+                    return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetRestrictions()));
+                case Command.SetRestrictions:
+                    var restrictions = JsonSerializer.Deserialize<Restrictions>(request.Text ?? "null");
+                    if (restrictions == null) return new Packet(Command.Error, "Thiếu danh sách hạn chế.");
+                    _actions.SetRestrictions(restrictions);
+                    break;
+                case Command.SetMute: _actions.SetMute(request.Text == "1"); break;
+                case Command.SetBlank: _actions.SetBlank(request.Text == "1"); break;
+                case Command.GetProcesses:
+                    return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetProcesses()));
+                case Command.KillProcess:
+                    if (!int.TryParse(request.Text, out var id) || id <= 0) return new Packet(Command.Error, "Tiến trình không hợp lệ.");
+                    _actions.KillProcess(id);
+                    break;
                 case Command.GetBlocks:
                     return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetBlocks()));
                 case Command.SetBlocks:

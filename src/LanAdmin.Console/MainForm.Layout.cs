@@ -1,222 +1,173 @@
-using System.Text.Json;
 using LanAdmin.Core;
 
 namespace LanAdmin.Console;
 
-/// <summary>Bố cục: điều hướng | danh sách máy | trang đang mở.</summary>
+/// <summary>Bố cục: thanh công cụ | danh sách máy | các thẻ.</summary>
 internal sealed partial class MainForm
 {
-    private readonly FlatButton _monitorNav = Nav("Giám sát", Symbol.Monitor);
-    private readonly FlatButton _statsNav = Nav("Thống kê", Symbol.Chart);
-    private Panel _monitorPage = null!;
-    private StatsPage _statsPage = null!;
+    private readonly MachinePanel _machines = new();
+    private readonly Label _status = new() { Dock = DockStyle.Bottom, Height = 28, Text = "Sẵn sàng", TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Muted, BackColor = Theme.Surface, AutoEllipsis = true };
+    private readonly List<(FlatButton Tab, Control Page)> _tabs = [];
+    private ScreensPage _screens = null!;
+    private ProcessesPage _processes = null!;
+    private StatsPage _stats = null!;
 
     public MainForm(string password)
     {
         _password = password;
         SuspendLayout();
         Text = "LanAdmin - Bảng điều khiển";
-        Font = Theme.Font();
+        Font = Theme.Font(9.5F);
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(1320, 780);
-        MinimumSize = new Size(1100, 680);
+        ClientSize = new Size(1340, 780);
+        MinimumSize = new Size(1100, 660);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Theme.Window;
         ForeColor = Theme.Text;
 
-        _monitorPage = BuildMonitorPage();
-        _statsPage = new StatsPage(() => Selected()[0], LoadActivityAsync) { Dock = DockStyle.Fill, Visible = false };
-        var content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(6, 10, 12, 0) };
-        content.Controls.Add(_monitorPage);
-        content.Controls.Add(_statsPage);
-        content.Controls.Add(_status);
+        _screens = new ScreensPage(() => _password, () => _machines.VisibleMachines, Open, TileMenu);
+        _processes = new ProcessesPage(() => _machines.Highlighted, RequestAsync);
+        _stats = new StatsPage(() => _machines.Highlighted ?? _machines.Targets()[0], LoadActivityAsync);
+
+        var tabBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, BackColor = Theme.Surface, Padding = new Padding(6, 4, 6, 0), WrapContents = false };
+        var pages = new Panel { Dock = DockStyle.Fill };
+        AddTab(tabBar, pages, "Màn hình", _screens);
+        AddTab(tabBar, pages, "Ứng dụng & tiến trình", _processes);
+        AddTab(tabBar, pages, "Nhắn tin & gửi file", BuildMessages());
+        AddTab(tabBar, pages, "Công cụ & hạn chế", BuildTools());
+        AddTab(tabBar, pages, "Thống kê", _stats);
+        tabBar.Controls.Add(Ui.Button("Đổi mật khẩu", ChangePassword, width: 130));
+
+        var center = new Panel { Dock = DockStyle.Fill };
+        center.Controls.Add(pages);
+        center.Controls.Add(tabBar);
 
         // Điều khiển thêm sau được neo trước.
-        Controls.Add(content);
-        Controls.Add(BuildMachines());
-        Controls.Add(BuildNav());
+        Controls.Add(center);
+        Controls.Add(new Panel { Dock = DockStyle.Left, Width = 1, BackColor = Theme.Border });
+        Controls.Add(_machines);
+        Controls.Add(BuildToolbar());
+        Controls.Add(_status);
         ResumeLayout(false);
 
-        _screen.Paint += PaintPlaceholder;
-        _screen.Resize += (_, _) => _screen.Invalidate();
-        _remote = new RemoteControl(this, _screen, () => _viewer, message => _status.Text = message);
-        _control.CheckedChanged += (_, _) => SetControl(_control.Checked);
-        _refresh.Tick += async (_, _) => await RefreshScreenAsync();
+        _machines.Changed += _screens.Sync;
+        _machines.HighlightChanged += async () =>
+        {
+            if (_processes.Visible) await _processes.ReloadAsync();
+            if (_stats.Visible) await _stats.ReloadAsync();
+        };
         _autoScan.Tick += async (_, _) => await ScanAsync(report: false);
         Shown += async (_, _) => { _autoScan.Start(); await ScanAsync(report: false); };
-        ShowPage(stats: false);
+        ShowTab(_screens);
     }
 
-    private static FlatButton Nav(string text, Symbol icon) =>
-        new() { Text = text, Glyph = icon, Look = ButtonLook.Nav, Size = new Size(172, 42), Margin = new Padding(0, 0, 0, 6) };
-
-    private Control BuildNav()
+    private void AddTab(Control bar, Control pages, string title, Control page)
     {
-        var nav = new Panel { Dock = DockStyle.Left, Width = 196, BackColor = Theme.Nav, Padding = new Padding(12, 0, 12, 12) };
-        var items = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-        _monitorNav.Click += (_, _) => ShowPage(stats: false);
-        _statsNav.Click += (_, _) => ShowPage(stats: true);
-        items.Controls.Add(_monitorNav);
-        items.Controls.Add(_statsNav);
-        var password = Nav("Đổi mật khẩu", Symbol.Key);
-        password.Dock = DockStyle.Bottom;
-        password.Click += async (_, _) => await ChangePasswordAsync();
-        var brand = new Label { Dock = DockStyle.Top, Height = 72, Text = "LanAdmin", ForeColor = Color.White, Font = Theme.Font(17F, bold: true), TextAlign = ContentAlignment.MiddleCenter };
-        nav.Controls.Add(items);
-        nav.Controls.Add(password);
-        nav.Controls.Add(brand);
-        return nav;
+        var tab = new FlatButton { Text = title, Look = ButtonLook.Outline, Size = new Size(title.Length > 16 ? 170 : 110, 32) };
+        tab.Click += (_, _) => ShowTab(page);
+        bar.Controls.Add(tab);
+        page.Dock = DockStyle.Fill;
+        page.Visible = false;
+        pages.Controls.Add(page);
+        _tabs.Add((tab, page));
     }
 
-    private Control BuildMachines()
+    private void ShowTab(Control page)
     {
-        var host = new Panel { Dock = DockStyle.Left, Width = 292, Padding = new Padding(12, 10, 6, 12) };
-        var card = new Card { Dock = DockStyle.Fill };
-
-        var top = new TableLayoutPanel { Dock = DockStyle.Top, Height = 82, ColumnCount = 2, RowCount = 2, BackColor = Theme.Surface };
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 42));
-        top.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        top.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-        var scan = IconButton(Symbol.Search, "Tìm máy trong mạng");
-        var add = IconButton(Symbol.Plus, "Thêm máy theo địa chỉ IP");
-        Run(scan, () => ScanAsync(report: true));
-        Run(add, () => { AddManual(_address.Text.Trim()); return Task.CompletedTask; });
-        _address.Margin = new Padding(0, 8, 6, 0);
-        top.Controls.Add(_machinesTitle, 0, 0);
-        top.Controls.Add(scan, 1, 0);
-        top.Controls.Add(_address, 0, 1);
-        top.Controls.Add(add, 1, 1);
-
-        _machines.SelectedIndexChanged += async (_, _) =>
+        foreach (var (tab, other) in _tabs)
         {
-            ShowCount();
-            if (_statsPage.Visible && _machines.SelectedItems.Count > 0) await _statsPage.ReloadAsync();
-        };
-        _machines.DoubleClick += async (_, _) =>
-        {
-            try
-            {
-                ShowPage(stats: false);
-                await ViewAsync();
-            }
-            catch (Exception e) { _status.Text = e.Message; }
-        };
-
-        var hint = new Label { Dock = DockStyle.Bottom, Height = 36, ForeColor = Theme.Muted, BackColor = Theme.Surface, Font = Theme.Font(8.5F), Text = "Ctrl + bấm: chọn nhiều máy\nBấm đúp: xem màn hình" };
-        card.Controls.Add(_machines);
-        card.Controls.Add(top);
-        card.Controls.Add(hint);
-        host.Controls.Add(card);
-        ShowCount();
-        return host;
+            other.Visible = other == page;
+            tab.Checked = other == page;
+        }
+        if (page == _processes) _ = _processes.ReloadAsync();
+        if (page == _stats && _machines.Highlighted != null) _ = _stats.ReloadAsync();
     }
 
-    private Panel BuildMonitorPage()
+    private Control BuildToolbar()
     {
-        var page = new Panel { Dock = DockStyle.Fill };
-        var bar = new Card { Dock = DockStyle.Top, Padding = new Padding(8) };
-        var tiles = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Theme.Surface };
+        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 76, BackColor = Theme.Surface, Padding = new Padding(6, 4, 6, 2), WrapContents = false, AutoScroll = true };
+        var add = Tool(bar, "Thêm máy", Symbol.Plus, AddByAddress);
+        Tool(bar, "Tìm máy", Symbol.Search, async () => await ScanAsync(report: true));
+        Separator(bar);
+        Tool(bar, "Khóa máy", Symbol.Lock, () => Run(() => SendAsync(Command.Lock)));
+        Choice(bar, "USB", Symbol.Usb, "Khóa USB", "Mở USB", on => Restrict(r => r with { Usb = on }));
+        Choice(bar, "CD/DVD", Symbol.Disc, "Khóa CD/DVD", "Mở CD/DVD", on => Restrict(r => r with { Cd = on }));
+        Choice(bar, "Máy in", Symbol.Print, "Chặn in", "Cho phép in", on => Restrict(r => r with { Print = on }));
+        Choice(bar, "Âm thanh", Symbol.Mute, "Tắt tiếng", "Bật tiếng", on => SendAsync(Command.SetMute, on ? "1" : "0"));
+        Choice(bar, "Màn đen", Symbol.Screen, "Che đen màn hình", "Bỏ che", on => SendAsync(Command.SetBlank, on ? "1" : "0"));
+        Separator(bar);
+        Tool(bar, "Chặn app/web", Symbol.Shield, () => Run(() => BlockAsync()));
+        Choice(bar, "Internet", Symbol.Globe, "Chặn Internet", "Mở Internet", on => Restrict(r => r with { Internet = on }));
+        Separator(bar);
+        Tool(bar, "Tin nhắn", Symbol.Message, () => Run(MessageAsync));
+        Tool(bar, "Gửi file", Symbol.File, () => Run(SendFilesAsync));
+        Tool(bar, "Khởi động lại", Symbol.Restart, () => Run(RestartAsync), Theme.Kind.Danger);
+        Tool(bar, "Tắt máy", Symbol.Power, () => Run(() => ConfirmAndSendAsync(Command.Shutdown, "Tắt")), Theme.Kind.Danger);
+        add.Margin = new Padding(1);
+        return bar;
+    }
 
-        Tile(tiles, "Xem màn hình", Symbol.View, ViewAsync, Theme.Kind.Primary);
-        Tile(tiles, "Nhiều máy", Symbol.Grid, () => { ShowWall(); return Task.CompletedTask; });
-        Style(_control);
-        tiles.Controls.Add(_control);
-        Tile(tiles, "Dừng xem", Symbol.Stop, () => { StopViewing(); return Task.CompletedTask; });
-        Tile(tiles, "Tin nhắn", Symbol.Message, MessageAsync);
-        Tile(tiles, "Gửi file", Symbol.File, SendFilesAsync);
-        Tile(tiles, "Chặn web/app", Symbol.Shield, BlockAsync);
-        Tile(tiles, "Khóa máy", Symbol.Lock, () => SendAsync(Command.Lock));
-        Tile(tiles, "TT tablet", Symbol.Info, InfoAsync);
-        Tile(tiles, "Khởi động lại", Symbol.Restart, RestartAsync, Theme.Kind.Danger);
-        Tile(tiles, "Tắt máy", Symbol.Power, () => ConfirmAndSendAsync(Command.Shutdown, "Tắt"), Theme.Kind.Danger);
-        Tile(tiles, "Hủy tắt", Symbol.Cancel, () => SendAsync(Command.CancelShutdown));
-        bar.Controls.Add(tiles);
-        // Cửa sổ hẹp thì nút xuống hàng; khung cao theo số hàng.
-        void Fit() => bar.Height = tiles.GetPreferredSize(new Size(bar.ClientSize.Width - bar.Padding.Horizontal, 0)).Height + bar.Padding.Vertical;
-        bar.SizeChanged += (_, _) => Fit();
-        bar.Layout += (_, _) => Fit();
+    private static void Separator(Control bar) => bar.Controls.Add(new Panel { Size = new Size(1, 48), Margin = new Padding(6, 8, 6, 0), BackColor = Theme.Border });
 
-        var view = new Card { Dock = DockStyle.Fill, Fill = Theme.Screen };
-        view.Controls.Add(_screen);
-        var gap = new Panel { Dock = DockStyle.Top, Height = 10 };
-        page.Controls.Add(view);
-        page.Controls.Add(gap);
+    private static FlatButton Tool(Control bar, string text, Symbol symbol, Action click, Theme.Kind kind = Theme.Kind.Normal)
+    {
+        var tool = new FlatButton { Text = text, Glyph = symbol, Look = ButtonLook.Tile, Kind = kind, Size = new Size(80, 62), Margin = new Padding(1), Font = Theme.Font(8F) };
+        tool.Click += (_, _) => click();
+        bar.Controls.Add(tool);
+        return tool;
+    }
+
+    /// <summary>Nút có hai lựa chọn bật/tắt.</summary>
+    private void Choice(Control bar, string text, Symbol symbol, string onText, string offText, Func<bool, Task> apply)
+    {
+        var menu = new ContextMenuStrip();
+        menu.Items.Add(onText, null, (_, _) => Run(() => apply(true)));
+        menu.Items.Add(offText, null, (_, _) => Run(() => apply(false)));
+        FlatButton tool = null!;
+        tool = Tool(bar, text + "...", symbol, () => menu.Show(tool, new Point(0, tool.Height)));
+    }
+
+    private Control BuildMessages()
+    {
+        var page = new Panel { BackColor = Theme.Surface, Padding = new Padding(16) };
+        var box = new TextBox { Multiline = true, Dock = DockStyle.Top, Height = 110, MaxLength = 1000, PlaceholderText = "Nội dung tin nhắn gửi tới các máy đã tick" };
+        var bar = Ui.Bar();
+        bar.Controls.Add(Ui.Button("Gửi tin nhắn", () => Run(async () =>
+        {
+            if (box.Text.Trim().Length == 0) throw new InvalidOperationException("Hãy nhập nội dung tin nhắn.");
+            await SendAsync(Command.Message, box.Text);
+        }), Theme.Kind.Primary, 150));
+        bar.Controls.Add(Ui.Button("Gửi file...", () => Run(SendFilesAsync), width: 130));
         page.Controls.Add(bar);
+        page.Controls.Add(box);
         return page;
     }
 
-    private static void Style(FlatButton tile)
+    private Control BuildTools()
     {
-        tile.Size = new Size(102, 66);
-        tile.Margin = new Padding(3);
-        tile.Font = Theme.Font(8.5F);
-    }
-
-    private void Tile(Control parent, string text, Symbol icon, Func<Task> action, Theme.Kind kind = Theme.Kind.Normal)
-    {
-        var tile = new FlatButton { Text = text, Glyph = icon, Look = ButtonLook.Tile, Kind = kind };
-        Style(tile);
-        Run(tile, action);
-        parent.Controls.Add(tile);
-    }
-
-    private readonly ToolTip _tips = new();
-
-    private FlatButton IconButton(Symbol icon, string tip)
-    {
-        var button = new FlatButton { Glyph = icon, Look = ButtonLook.Outline, Size = new Size(36, 32), Anchor = AnchorStyles.Right };
-        _tips.SetToolTip(button, tip);
-        return button;
-    }
-
-    private void Run(Button button, Func<Task> action) => button.Click += async (_, _) =>
-    {
-        button.Enabled = false;
-        try { await action(); }
-        catch (Exception e) { _status.Text = e.Message; }
-        finally { button.Enabled = true; }
-    };
-
-    private void ShowPage(bool stats)
-    {
-        if (stats && _viewer != null)
+        var page = new FlowLayoutPanel { BackColor = Theme.Surface, Padding = new Padding(16), FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true };
+        void Row(string title, string note, string onText, Action on, string? offText = null, Action? off = null)
         {
-            StopViewing(); // Không điều khiển máy khi màn hình của nó đang bị che.
-            _status.Text = "Đã dừng xem màn hình.";
+            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 6) };
+            var label = new Panel { Size = new Size(430, 40) };
+            label.Controls.Add(new Label { Text = note, Dock = DockStyle.Fill, ForeColor = Theme.Muted, Font = Theme.Font(8.5F) });
+            label.Controls.Add(new Label { Text = title, Dock = DockStyle.Top, Height = 20, Font = Theme.Font(10F, bold: true) });
+            row.Controls.Add(label);
+            row.Controls.Add(Ui.Button(onText, on, width: 140));
+            if (off != null) row.Controls.Add(Ui.Button(offText!, off, width: 140));
+            page.Controls.Add(row);
         }
-        _monitorPage.Visible = !stats;
-        _statsPage.Visible = stats;
-        _monitorNav.Checked = !stats;
-        _statsNav.Checked = stats;
-        if (stats && _machines.SelectedItems.Count > 0) _ = _statsPage.ReloadAsync();
-    }
 
-    private async Task<ActivityEntry[]> LoadActivityAsync(DiscoveredAgent agent, DateOnly day)
-    {
-        using var client = await ConnectAsync(agent);
-        var data = await client.SendAsync(Command.GetActivity, ActivityLog.Format(day));
-        return JsonSerializer.Deserialize<ActivityEntry[]>(data ?? "[]"u8) ?? [];
-    }
-
-    private void ShowCount()
-    {
-        var selected = _machines.SelectedItems.Count;
-        _machinesTitle.Text = selected > 1 ? $"Đã chọn {selected}/{_machines.Items.Count}" : $"Máy tính ({_machines.Items.Count})";
-    }
-
-    /// <summary>Hướng dẫn hiện ở giữa khi chưa xem máy nào.</summary>
-    private void PaintPlaceholder(object? sender, PaintEventArgs e)
-    {
-        if (_screen.Image != null) return;
-        var s = DeviceDpi / 96f;
-        var middle = _screen.ClientSize.Height / 2f;
-        Icons.Draw(e.Graphics, Symbol.Monitor, new RectangleF((_screen.Width - 72 * s) / 2, middle - 92 * s, 72 * s, 72 * s), Color.FromArgb(91, 103, 135));
-        var text = _machines.Items.Count == 0
-            ? "Chưa thấy máy nào\nBấm nút kính lúp để tìm, hoặc thêm máy theo địa chỉ IP"
-            : "Chưa xem máy nào\nChọn một máy rồi bấm \"Xem màn hình\"";
-        TextRenderer.DrawText(e.Graphics, text, Font, new Rectangle(0, (int)middle, _screen.Width, (int)(60 * s)), Color.FromArgb(170, 180, 204),
-            TextFormatFlags.HorizontalCenter);
+        Row("Ổ USB", "Thiết bị cắm sau khi khóa sẽ không đọc, ghi được.", "Khóa", () => Run(() => Restrict(r => r with { Usb = true })), "Mở", () => Run(() => Restrict(r => r with { Usb = false })));
+        Row("Ổ CD/DVD", "Không đọc, ghi được đĩa.", "Khóa", () => Run(() => Restrict(r => r with { Cd = true })), "Mở", () => Run(() => Restrict(r => r with { Cd = false })));
+        Row("Máy in", "Dừng dịch vụ in của Windows.", "Chặn in", () => Run(() => Restrict(r => r with { Print = true })), "Cho phép", () => Run(() => Restrict(r => r with { Print = false })));
+        Row("Internet", "Chặn ra ngoài bằng tường lửa; mạng nội bộ vẫn dùng được.", "Chặn", () => Run(() => Restrict(r => r with { Internet = true })), "Mở", () => Run(() => Restrict(r => r with { Internet = false })));
+        Row("Âm thanh", "Tắt tiếng loa.", "Tắt tiếng", () => Run(() => SendAsync(Command.SetMute, "1")), "Bật tiếng", () => Run(() => SendAsync(Command.SetMute, "0")));
+        Row("Màn hình đen", "Che màn hình kèm thông báo chờ.", "Che", () => Run(() => SendAsync(Command.SetBlank, "1")), "Bỏ che", () => Run(() => SendAsync(Command.SetBlank, "0")));
+        Row("Trạng thái hạn chế", "Xem máy đang chọn bị khóa những gì.", "Xem", () => Run(ShowRestrictionsAsync));
+        Row("Thông tin tablet", "Pin, bộ nhớ, ứng dụng đang mở.", "Xem", () => Run(InfoAsync));
+        Row("Lịch tắt máy", "Hủy lệnh tắt hoặc khởi động lại đang chờ.", "Hủy tắt", () => Run(() => SendAsync(Command.CancelShutdown)));
+        return page;
     }
 }

@@ -16,6 +16,9 @@ public sealed record BlockList(string[] Sites, string[] Apps)
         "lsass.exe", "svchost.exe", "dwm.exe", "explorer.exe", "fontdrvhost.exe", "LanAdmin.Agent.exe",
     };
 
+    /// <summary>Tiến trình hệ thống, không được tắt từ xa.</summary>
+    public static bool IsProtected(string fileName) => Protected.Contains(fileName);
+
     /// <summary>Chuẩn hóa và kiểm tra. Ném <see cref="ArgumentException"/> nếu có dòng không hợp lệ.</summary>
     public static BlockList Create(IEnumerable<string?> sites, IEnumerable<string?> apps)
     {

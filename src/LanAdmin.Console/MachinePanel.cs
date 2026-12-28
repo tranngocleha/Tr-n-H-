@@ -1,0 +1,129 @@
+using LanAdmin.Core;
+
+namespace LanAdmin.Console;
+
+/// <summary>Danh sách máy bên trái: tick để chọn nhiều máy, ô tìm lọc theo tên hoặc IP.</summary>
+internal sealed class MachinePanel : Panel
+{
+    private readonly ListView _list = new()
+    {
+        Dock = DockStyle.Fill, View = View.Details, CheckBoxes = true, FullRowSelect = true, HideSelection = false,
+        MultiSelect = false, HeaderStyle = ColumnHeaderStyle.None, BorderStyle = BorderStyle.None,
+    };
+    private readonly TextBox _search = new() { Dock = DockStyle.Fill, PlaceholderText = "Tìm theo tên, IP", BorderStyle = BorderStyle.FixedSingle };
+    private readonly Label _count = new() { Dock = DockStyle.Bottom, Height = 26, ForeColor = Theme.Muted, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly HashSet<string> _checked = [];
+    private List<Machine> _machines = [];
+    private bool _filling;
+
+    /// <summary>Danh sách, bộ lọc hoặc lựa chọn thay đổi.</summary>
+    public event Action? Changed;
+    public event Action? HighlightChanged;
+
+    public MachinePanel()
+    {
+        Dock = DockStyle.Left;
+        Width = 260;
+        BackColor = Theme.Surface;
+        Padding = new Padding(8, 8, 4, 4);
+        _list.Columns.Add("Máy", 230);
+
+        var top = new TableLayoutPanel { Dock = DockStyle.Top, Height = 40, ColumnCount = 3 };
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40));
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 40));
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        top.Controls.Add(Toggle(Symbol.Check, "Chọn tất cả", true), 0, 0);
+        top.Controls.Add(Toggle(Symbol.Cancel, "Bỏ chọn tất cả", false), 1, 0);
+        _search.Margin = new Padding(3, 6, 0, 0);
+        top.Controls.Add(_search, 2, 0);
+
+        _search.TextChanged += (_, _) => Fill();
+        _list.ItemChecked += (_, e) =>
+        {
+            if (_filling) return;
+            if (e.Item.Checked) _checked.Add(e.Item.Name);
+            else _checked.Remove(e.Item.Name);
+            Count();
+            Changed?.Invoke();
+        };
+        _list.SelectedIndexChanged += (_, _) =>
+        {
+            if (!_filling && _list.SelectedItems.Count > 0) HighlightChanged?.Invoke();
+        };
+        Controls.Add(_list);
+        Controls.Add(top);
+        Controls.Add(_count);
+    }
+
+    private Control Toggle(Symbol symbol, string tip, bool check)
+    {
+        var button = new FlatButton { Glyph = symbol, Look = ButtonLook.Outline, Size = new Size(34, 32) };
+        new ToolTip().SetToolTip(button, tip);
+        button.Click += (_, _) =>
+        {
+            foreach (ListViewItem item in _list.Items) item.Checked = check;
+        };
+        return button;
+    }
+
+    public void Update(IEnumerable<Machine> machines)
+    {
+        _machines = [.. machines.OrderBy(m => m.Agent.Name)];
+        Fill();
+    }
+
+    /// <summary>Các máy khớp ô tìm.</summary>
+    public IEnumerable<Machine> VisibleMachines => _machines.Where(Matches);
+
+    public DiscoveredAgent? Highlighted =>
+        _list.SelectedItems.Count > 0 ? (DiscoveredAgent)_list.SelectedItems[0].Tag! : null;
+
+    /// <summary>Máy đã tick; nếu không tick máy nào thì máy đang bôi sáng.</summary>
+    public List<DiscoveredAgent> Targets()
+    {
+        var checkedAgents = _machines.Where(m => _checked.Contains(m.Agent.Address)).Select(m => m.Agent).ToList();
+        if (checkedAgents.Count > 0) return checkedAgents;
+        return Highlighted is { } agent ? [agent] : throw new InvalidOperationException("Hãy tick hoặc bấm chọn máy trong danh sách.");
+    }
+
+    private bool Matches(Machine machine)
+    {
+        var text = _search.Text.Trim();
+        return text.Length == 0 || machine.Agent.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || machine.Agent.Address.Contains(text);
+    }
+
+    /// <summary>Cập nhật tại chỗ để không mất dấu tick.</summary>
+    private void Fill()
+    {
+        var now = DateTime.UtcNow;
+        var shown = VisibleMachines.ToList();
+        var keep = shown.Select(m => m.Agent.Address).ToHashSet();
+        _filling = true;
+        _list.BeginUpdate();
+        foreach (var item in _list.Items.Cast<ListViewItem>().Where(i => !keep.Contains(i.Name)).ToList()) item.Remove();
+        foreach (var machine in shown)
+        {
+            var agent = machine.Agent;
+            var item = _list.Items[agent.Address] ?? _list.Items.Add(new ListViewItem(agent.Name) { Name = agent.Address });
+            var online = machine.IsOnline(now);
+            var text = agent.Name == agent.Address ? agent.Address : $"{agent.Name}  [{agent.Address}]";
+            if (online == false) text += " - mất kết nối";
+            if (item.Text != text) item.Text = text;
+            item.Tag = agent;
+            item.Checked = _checked.Contains(agent.Address);
+            item.ForeColor = online == false ? Theme.Muted : Theme.Text;
+        }
+        _list.EndUpdate();
+        _filling = false;
+        Count();
+        Changed?.Invoke();
+    }
+
+    private void Count() => _count.Text = $"{_machines.Count} máy · đã tick {_checked.Count}";
+
+    protected override void OnLayout(LayoutEventArgs e)
+    {
+        base.OnLayout(e);
+        if (_list.Columns.Count > 0) _list.Columns[0].Width = Math.Max(100, _list.ClientSize.Width - 4);
+    }
+}

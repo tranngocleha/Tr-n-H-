@@ -24,7 +24,7 @@ internal class Card : Panel
 }
 
 /// <summary>Biểu tượng nét vẽ trên lưới 24x24, không phụ thuộc phông chữ biểu tượng.</summary>
-internal enum Symbol { None, View, Grid, Mouse, Stop, Message, File, Shield, Lock, Info, Restart, Power, Cancel, Search, Plus, Key, Chart, Monitor }
+internal enum Symbol { None, View, Grid, Mouse, Stop, Message, File, Shield, Lock, Info, Restart, Power, Cancel, Search, Plus, Key, Chart, Monitor, Usb, Disc, Print, Mute, Globe, Screen, Apps, Check }
 
 internal static class Icons
 {
@@ -62,6 +62,14 @@ internal static class Icons
             case Symbol.Restart: g.DrawArc(pen, 4, 4, 16, 16, -60, 300); Line(16, 2, 16.5f, 6, 12.5f, 7); break;
             case Symbol.Power: g.DrawArc(pen, 4, 4, 16, 17, -55, 290); Line(12, 2, 12, 11); break;
             case Symbol.Cancel: g.DrawEllipse(pen, 3, 3, 18, 18); Line(9, 9, 15, 15); Line(15, 9, 9, 15); break;
+            case Symbol.Usb: Box(8, 9, 8, 12, 2); Box(9, 3, 6, 6, 0.5f); Line(11, 5.5f, 11, 6); Line(13, 5.5f, 13, 6); break;
+            case Symbol.Disc: g.DrawEllipse(pen, 3, 3, 18, 18); g.DrawEllipse(pen, 10, 10, 4, 4); break;
+            case Symbol.Print: Box(4, 9, 16, 8, 2); Line(7, 9, 7, 3, 17, 3, 17, 9); Box(7, 14, 10, 7, 1); break;
+            case Symbol.Mute: Line(4, 9, 8, 9, 13, 5, 13, 19, 8, 15, 4, 15, 4, 9); Line(16, 9, 21, 15); Line(21, 9, 16, 15); break;
+            case Symbol.Globe: g.DrawEllipse(pen, 3, 3, 18, 18); g.DrawEllipse(pen, 8, 3, 8, 18); Line(3, 12, 21, 12); break;
+            case Symbol.Screen: Box(3, 4, 18, 12, 2); Line(8, 20, 16, 20); Line(7, 13, 17, 7); break;
+            case Symbol.Apps: Box(3, 4, 18, 16, 2); Line(3, 9, 21, 9); Line(9, 12, 15, 17); Line(15, 12, 9, 17); break;
+            case Symbol.Check: Line(4, 13, 9, 18, 20, 6); break;
             case Symbol.Search: g.DrawEllipse(pen, 4, 4, 12, 12); Line(14.5f, 14.5f, 20, 20); break;
             case Symbol.Plus: Line(12, 5, 12, 19); Line(5, 12, 19, 12); break;
             case Symbol.Key: g.DrawEllipse(pen, 3, 8, 8, 8); Line(11, 12, 21, 12, 21, 16); Line(17, 12, 17, 15); break;

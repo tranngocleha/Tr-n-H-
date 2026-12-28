@@ -18,14 +18,64 @@ internal sealed class Blocker : IAgentActions
     private readonly object _gate = new();
     private readonly string _listPath;
     private BlockList _blocks;
+    private Restrictions _restrictions;
 
-    private Blocker(string listPath) => (_listPath, _blocks) = (listPath, Load(listPath));
+    private Blocker(string listPath)
+    {
+        _listPath = listPath;
+        _blocks = Load(listPath);
+        _restrictions = LoadRestrictions(listPath);
+    }
+
+    private static string RestrictionsPath(string listPath) => Path.Combine(Path.GetDirectoryName(listPath)!, "restrictions.json");
+
+    private static Restrictions LoadRestrictions(string listPath)
+    {
+        try
+        {
+            var path = RestrictionsPath(listPath);
+            return File.Exists(path) ? JsonSerializer.Deserialize<Restrictions>(File.ReadAllText(path)) ?? new() : new();
+        }
+        catch (Exception e) when (e is IOException or JsonException) { return new(); }
+    }
+
+    public Restrictions GetRestrictions()
+    {
+        lock (_gate) return _restrictions;
+    }
+
+    public void SetRestrictions(Restrictions restrictions)
+    {
+        lock (_gate)
+        {
+            // Lưu trước: nếu áp dụng dở dang thì khi gỡ vẫn biết để mở lại.
+            var old = _restrictions;
+            File.WriteAllText(RestrictionsPath(_listPath), JsonSerializer.Serialize(restrictions));
+            _restrictions = restrictions;
+            try { SystemRestrictions.Apply(old, restrictions); }
+            catch
+            {
+                // Coi mọi mục đã đụng tới là đang khóa, để bấm Khóa/Mở lần nữa sẽ áp dụng lại.
+                _restrictions = new(old.Usb || restrictions.Usb, old.Cd || restrictions.Cd,
+                    old.Print || restrictions.Print, old.Internet || restrictions.Internet);
+                File.WriteAllText(RestrictionsPath(_listPath), JsonSerializer.Serialize(_restrictions));
+                throw;
+            }
+        }
+    }
+
+    /// <summary>Mở mọi hạn chế, dùng khi gỡ agent.</summary>
+    public static void Release(string listPath)
+    {
+        SystemRestrictions.Apply(LoadRestrictions(listPath), new());
+        File.Delete(RestrictionsPath(listPath));
+    }
 
     public static void Run(AgentCredential credential, string listPath)
     {
         var blocker = new Blocker(listPath);
         using var server = new AgentServer(credential, blocker, IPAddress.Any, Ports.Blocker,
-            [Command.GetBlocks, Command.SetBlocks]);
+            [Command.GetBlocks, Command.SetBlocks, Command.GetRestrictions, Command.SetRestrictions]);
         server.Start();
         while (true)
         {
