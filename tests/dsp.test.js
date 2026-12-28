@@ -38,9 +38,11 @@ test('không bao giờ vượt -1 dBFS dù vặn hết cỡ, mọi chế độ',
     for (const x of [ol, or]) for (const v of x) assert.ok(Number.isFinite(v) && Math.abs(v) <= .8913, String(v));
   }
 });
-test('bass ảo: 50 Hz sinh hài 100/150 Hz trên loa nhỏ', () => {
+test('bass ảo: 50 Hz sinh họa âm đúng dải loa nhỏ phát được, theo số đo của loa', () => {
   const on = run(P({ mode: 'small', virt: 1 }), sine(50, .3)).ol, off = run(P({ mode: 'small' }), sine(50, .3)).ol;
-  assert.ok(lvl(on, 100) > -20 && lvl(on, 150) > -25, `${lvl(on, 100)} ${lvl(on, 150)}`); assert.ok(lvl(off, 100) < -60);
+  assert.ok(lvl(on, 150) > -20 && lvl(on, 200) > -25 && lvl(on, 250) > -32, [150, 200, 250].map(f => lvl(on, f).toFixed(1)).join(' ')); assert.ok(lvl(off, 100) < -60);
+  const at = cut => { const y = run(P({ mode: 'small', virt: 1, cut }), sine(50, .3)).ol; return lvl(y, 200) + lvl(y, 250) - 2 * lvl(y, 100); };
+  assert.ok(at(200) > at(100) + 6, `loa cắt cao thì họa âm phải dời lên: ${at(100)} ${at(200)}`);
 });
 test('tạo sub: 80 Hz sinh thêm 40 Hz', () => {
   const y = run(P({ deep: 1 }), sine(80, .3)).ol; assert.ok(lvl(y, 40) > -14, String(lvl(y, 40)));
@@ -76,7 +78,7 @@ test('khuếch đại và Siêu bass có tác dụng thật, không rè', () => 
   near(measure({ amp: 3 }, .2).loud, 9.54, .3, 'nhạc nhỏ 300%');
   assert.ok(measure({ amp: 5 }, .95).loud > 4, 'nhạc to 500%');
   const md = { ...require('./do-am-thanh.js').PRESETS['Tự động'][0] }; for (const k of ['width', 'room', 'punch', 'air', 'mega']) md[k] /= 100;
-  assert.ok(measure({ ...md, amp: 1.5, auto: 1 }, .95).loud > -1.6, 'nhạc thu sẵn đã to: giọng chỉ được nhường bass một chút');
+  assert.ok(measure({ ...md, amp: 1.5, auto: 1 }, .95).loud > -2.6, 'nhạc thu sẵn đã to: giọng chỉ được nhường bass một chút');
   const m = measure({ mega: 1 }, .2), n = measure({ mega: 1, amp: 1.5 }, .95);
   assert.ok(m.bass > 8 && m.loud > -.5, 'Siêu bass nhạc nhỏ ' + JSON.stringify(m)); assert.ok(n.bass > 3 && n.rel > 5, 'Siêu bass nhạc to ' + JSON.stringify(n));
   const q = require('./do-am-thanh.js'); for (const mode of ['phone', 'big']) { const r = q.measure('Tự động', mode, { amp: 3, mega: 1 }); assert.ok(r.thd < 7, 'méo ' + r.thd); }

@@ -38,3 +38,10 @@ test('cân bằng tai: người nghe chuẩn trên tai nghe lệch thì ra đún
   for (const [f] of CAN) { let x = 0; for (const b of BUOC) { const nghe = lech[f] + x; r[f] = x; if (Math.abs(nghe) < .8) break; x += nghe > 0 ? -b : b; r[f] = x; } }
   const v = canBu(r); console.log(JSON.stringify({ r, v })); assert.ok(v[2] < -2 && v[3] > 1.5 && v[6] === 0 && v[7] < -3 && v[8] > 3 && v[8] <= 4);
 });
+
+test('thử loa: tiếng nào cũng đủ to mà không vỡ, điểm cắt ra đúng loại loa', () => {
+  const lay = n => html.match(new RegExp('^const ' + n + ' = .*', 'm'))[0];
+  const m = new Function('db2lin', [lay('ISO'), lay('phon'), lay('BAC'), lay('bacTo'), lay('loaiLoa')].join('\n') + '\nreturn { BAC, bacTo, loaiLoa };')(d => 10 ** (d / 20));
+  let truoc = 0; for (const f of m.BAC) { const v = m.bacTo(f); assert.ok(v > truoc && v < .9, `${f} Hz: ${v}`); truoc = v; }
+  assert.deepEqual([200, 100, 63, 40].map(m.loaiLoa), ['small', 'small', 'mix', 'big']);
+});

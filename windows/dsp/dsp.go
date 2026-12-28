@@ -40,6 +40,7 @@ var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treb
 type Params struct {
 	Mode   string
 	Bypass bool
+	Cut    float64 // loa nhỏ phát rõ từ khoảng bao nhiêu Hz, 0 = chưa đo
 	V      [Eq0 + 10]float64
 }
 
@@ -152,6 +153,7 @@ type Engine struct {
 	mode               string
 	ready              bool
 	pmode              string
+	cut, pcut          float64 // số đo của loa nhỏ
 	tone               [2][15]biquad
 	hp                 [2][2]biquad
 	sbp, slp, vlp, vbp [3]biquad
@@ -286,15 +288,23 @@ func (e *Engine) Set(p Params) {
 	t[soft] = math.Max(0, math.Min(1, (p.V[Treble]+p.V[Voice])/4+p.V[Air]+p.V[Auto]*.5))
 	lo := math.Max(0, math.Max(math.Max(p.V[Eq0], p.V[Eq0+1]), math.Max(p.V[Eq0+2], p.V[Eq0+3])))
 	t[hug] = math.Max(0, math.Min(1, (p.V[Sub]+p.V[Bass]+lo)/4+p.V[Deep]+p.V[Virt]+p.V[Level]+p.V[Mega]*2+math.Max(0, p.V[Amp]-1)+p.V[Auto]))
-	e.mode = p.Mode
+	e.mode, e.cut = p.Mode, p.Cut
 	if !e.ready {
-		e.ready, e.p, e.pmode = true, *t, p.Mode
+		e.ready, e.p, e.pmode, e.pcut = true, *t, p.Mode, p.Cut
 		e.update()
 	}
 }
 
+// catLoa: chưa đo thì lấy mức giữa loa laptop và loa để bàn.
+func catLoa(cut float64) float64 {
+	if cut == 0 {
+		cut = 140
+	}
+	return math.Max(90, math.Min(260, cut))
+}
+
 func (e *Engine) update() {
-	small, p := e.mode == "small", &e.p
+	small, p, c := e.mode == "small", &e.p, catLoa(e.cut)
 	set := func(i int, t string, f, g, q float64) {
 		k := coef(t, f, g, q, e.fs)
 		e.tone[0][i].k, e.tone[1][i].k = k, k
@@ -305,14 +315,26 @@ func (e *Engine) update() {
 	sub, bass := p[Sub]+14*p[Mega], p[Bass]+11*p[Mega]
 	sf, bf, mf, mud, bq := 60., 85., 230., math.Min(2, .25*bass+.1*sub), 1.
 	if small {
-		sf, bf, mf, mud, bq = 120, 145, 300, math.Min(4, .35*bass+.2*sub), 1.4
-		sub, bass = .45*sub, .9*bass
+		sf, bf, mf, mud, bq = c*.8, c, c*1.9, math.Min(6, .5*bass), 1.6
+		sub, bass = .45*sub, 1.3*bass
 	}
 	set(10, "LSC", sf, sub, 1)
 	set(11, "PK", bf, bass, bq)
 	set(12, "PK", mf, -.1*p[Voice]-mud, 1.15)
 	set(13, "PK", 2800, p[Voice], .8)
 	set(14, "HSC", 9000, p[Treble], .7)
+	// loa nhỏ: đặt họa âm của bass ảo đúng vào dải loa phát được
+	lo, hi := 95., 280.
+	if small {
+		lo, hi = c*.75, c*2.4
+		for i, q := range [2]float64{.541, 1.307} {
+			k := coef("HPQ", c*.62, 0, q, e.fs)
+			e.hp[0][i].k, e.hp[1][i].k = k, k
+		}
+	}
+	e.vbp[0].k = coef("HPQ", lo, 0, .707, e.fs)
+	e.vbp[1].k = e.vbp[0].k
+	e.vbp[2].k = coef("LPQ", hi, 0, .707, e.fs)
 }
 
 // fat làm "đặc" bass: bo tròn dần phần đỉnh để trung bình to hơn dưới cùng một trần.
@@ -334,7 +356,7 @@ func (e *Engine) Process(L, R []float64) {
 		return
 	}
 	p, q := &e.p, &e.q
-	k, dirty := 1-math.Exp(-float64(N)/(e.fs*.02)), e.pmode != e.mode
+	k, dirty := 1-math.Exp(-float64(N)/(e.fs*.02)), e.pmode != e.mode || e.pcut != e.cut
 	*q = *p
 	for i := range p {
 		if d := e.target[i] - p[i]; d != 0 {
@@ -346,7 +368,7 @@ func (e *Engine) Process(L, R []float64) {
 			}
 		}
 	}
-	e.pmode = e.mode
+	e.pmode, e.pcut = e.mode, e.cut
 	if dirty {
 		e.update()
 	}
@@ -413,7 +435,7 @@ func (e *Engine) Process(L, R []float64) {
 		if e.venv > 1e-6 {
 			x = math.Max(-1, math.Min(1, b/e.venv))
 		}
-		b = run3(&e.vbp, e.venv*((2*x*x-1)*.8+(4*x*x*x-3*x)*.5)) * (v(Virt) + .3*v(Mega)*v(smallAmt)) * 1.6
+		b = run3(&e.vbp, e.venv*((2*x*x-1)*.8+(4*x*x*x-3*x)*.5+v(smallAmt)*((8*x*x*x*x-8*x*x+1)*.5+(16*x*x*x*x*x-20*x*x*x+5*x)*.4))) * (v(Virt)*(1-.75*v(Level)*v(smallAmt)) + .45*v(Mega)*v(smallAmt)) * 1.6
 
 		l += s
 		r += s
@@ -518,7 +540,7 @@ func (e *Engine) Process(L, R []float64) {
 			e.lowe += (eb - e.lowe) * ar
 		}
 		pb := math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))
-		lg := lv0 * vol * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, .1+.3*mega), math.Min((.19+.04*v(Amp)-.05*mega)/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.2*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
+		lg := lv0 * vol * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, .1+.3*mega), math.Min((.19+.04*v(Amp)-.1*mega-.05*v(smallAmt))/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.2*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
 
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
 		if a >= e.hold {

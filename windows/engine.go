@@ -61,6 +61,7 @@ type engine struct {
 	meter  dsp.Meter
 	auto   [5]float64
 	dev    loa.Guess // thiết bị đang phát
+	vol    float64   // âm lượng Windows 0..1, -1 = không đọc được
 	spec   [specN]float64
 	specI  int
 	rate   int
@@ -73,7 +74,7 @@ type engine struct {
 }
 
 func newEngine() *engine {
-	return &engine{meter: dsp.Meter{G: 1}, rate: 48000, first: make(chan struct{}), quit: make(chan struct{}), finished: make(chan struct{})}
+	return &engine{vol: -1, meter: dsp.Meter{G: 1}, rate: 48000, first: make(chan struct{}), quit: make(chan struct{}), finished: make(chan struct{})}
 }
 
 func (e *engine) set(p dsp.Params) {
@@ -92,11 +93,11 @@ func (e *engine) status(f func(*status)) {
 
 // look nhận biết lại thiết bị phát (cắm, rút tai nghe thì kết quả đổi theo).
 func (e *engine) look(dev *w.Obj) {
-	in := w.Describe(dev)
+	in, vol := w.Describe(dev), w.Volume(dev)
 	g := loa.Detect(in)
 	e.mu.Lock()
 	old := e.dev
-	e.dev = g
+	e.dev, e.vol = g, vol
 	e.mu.Unlock()
 	if g != old {
 		log.Printf("nhận biết: %+v -> %s, chắc chắn: %v (%s)", in, g.Mode, g.Sure, g.Why)
@@ -106,6 +107,12 @@ func (e *engine) device() loa.Guess {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.dev
+}
+
+func (e *engine) volume() float64 {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.vol
 }
 
 // stop dừng và chờ trả lại âm lượng cho các ứng dụng.

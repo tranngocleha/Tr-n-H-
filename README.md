@@ -55,6 +55,12 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.9: bass cho loa nhỏ, và biết loa của bạn phát được tới đâu
+
+- **Loa laptop, loa nhỏ:** bass được dời vào đúng dải loa phát được, nhịp trống rõ hơn hẳn. Bấm **Thử loa có bass không** (10 giây): tiếng trầm dần, bấm nút khi không còn nghe rõ, ứng dụng nhớ điểm đó cho loa này.
+- **Tai nghe, loa có sub:** nhạc trẻ và nhạc sôi động có thêm Siêu bass. Với bài thu sẵn đã to, giọng nhường bass thêm một chút; nếu thấy giọng chìm, bấm **Giọng bị chìm**.
+- **Nhắc âm lượng:** nếu âm lượng Windows dưới 60%, ứng dụng nhắc tăng lên để bass có lực. Ứng dụng chỉ đọc, không tự đổi âm lượng này.
+
 ## Bản 2.8: bass mạnh hơn nữa
 
 Mọi thể loại nhạc có bass sâu và lực đấm mạnh hơn; DJ, EDM, Rap tăng nhiều nhất. Bass được chừa thêm chỗ thay vì bị bo đỉnh, nên to hơn mà méo vẫn thấp (nút Tự động: khoảng 0,7% trên tín hiệu thử). Muốn mạnh nữa: bấm **Bass yếu** hoặc kéo **Siêu bass**.
@@ -72,7 +78,7 @@ Mức bù có giới hạn (tối đa −6 đến +4 dB) vì micro máy tính kh
 
 Ứng dụng đọc loại thiết bị Windows đang phát rồi tự chuyển chế độ: tai nghe, loa laptop, loa Bluetooth nhỏ, loa màn hình, dàn có loa trầm. Cắm hay rút tai nghe thì đổi theo.
 
-Loa rời thì Windows không cho biết có sub hay không. Khi đó ứng dụng dùng chế độ hợp cả hai (giữ trầm thật và thêm Bass ảo). Bấm **Đo và cân loa bằng micro** để biết chắc: ứng dụng phát vài tiếng thử trong khoảng 11 giây rồi nghe lại. Tiếng thu chỉ dùng để đo, không lưu và không gửi đi đâu. Nếu micro quá kém, ứng dụng giữ chế độ hợp cả hai thay vì đoán bừa.
+Loa rời thì Windows không cho biết có sub hay không. Khi đó ứng dụng dùng chế độ hợp cả hai (giữ trầm thật và thêm Bass ảo). Bấm **Thử loa có bass không** để biết chắc, hoặc **Đo và cân loa bằng micro**: ứng dụng phát vài tiếng thử trong khoảng 11 giây rồi nghe lại. Tiếng thu chỉ dùng để đo, không lưu và không gửi đi đâu. Nếu micro quá kém, ứng dụng giữ chế độ hợp cả hai thay vì đoán bừa.
 
 Bạn chọn tay lúc nào cũng được; lựa chọn được nhớ riêng cho từng thiết bị. Bấm **Tự nhận** để quay lại.
 

@@ -105,6 +105,7 @@ func (s *server) set(rw http.ResponseWriter, r *http.Request) {
 		v, _ := in.P[n].(float64)
 		p.V[i] = max(-24, min(24, v))
 	}
+	p.Cut, _ = in.P["cut"].(float64)
 	p.V[dsp.Vol], p.V[dsp.Pre] = max(0, min(1, p.V[dsp.Vol])), max(0, min(1, p.V[dsp.Pre]))
 	s.eng.set(p)
 	s.mu.Lock()
@@ -136,7 +137,7 @@ func (s *server) events(rw http.ResponseWriter, r *http.Request) {
 	}()
 	for {
 		st, m, auto, bands := s.eng.snapshot()
-		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "b": bands, "dev": s.eng.device()})
+		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "b": bands, "dev": s.eng.device(), "vol": s.eng.volume()})
 		if _, err := fmt.Fprintf(rw, "data: %s\n\n", b); err != nil || http.NewResponseController(rw).Flush() != nil {
 			return
 		}
@@ -220,7 +221,7 @@ func main() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.8, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.9, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	srv := &server{eng: eng, file: filepath.Join(dir, "settings.json")}

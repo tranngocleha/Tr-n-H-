@@ -44,6 +44,7 @@ var (
 	iidTopology  = guid("{2A07407E-6497-4A18-9787-32F79BD0D98F}")
 	iidPart      = guid("{AE2DE0E4-5BCA-4F2D-AA46-5D13F8FDB3A9}")
 	iidJack      = guid("{4509F757-2D46-4637-8E62-CE7DB944F57B}")
+	iidVolume    = guid("{5CDF2C82-841E-4546-9722-0CF74078229A}")
 	variantClear = ole32.NewProc("PropVariantClear")
 	powerCaps    = windows.NewLazySystemDLL("powrprof.dll").NewProc("GetPwrCapabilities")
 )
@@ -128,4 +129,19 @@ func Describe(d *Obj) loa.Info {
 	}
 	_, in.Channels, _ = prop(st, keyChans)
 	return in
+}
+
+// Volume đọc âm lượng Windows của thiết bị (0..1), chỉ đọc chứ không đổi; -1 nếu không đọc được hoặc đang tắt tiếng.
+func Volume(d *Obj) float64 {
+	o, err := activate(d, iidVolume)
+	if err != nil {
+		return -1
+	}
+	defer o.Release()
+	var v float32
+	var mute int32
+	if o.call(9, uintptr(unsafe.Pointer(&v))) != nil || o.call(15, uintptr(unsafe.Pointer(&mute))) != nil || mute != 0 {
+		return -1
+	}
+	return float64(v)
 }

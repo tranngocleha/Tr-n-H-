@@ -18,7 +18,7 @@ function band(x, lo, hi) { // RMS dB trong dải, bỏ 2 giây đầu
 }
 function measure(o, peak, mode = 'big') {
   const p = { mode, bypass: false, vol: 1, sub: 0, bass: 0, deep: 0, virt: 0, voice: 0, treble: 0, width: 0, feed: 0, room: 0, level: 0, amp: 1, mega: 0, auto: 0, tl: 0, tp: 0, ta: 0, punch: 0, air: 0, ...Object.fromEntries([...Array(10)].map((_, i) => ['eq' + i, 0])), ...o };
-  let m = 0; for (let i = 0; i < 160; i++) { const f = 20 * 1000 ** (i / 159); m = Math.max(m, [...D.toneStages(p), ...(mode === 'small' ? D.smallHP : [])].reduce((a, s) => a + D.magDb(D.coef(...s, FS), f, FS), 0)); }
+  let m = 0; for (let i = 0; i < 160; i++) { const f = 20 * 1000 ** (i / 159); m = Math.max(m, [...D.toneStages(p), ...(mode === 'small' ? D.smallHP(p) : [])].reduce((a, s) => a + D.magDb(D.coef(...s, FS), f, FS), 0)); }
   p.pre = D.db2lin(-.5 * m); const [L, R] = music(peak), n = L.length, a = new Float64Array(n), b = new Float64Array(n), d = new D.LoaXin(FS); d.set(p);
   for (let i = 0; i + 128 <= n; i += 128) d.process(...[L, R, a, b].map(x => x.subarray(i, i + 128)));
   const lo = mode === 'small' ? [90, 260] : [30, 140], dB = x => band(a, ...x) - band(L, ...x); let pk = 0; for (const v of a) pk = Math.max(pk, Math.abs(v));
