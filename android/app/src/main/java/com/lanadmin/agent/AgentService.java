@@ -1,5 +1,6 @@
 package com.lanadmin.agent;
 
+import android.app.AppOpsManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -11,6 +12,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.media.projection.MediaProjectionManager;
 import android.net.wifi.WifiManager;
@@ -21,6 +23,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.Process;
 import android.os.StatFs;
 import android.provider.Settings;
 import android.security.keystore.KeyGenParameterSpec;
@@ -31,6 +34,7 @@ import com.lanadmin.protocol.Actions;
 import com.lanadmin.protocol.AgentServer;
 import com.lanadmin.protocol.BlockList;
 import com.lanadmin.protocol.Credential;
+import com.lanadmin.protocol.ForegroundTime;
 import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
@@ -39,6 +43,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.spec.ECGenParameterSpec;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 import javax.net.ssl.KeyManagerFactory;
@@ -252,6 +264,93 @@ public final class AgentService extends Service implements Actions {
     public synchronized void setBlocks(BlockList blocks) {
         policy.apply(blocks);
         Store.save(this, blocks);
+    }
+
+    @Override
+    public String getRestrictions() {
+        return policy.restrictions();
+    }
+
+    @Override
+    public void setRestrictions(String json) throws JSONException {
+        policy.restrict(json);
+    }
+
+    @Override
+    public void setMute(boolean on) {
+        policy.mute(on);
+    }
+
+    @Override
+    public void setBlank(boolean on) {
+        policy.allowLockTask(on || BlankActivity.isShowing()); // Đang bỏ che thì gỡ ghim trước rồi mới thu quyền.
+        main.post(() -> {
+            BlankActivity.wanted = on;
+            if (on) {
+                startActivity(new Intent(this, BlankActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } else {
+                BlankActivity.close();
+                policy.allowLockTask(false);
+            }
+        });
+    }
+
+    /** Thời gian mỗi ứng dụng ở phía trước trong ngày. Android chỉ giữ chi tiết này trong ít ngày. */
+    @Override
+    public String getActivity(String day) throws JSONException {
+        AppOpsManager ops = getSystemService(AppOpsManager.class);
+        if (ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), getPackageName())
+                != AppOpsManager.MODE_ALLOWED)
+            throw new IllegalStateException("Tablet chưa cấp quyền Truy cập dữ liệu sử dụng (mở LanAdmin Agent).");
+        LocalDate date = LocalDate.parse(day);
+        ZoneId zone = ZoneId.systemDefault();
+        long from = date.atStartOfDay(zone).toInstant().toEpochMilli();
+        long to = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        long now = System.currentTimeMillis();
+
+        ForegroundTime time = new ForegroundTime(from, to);
+        // Lùi vài giờ để tính cả ứng dụng mở từ trước nửa đêm.
+        UsageEvents events = getSystemService(UsageStatsManager.class).queryEvents(from - 6 * 3600_000L, Math.min(to, now));
+        UsageEvents.Event event = new UsageEvents.Event();
+        while (events.getNextEvent(event)) {
+            switch (event.getEventType()) {
+                case UsageEvents.Event.ACTIVITY_RESUMED:
+                    time.resumed(event.getPackageName(), event.getTimeStamp());
+                    break;
+                case UsageEvents.Event.ACTIVITY_PAUSED:
+                    time.paused(event.getPackageName(), event.getTimeStamp());
+                    break;
+                case UsageEvents.Event.SCREEN_NON_INTERACTIVE:
+                case UsageEvents.Event.KEYGUARD_SHOWN:
+                case UsageEvents.Event.DEVICE_SHUTDOWN:
+                    time.screenOff(event.getTimeStamp());
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        JSONArray list = new JSONArray();
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss", Locale.ROOT).withZone(zone);
+        for (ForegroundTime.Entry entry : time.finish(Math.min(to, now))) {
+            if (entry.app.equals(getPackageName())) continue;
+            list.put(new JSONObject()
+                    .put("App", entry.app)
+                    .put("Title", label(entry.app))
+                    .put("Seconds", entry.millis / 1000)
+                    .put("First", format.format(Instant.ofEpochMilli(entry.first)))
+                    .put("Last", format.format(Instant.ofEpochMilli(entry.last))));
+        }
+        return list.toString();
+    }
+
+    private String label(String app) {
+        try {
+            PackageManager packages = getPackageManager();
+            return packages.getApplicationLabel(packages.getApplicationInfo(app, 0)).toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            return app;
+        }
     }
 
     @Override

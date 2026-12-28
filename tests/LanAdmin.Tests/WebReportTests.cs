@@ -16,6 +16,8 @@ public class WebReportTests
     [InlineData("chrome.exe", "facebook - Tìm trên Google - Google Chrome", null)]
     [InlineData("chrome.exe", "Cách khóa Facebook cá nhân - Báo - Google Chrome", null)]
     [InlineData("WINWORD.exe", "Kế hoạch - Facebook - Word", null)]
+    [InlineData("com.google.android.youtube", "YouTube", "YouTube")]
+    [InlineData("com.facebook.katana", "Facebook", "Facebook")]
     public void SitesAreRecognisedFromBrowserTitles(string app, string title, string? site) =>
         Assert.Equal(site, WebReport.Classify(app, title));
 

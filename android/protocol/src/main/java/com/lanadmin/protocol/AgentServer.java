@@ -160,6 +160,23 @@ public final class AgentServer implements AutoCloseable {
                 case GET_BLOCKS:
                     data = actions.getBlocks().toJson().getBytes(StandardCharsets.UTF_8);
                     break;
+                case GET_RESTRICTIONS:
+                    data = actions.getRestrictions().getBytes(StandardCharsets.UTF_8);
+                    break;
+                case SET_RESTRICTIONS:
+                    if (request.text == null) return error("Thiếu danh sách hạn chế.");
+                    actions.setRestrictions(request.text);
+                    break;
+                case SET_MUTE:
+                    actions.setMute("1".equals(request.text));
+                    break;
+                case SET_BLANK:
+                    actions.setBlank("1".equals(request.text));
+                    break;
+                case GET_ACTIVITY:
+                    if (request.text == null || !request.text.matches("\\d{4}-\\d{2}-\\d{2}")) return error("Ngày không hợp lệ.");
+                    data = actions.getActivity(request.text).getBytes(StandardCharsets.UTF_8);
+                    break;
                 case GET_INFO:
                     data = actions.getInfo().getBytes(StandardCharsets.UTF_8);
                     break;

@@ -17,6 +17,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Các việc cần quyền Device Owner. */
 final class Policy {
@@ -60,6 +62,40 @@ final class Policy {
         manager.reboot(admin);
     }
 
+    private static final String[] USB = {UserManager.DISALLOW_USB_FILE_TRANSFER, UserManager.DISALLOW_MOUNT_PHYSICAL_MEDIA};
+
+    String restrictions() {
+        requireOwner();
+        Bundle set = manager.getUserRestrictions(admin);
+        return "{\"Usb\":" + set.getBoolean(USB[0]) + ",\"Cd\":false,\"Print\":"
+                + set.getBoolean(UserManager.DISALLOW_PRINTING) + ",\"Internet\":false}";
+    }
+
+    void restrict(String json) throws JSONException {
+        requireOwner();
+        JSONObject wanted = new JSONObject(json);
+        if (wanted.optBoolean("Cd")) throw new IllegalStateException("Tablet không có ổ CD/DVD.");
+        if (wanted.optBoolean("Internet")) throw new IllegalStateException("Tablet chưa hỗ trợ chặn Internet, hãy dùng Chặn app/web.");
+        for (String key : USB) set(key, wanted.optBoolean("Usb"));
+        set(UserManager.DISALLOW_PRINTING, wanted.optBoolean("Print"));
+    }
+
+    private void set(String restriction, boolean on) {
+        if (on) manager.addUserRestriction(admin, restriction);
+        else manager.clearUserRestriction(admin, restriction);
+    }
+
+    void mute(boolean on) {
+        requireOwner();
+        manager.setMasterVolumeMuted(admin, on);
+    }
+
+    /** Cho phép màn hình che dùng chế độ ghim, để không thoát ra được. */
+    void allowLockTask(boolean on) {
+        requireOwner();
+        manager.setLockTaskPackages(admin, on ? new String[] {context.getPackageName()} : new String[0]);
+    }
+
     /** Đưa máy về đúng danh sách: ẩn khóa ứng dụng thừa, mở lại ứng dụng đã bỏ chặn. */
     void apply(BlockList blocks) {
         requireOwner();
@@ -100,6 +136,10 @@ final class Policy {
     void release() {
         if (!isOwner()) return;
         apply(BlockList.empty());
+        for (String key : USB) set(key, false);
+        set(UserManager.DISALLOW_PRINTING, false);
+        mute(false);
+        allowLockTask(false);
         manager.setUninstallBlocked(admin, context.getPackageName(), false);
         manager.clearUserRestriction(admin, UserManager.DISALLOW_SAFE_BOOT);
         manager.clearUserRestriction(admin, UserManager.DISALLOW_FACTORY_RESET);

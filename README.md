@@ -27,7 +27,7 @@ dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:Pu
 5. Tab **Nhắn tin & gửi file**, **Công cụ & hạn chế**, **Thống kê**.
 6. Thanh công cụ: khóa máy, USB, CD/DVD, máy in, tắt tiếng, che đen màn hình, chặn web/app, chặn Internet, tin nhắn, gửi file, khởi động lại, tắt máy.
 
-USB, CD/DVD, máy in, chặn Internet và chặn web/app cần agent **Cài cố định**. Máy đã cài bản cũ chạy `LanAdmin.Agent.exe --install` bằng file mới. Chặn Internet chỉ chặn địa chỉ công cộng, mạng nội bộ vẫn dùng được. Gỡ agent sẽ mở lại các hạn chế. Tablet Android chưa hỗ trợ các mục USB, CD/DVD, máy in, Internet, tắt tiếng, che màn hình và tiến trình.
+USB, CD/DVD, máy in, chặn Internet và chặn web/app cần agent **Cài cố định**. Máy đã cài bản cũ chạy `LanAdmin.Agent.exe --install` bằng file mới. Chặn Internet chỉ chặn địa chỉ công cộng, mạng nội bộ vẫn dùng được. Gỡ agent sẽ mở lại các hạn chế. Tablet Android không hỗ trợ CD/DVD, chặn Internet và tiến trình.
 
 Agent tự chạy khi đăng nhập Windows. Tắt: bấm chuột phải biểu tượng khiên ở khay, bỏ chọn **Tự khởi động cùng Windows**. Hãy đặt file exe ở thư mục cố định (ví dụ `C:\LanAdmin`) trước khi chạy lần đầu.
 
@@ -52,7 +52,7 @@ Chọn một máy, mở mục **Thống kê** ở thanh bên trái và chọn ng
 
 ## Báo cáo lên mạng
 
-Tab **Báo cáo**: tick các máy, chọn khoảng ngày (tối đa 30 ngày gần nhất), bấm **Lập báo cáo** để xem số giờ Facebook (gồm Messenger), YouTube, TikTok, Zalo, web khác và tổng thời gian dùng máy. **Xuất Excel (CSV)** ghi thời gian bằng phút. Chỉ tính cửa sổ đang ở phía trước; trang được nhận ra theo tiêu đề trong Chrome, Edge, Firefox, Cốc Cốc, Brave, Opera. Xem video không chạm chuột vẫn được tính nếu loa đang phát (cần agent bản mới). Chỉ máy Windows.
+Tab **Báo cáo**: tick các máy, chọn khoảng ngày (tối đa 30 ngày gần nhất), bấm **Lập báo cáo** để xem số giờ Facebook (gồm Messenger), YouTube, TikTok, Zalo, web khác và tổng thời gian dùng máy. **Xuất Excel (CSV)** ghi thời gian bằng phút. Chỉ tính cửa sổ đang ở phía trước; trang được nhận ra theo tiêu đề trong Chrome, Edge, Firefox, Cốc Cốc, Brave, Opera. Xem video không chạm chuột vẫn được tính nếu loa đang phát (cần agent bản mới). Máy Windows và tablet (xem phần Android).
 
 ## Chặn website và ứng dụng
 
@@ -110,6 +110,8 @@ Gỡ: mở app, bấm **Gỡ quản lý** và nhập mật khẩu, sau đó gỡ
 | Điều khiển từ xa, gửi file, tắt máy | Không hỗ trợ |
 
 Trang web mở bên trong ứng dụng khác (ví dụ liên kết trong Zalo, Facebook) không bị chặn; hãy chặn cả ứng dụng đó nếu cần. Hãy thông báo cho người dùng tablet: app luôn hiện thông báo đang quản lý.
+
+Tablet cũng nhận: khóa USB, chặn in, tắt tiếng, che đen màn hình (ghim màn hình, khởi động lại máy sẽ hết) và báo cáo số giờ theo ứng dụng Facebook, YouTube, TikTok, Zalo. Báo cáo cần quyền **Truy cập dữ liệu sử dụng**, Android chỉ giữ chi tiết ít ngày, web xem trong Chrome gộp vào "Web khác". Không hỗ trợ: CD/DVD, chặn Internet, danh sách tiến trình.
 
 ## Bảo mật
 
