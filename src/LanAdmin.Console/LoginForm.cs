@@ -77,7 +77,7 @@ internal static class LoginForm
             Text = title, Font = new Font("Segoe UI", 10F), BackColor = Theme.Window, ForeColor = Theme.Text,
             AutoScaleDimensions = new SizeF(96, 96), AutoScaleMode = AutoScaleMode.Dpi,
             FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
-            ClientSize = new Size(380, 130 + fields.Length * 62),
+            ClientSize = new Size(380, 160 + fields.Length * 62),
             StartPosition = owner == null ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent,
             ShowInTaskbar = owner == null,
         };
@@ -92,6 +92,7 @@ internal static class LoginForm
         }).ToArray();
         var ok = new FlatButton { Text = "Đồng ý", Kind = Theme.Kind.Primary, Size = new Size(336, 36), Margin = new Padding(3, 12, 3, 3) };
         layout.Controls.Add(ok);
+        layout.Controls.Add(new Label { Text = Branding.Copyright, Width = 336, Height = 22, TextAlign = ContentAlignment.BottomCenter, ForeColor = Theme.Muted, Font = new Font("Segoe UI", 8.5F) });
 
         string? result = null;
         ok.Click += (_, _) =>

@@ -53,6 +53,7 @@ internal sealed class AgentContext : ApplicationContext, IAgentActions
                 (_, _) => WithPassword("cài cố định", () => Installation.RunElevated("--install")));
         }
         menu.Items.Add("Thoát agent...", null, (_, _) => WithPassword("thoát agent", ExitThread));
+        menu.Items.Add(new ToolStripMenuItem(Branding.Copyright) { Enabled = false });
         _tray = new NotifyIcon { Icon = SystemIcons.Shield, Text = "LanAdmin: máy được quản lý, có ghi lại hoạt động", ContextMenuStrip = menu, Visible = true };
 
         _bannerText = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White };
