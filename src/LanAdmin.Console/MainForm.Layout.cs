@@ -49,7 +49,11 @@ internal sealed partial class MainForm
         Controls.Add(new Panel { Dock = DockStyle.Left, Width = 1, BackColor = Theme.Border });
         Controls.Add(_machines);
         Controls.Add(BuildToolbar());
-        Controls.Add(_status);
+        var footer = new Panel { Dock = DockStyle.Bottom, Height = 28, BackColor = Theme.Surface };
+        _status.Dock = DockStyle.Fill;
+        footer.Controls.Add(_status);
+        footer.Controls.Add(new Label { Dock = DockStyle.Right, AutoSize = true, Text = Branding.Copyright, ForeColor = Theme.Muted, Padding = new Padding(8, 5, 10, 0) });
+        Controls.Add(footer);
         ResumeLayout(false);
 
         _machines.Changed += _screens.Sync;

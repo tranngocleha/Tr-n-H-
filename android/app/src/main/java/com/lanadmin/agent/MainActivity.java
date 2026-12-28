@@ -40,6 +40,9 @@ public final class MainActivity extends Activity {
         TextView status = new TextView(this);
         status.setTextSize(18);
         layout.addView(status);
+        TextView copyright = new TextView(this);
+        copyright.setText("Bản quyền © 2026 tranhait.id.vn");
+        layout.addView(copyright);
         if (Store.credential(this) == null) {
             status.setText("Đặt mật khẩu quản trị (ít nhất " + Credential.MIN_PASSWORD_LENGTH
                     + " ký tự, giống mật khẩu dùng ở bảng điều khiển).");

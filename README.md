@@ -134,3 +134,7 @@ dotnet test tests/LanAdmin.Tests
 ```
 
 Phần giao thức của tablet: `cd android && ./gradlew :protocol:test`.
+
+---
+
+Bản quyền © 2026 tranhait.id.vn
