@@ -59,8 +59,8 @@ test('đủ nhanh cho thời gian thực', () => {
 test('chất âm các kiểu có sẵn đạt ngưỡng, mọi thiết bị', async () => {
   const { PRESETS, MODES } = require('./do-am-thanh.js');
   // đo song song cho nhanh: mỗi luồng một phần thể loại
-  const { Worker } = require('node:worker_threads'), jobs = Object.keys(MODES).flatMap(m => Object.keys(PRESETS).map(n => [n, m])), W = Math.max(2, Math.min(6, require('os').cpus().length));
-  const out = (await Promise.all(Array.from({ length: W }, (_, w) => new Promise((ok, no) => new Worker(`const { parentPort: p, workerData: d } = require('node:worker_threads'), q = require(d.f); p.postMessage(d.j.map(([n, m]) => [n, m, q.measure(n, m, { amp: 1, auto: 0 })]))`, { eval: true, workerData: { f: path.join(__dirname, 'do-am-thanh.js'), j: jobs.filter((_, i) => i % W === w) } }).on('message', ok).on('error', no))))).flat();
+  const { Worker } = require('node:worker_threads'), jobs = Object.keys(MODES).map(m => [m, 0]).flatMap(([m, cut]) => Object.keys(PRESETS).map(n => [n, m, cut])), W = Math.max(2, Math.min(6, require('os').cpus().length));
+  const out = (await Promise.all(Array.from({ length: W }, (_, w) => new Promise((ok, no) => new Worker(`const { parentPort: p, workerData: d } = require('node:worker_threads'), q = require(d.f); p.postMessage(d.j.map(([n, m, cut]) => [n, m + (cut ? ' cắt ' + cut : ''), q.measure(n, m, { amp: 1, auto: 0, cut })]))`, { eval: true, workerData: { f: path.join(__dirname, 'do-am-thanh.js'), j: jobs.filter((_, i) => i % W === w) } }).on('message', ok).on('error', no))))).flat();
   assert.equal(out.length, jobs.length);
   for (const [n, mode, m] of out) {
     const at = `${n} / ${mode}: ${JSON.stringify(m)}`;
@@ -145,7 +145,7 @@ test('nút sửa nhanh: mỗi nút làm đúng việc của nó, mọi loại lo
 
 test('mở lại nhiều lần thì cài đặt giữ nguyên; bản cũ được nâng cấp đúng một lần', () => {
   const grab = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a))), q = require('./do-am-thanh.js');
-  const TONE = html.match(/const TONE = .*/)[0], load = new Function('PRESETS', 'MODES', 'o', `${TONE}\nconst NAT = { s: o };\n` + grab('const VER =', '\nlet dev = null') + '\nreturn S;');
+  const TONE = html.match(/const TONE = .*/)[0], load = new Function('PRESETS', 'MODES', 'o', `${TONE}\nconst NAT = { s: o };\n` + grab('const theoLoa =', '\nlet dev = null') + '\nreturn S;');
   const open = o => JSON.parse(JSON.stringify(load(q.PRESETS, q.MODES, o)));
   const moi = open(null), tay = { ...moi, preset: '', sub: 9.5, punch: 33, air: 7, mega: 71, taste: { bass: 2 }, sua: { x: { bass: 2 } }, bu: { x: { v: [1] } } };
   let s = tay; for (let i = 0; i < 4; i++) { s = open(s); assert.deepEqual(s, tay, 'lần mở ' + (i + 1)); }

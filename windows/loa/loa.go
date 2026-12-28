@@ -26,6 +26,7 @@ type Guess struct {
 	Mode string `json:"mode"`
 	Sure bool   `json:"sure"`
 	Why  string `json:"why"`
+	Low  int    `json:"low"` // loa phát rõ từ khoảng bao nhiêu Hz, 0 = không biết
 }
 
 func has(s string, words ...string) bool {
@@ -38,7 +39,9 @@ func has(s string, words ...string) bool {
 }
 
 func Detect(d Info) Guess {
-	g := func(mode string, sure bool, why string) Guess { return Guess{d.ID, d.Name, mode, sure, why} }
+	g := func(mode string, sure bool, why string) Guess {
+		return Guess{ID: d.ID, Name: d.Name, Mode: mode, Sure: sure, Why: why}
+	}
 	n, bus := strings.ToLower(d.Name), strings.ToUpper(d.Bus)
 	bt := strings.HasPrefix(bus, "BTH")
 	phones := has(n, "headphone", "headset", "earphone", "earbud", "earpod", "airpod", "buds", "tai nghe")
@@ -69,7 +72,11 @@ func Detect(d Info) Guess {
 	case d.Form == 8 || d.Form == 7:
 		return g("big", false, "ngõ ra số, thường nối với dàn loa")
 	case integrated, d.Laptop && onboard:
-		return g("small", !phones, "loa gắn trong máy, không có sub")
+		r := g("small", !phones, "loa gắn trong máy, không có sub")
+		if d.Laptop {
+			r.Low = 200 // loa laptop mỏng, bên dưới mức này gần như không ra tiếng
+		}
+		return r
 	case bt:
 		return g("small", false, "loa Bluetooth, thường không có sub")
 	}

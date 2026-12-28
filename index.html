@@ -196,14 +196,16 @@ function magDb(k, f, fs) {
 }
 /* Các bộ lọc chỉnh âm sắc ứng với thông số hiện tại */
 // loa nhỏ phát rõ từ khoảng bao nhiêu Hz: đo được thì dùng số đo, chưa đo thì lấy mức giữa loa laptop và loa để bàn
-const catLoa = p => Math.max(90, Math.min(260, p.cut || 140));
+const catLoa = p => Math.max(130, Math.min(260, p.cut || 140));
+// phần nâng chung dừng ở 150 Hz: dời cao hơn thì giọng bị ồm, đục; chỉ họa âm của trống mới đi theo điểm cắt của loa
+const nenLoa = p => Math.min(150, catLoa(p));
 function toneStages(p) {
   const small = p.mode === 'small', sub = p.sub + 14 * p.mega, bass = p.bass + 11 * p.mega; // Siêu bass cộng thêm vào Sub và Bass
   return [
     ...EQ_F.map((f, i) => ['PK', f, p['eq' + i], 1.41]),
-    ['LSC', small ? catLoa(p) * .8 : 60, small ? .45 * sub : sub, 1],   // loa nhỏ không phát nổi 60 Hz nên dời lên dải nó phát được
-    ['PK', small ? catLoa(p) : 85, small ? 1.3 * bass : bass, small ? 1.6 : 1],
-    ['PK', small ? catLoa(p) * 1.9 : 230, -.1 * p.voice - Math.min(small ? 6 : 2, small ? .5 * bass : .25 * bass + .1 * sub), 1.15], // khoét đúng chỗ gây ù, đục để bass gọn và giọng nổi lên
+    ['LSC', small ? nenLoa(p) * .8 : 60, small ? .45 * sub : sub, 1],   // loa nhỏ không phát nổi 60 Hz nên dời lên dải nó phát được
+    ['PK', small ? nenLoa(p) : 85, small ? 1.3 * bass : bass, small ? 1.6 : 1],
+    ['PK', small ? nenLoa(p) * 1.9 : 230, -.1 * p.voice - Math.min(small ? 6 : 2, small ? .5 * bass : .25 * bass + .1 * sub), 1.15], // khoét đúng chỗ gây ù, đục để bass gọn và giọng nổi lên
     ['PK', 2800, p.voice, .8],
     ['HSC', 9000, p.treble, .7],
   ];
@@ -461,10 +463,12 @@ const MODES = {
   mix: [{ virt: 14, feed: 0 }, 'Vừa đẩy trầm thật vừa thêm “Bass ảo”, nên loa có sub hay không đều nghe ra tiếng trầm.', 'loa rời'],
   big: [{ virt: 0, feed: 0 }, 'Đẩy sub thật ra loa. Tăng từ từ: loa nhỏ hơn 6 inch dễ đập màng khi vặn Sub quá cao.', 'loa lớn'],
 };
-const VER = 29; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
+// loa nhỏ: vốn nhỏ tiếng nên to thêm; thể loại nhiều bass thì thêm Siêu bass vì loa chỉ phát được phần trên của bass
+const theoLoa = (m, n) => { const p = { ...TONE, ...PRESETS[n][0] }; return m === 'small' && n !== 'Nguyên bản' ? { amp: p.amp + 50, mega: p.mega >= 40 ? Math.max(p.mega, Math.min(62, p.mega + 14)) : p.mega } : {}; };
+const VER = 30; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
 let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {} };
 // bản cũ: giữ thiết bị, âm lượng và những gì đã chỉnh tay; thể loại thì lấy mức mới
-try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, amp: (PRESETS[n][0].amp ?? TONE.amp) + (o.mode === 'small' && n !== 'Nguyên bản' ? 50 : 0) } : { ...S, ...(old && { air: 0, punch: 0 }), ...o, ver: VER }; } } catch { }
+try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0 }), ...o, ver: VER }; } } catch { }
 let dev = null, measuring = false, micNote = '', ca = null, thu = null, tt = null, bypass = false, ctx, node, tap, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
 
 /* ---- thông số gửi xuống bộ xử lý ---- */
@@ -490,7 +494,7 @@ function params() {
   }
   if (S.preset !== 'Nguyên bản') (S.bu[noi()]?.v || []).forEach((v, i) => p['eq' + i] = Math.max(-12, Math.min(12, p['eq' + i] + v))); // bù chỗ loa hoặc tai nghe này phát lệch
   if (S.preset !== 'Nguyên bản' && !trial) for (const [k, n] of Object.entries(S.sua[noi()] || {})) for (const [d, v, lo, hi] of FIX[k]?.[1] || []) p[d] = Math.max(lo, Math.min(hi, p[d] + v * n)); // các nút sửa nhanh, nhớ riêng cho từng loa
-  p.cut = S.cut[noi()] || 0;
+  p.cut = S.cut[noi()] || (S.mode === 'small' && dev?.low) || 0; // chưa thử loa thì theo loại máy
   p.vol = hush ? 0 : p.vol ** 2 * trialVol; return p;
 }
 function curve(p, fs = ctx ? ctx.sampleRate : 48000) {
@@ -659,7 +663,7 @@ function fixNote() {
 }
 function pick(n) {
   Object.assign(S, TONE, MODES[S.mode][0], PRESETS[n][0], { eq: [...PRESETS[n][1]], preset: n });
-  if (S.mode === 'small' && n !== 'Nguyên bản') S.amp += 50; // loa laptop vốn nhỏ tiếng
+  Object.assign(S, theoLoa(S.mode, n));
   show();
 }
 /* ---- chỉnh theo tai người nghe: so sánh mù hai mẫu, đã cân cho to bằng nhau ---- */

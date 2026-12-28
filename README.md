@@ -55,6 +55,12 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.10: bass cho loa laptop
+
+- Ứng dụng nhận ra loa gắn trong laptop và đặt sẵn điểm bass ở 200 Hz, không cần thử loa trước. Bấm **Thử loa có bass không** nếu muốn đo đúng máy của bạn.
+- Trên loa nhỏ, **Tự động**, **Nhạc trẻ** và **Rock** có thêm Siêu bass.
+- Sửa lỗi của bản 2.9: sau khi thử loa, dải 200–350 Hz bị nâng quá tay làm giọng ồm, đục.
+
 ## Bản 2.9: bass cho loa nhỏ, và biết loa của bạn phát được tới đâu
 
 - **Loa laptop, loa nhỏ:** bass được dời vào đúng dải loa phát được, nhịp trống rõ hơn hẳn. Bấm **Thử loa có bass không** (10 giây): tiếng trầm dần, bấm nút khi không còn nghe rõ, ứng dụng nhớ điểm đó cho loa này.

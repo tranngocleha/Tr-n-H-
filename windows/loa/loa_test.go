@@ -1,6 +1,9 @@
 package loa
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestDetect(t *testing.T) {
 	in, jackOff, jackOn := Jack{1, true}, Jack{0, false}, Jack{0, true}
@@ -29,6 +32,8 @@ func TestDetect(t *testing.T) {
 	} {
 		if g := Detect(c.d); g.Mode != c.mode || g.Sure != c.sure {
 			t.Errorf("%s: %+v", c.what, g)
+		} else if want := c.d.Laptop && strings.HasPrefix(c.what, "l") && g.Mode == "small"; (g.Low == 200) != want {
+			t.Errorf("%s: điểm cắt %d", c.what, g.Low)
 		}
 	}
 }

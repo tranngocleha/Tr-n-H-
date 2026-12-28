@@ -300,7 +300,7 @@ func catLoa(cut float64) float64 {
 	if cut == 0 {
 		cut = 140
 	}
-	return math.Max(90, math.Min(260, cut))
+	return math.Max(130, math.Min(260, cut))
 }
 
 func (e *Engine) update() {
@@ -314,8 +314,9 @@ func (e *Engine) update() {
 	}
 	sub, bass := p[Sub]+14*p[Mega], p[Bass]+11*p[Mega]
 	sf, bf, mf, mud, bq := 60., 85., 230., math.Min(2, .25*bass+.1*sub), 1.
-	if small {
-		sf, bf, mf, mud, bq = c*.8, c, c*1.9, math.Min(6, .5*bass), 1.6
+	if small { // phần nâng chung dừng ở 150 Hz để giọng không ồm; chỉ họa âm của trống đi theo điểm cắt của loa
+		n := math.Min(150, c)
+		sf, bf, mf, mud, bq = n*.8, n, n*1.9, math.Min(6, .5*bass), 1.6
 		sub, bass = .45*sub, 1.3*bass
 	}
 	set(10, "LSC", sf, sub, 1)
