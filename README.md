@@ -138,3 +138,7 @@ Phần giao thức của tablet: `cd android && ./gradlew :protocol:test`.
 ---
 
 Bản quyền © 2026 tranhait.id.vn
+
+## Kiểm tra lỗi trên Windows
+
+Chép `tools/KIEM-TRA.bat` và `tools/kiem-tra.ps1` vào cùng thư mục với file exe, chạy file `.bat` bằng quyền Administrator. Công cụ chỉ đọc thông tin và ghi ra `ket-qua-kiem-tra.txt`.
