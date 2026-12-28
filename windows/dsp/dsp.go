@@ -254,7 +254,7 @@ func New(fs float64) *Engine {
 	}
 	k := func(sec float64) float64 { return 1 - math.Exp(-1/(fs*sec)) }
 	e.fk, e.rk = 1-math.Exp(-2*math.Pi*700/fs), 1-math.Exp(-2*math.Pi*4500/fs)
-	e.atk, e.rls, e.lk, e.bk, e.br, e.ak, e.ar = k(.004), k(.08), k(.15), k(.006), k(.15), k(.3), k(12)
+	e.atk, e.rls, e.lk, e.bk, e.br, e.ak, e.ar = k(.004), k(.08), k(.15), k(.0015), k(.15), k(.3), k(12)
 	e.hd = math.Exp(-1 / (fs * .12))
 	e.k1, e.k20, e.k30, e.k50 = k(.001), k(.02), k(.03), k(.05)
 	e.lim = newLimiter(fs, math.Pow(10, -1./20))
@@ -344,7 +344,7 @@ func (e *Engine) update() {
 		set(i, "PK", f, p[Eq0+i], 1.41)
 	}
 	sub, bass := p[Sub]+14*p[Mega], p[Bass]+11*p[Mega]
-	sf, bf, mf, mud, bq := 60., 85., 230., math.Min(2, .25*bass+.1*sub), 1.
+	sf, bf, mf, mud, bq := 60., 85., 230., math.Min(.6, .08*bass), 1.
 	voice, treble := p[Voice], p[Treble]
 	if small { // nâng bass đúng chỗ loa bắt đầu phát được, không khoét phần thân để khỏi mỏng tiếng
 		n := math.Min(195, c)
@@ -654,7 +654,7 @@ func (e *Engine) Process(L, R []float64) {
 		} else if e.hn++; float64(e.hn) > e.fs*.03 {
 			e.hold *= e.hd
 		}
-		bh, bt := (.68-.08*v(smallAmt)+.1*mega)*(1-.15*(1-v(smallAmt))), 1.
+		bh, bt := (.68-.08*v(smallAmt)+.1*mega)*(1-(.32-.14*mega)*(1-v(smallAmt))), 1.
 		if e.hold > bh {
 			bt = math.Pow(bh/e.hold, .85*p[hug])
 		}
@@ -680,7 +680,8 @@ func (e *Engine) Process(L, R []float64) {
 			e.pg += (pt - e.pg) * e.k20
 		}
 		og := lg * e.pg
-		ol, or := e.lim.run(l*og+bl*e.bg*og, r*og+br*e.bg*og)
+		hg := lg + (og-lg)*phim // lực đánh chỉ nhấn dải trầm, trừ khi xem phim
+		ol, or := e.lim.run(l*hg+bl*e.bg*og, r*hg+br*e.bg*og)
 		if d := 1 - e.lim.g; d > e.gs {
 			e.gs += (d - e.gs) * e.k1500
 		} else {

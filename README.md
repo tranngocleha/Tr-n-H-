@@ -55,6 +55,12 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.16: tiếng thoáng, giọng không giật theo trống
+
+- **Lực trống** chỉ nhấn dải trầm, không kéo cả giọng và nhạc cụ theo. Trầm nhường chỗ nhanh hơn nên bộ chống rè gần như không phải ghìm cả bài với DJ, EDM.
+- **Loa laptop**: giảm bass ảo vì đã có bass thật quanh 200 Hz; độ dày giữ như bản 2.15, phần thân sạch hơn.
+- **Tai nghe, loa rời**: không còn khoét sâu vùng 230 Hz nên tiếng ấm, dày hơn.
+
 ## Bản 2.15: tiếng dày hơn trên loa laptop
 
 - Bass được nâng ở đúng chỗ loa laptop bắt đầu phát được (khoảng 200 Hz) thay vì quanh 150 Hz, và không còn khoét vùng 285 Hz. Chỉ dùng bộ lọc thường, không thêm họa âm nên không làm tăng méo.
