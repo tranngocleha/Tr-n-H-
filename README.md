@@ -29,6 +29,18 @@ dotnet publish src/LanAdmin.Console -c Release -r win-x64 --self-contained -p:Pu
 
 USB, CD/DVD, máy in, chặn Internet và chặn web/app cần agent **Cài cố định**. Máy đã cài bản cũ chạy `LanAdmin.Agent.exe --install` bằng file mới. Chặn Internet chỉ chặn địa chỉ công cộng, mạng nội bộ vẫn dùng được. Gỡ agent sẽ mở lại các hạn chế. Tablet Android chưa hỗ trợ các mục USB, CD/DVD, máy in, Internet, tắt tiếng, che màn hình và tiến trình.
 
+Agent tự chạy khi đăng nhập Windows. Tắt: bấm chuột phải biểu tượng khiên ở khay, bỏ chọn **Tự khởi động cùng Windows**. Hãy đặt file exe ở thư mục cố định (ví dụ `C:\LanAdmin`) trước khi chạy lần đầu.
+
+Thoát agent hoặc đổi tự khởi động phải nhập mật khẩu quản trị.
+
+### Chặn gỡ
+
+Bấm chuột phải biểu tượng khiên, chọn **Cài cố định, chặn gỡ**. Agent được chép vào `C:\Program Files\LanAdmin`, tự chạy cho mọi người dùng và được mở tường lửa (mạng Private/Domain). Gỡ: menu **Gỡ agent**, cần quyền Administrator và mật khẩu.
+
+Việc chặn chỉ có tác dụng khi người dùng máy đó dùng **tài khoản thường** (Standard user). Họ vẫn tắt được tiến trình bằng Task Manager cho tới lần đăng nhập sau; người có quyền Administrator thì gỡ được bằng tay.
+
+Đổi mật khẩu: bản cài cố định thì chạy bản exe mới tải về với tham số `--install`; bản chạy trực tiếp thì xóa `%LOCALAPPDATA%\LanAdmin\agent.json` rồi chạy lại.
+
 ## Thống kê sử dụng
 
 Chọn một máy, mở mục **Thống kê** ở thanh bên trái và chọn ngày. Trang này hiện tổng thời gian dùng, ứng dụng dùng nhiều và từng cửa sổ kèm thời gian; với trình duyệt, tiêu đề cửa sổ cho biết tên trang web (không phải địa chỉ đầy đủ).
