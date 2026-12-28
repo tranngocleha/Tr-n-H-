@@ -50,6 +50,10 @@ Chọn một máy, mở mục **Thống kê** ở thanh bên trái và chọn ng
 - Chỉ có dữ liệu từ lúc agent bản mới chạy. Tablet chưa hỗ trợ.
 - Hãy thông báo cho người dùng rằng hoạt động trên máy được ghi lại.
 
+## Báo cáo lên mạng
+
+Tab **Báo cáo**: tick các máy, chọn khoảng ngày (tối đa 30 ngày gần nhất), bấm **Lập báo cáo** để xem số giờ Facebook (gồm Messenger), YouTube, TikTok, Zalo, web khác và tổng thời gian dùng máy. **Xuất Excel (CSV)** ghi thời gian bằng phút. Chỉ tính cửa sổ đang ở phía trước; trang được nhận ra theo tiêu đề trong Chrome, Edge, Firefox, Cốc Cốc, Brave, Opera. Xem video không chạm chuột vẫn được tính nếu loa đang phát (cần agent bản mới). Chỉ máy Windows.
+
 ## Chặn website và ứng dụng
 
 1. Trên máy được quản lý, **Cài cố định** (xem mục Chặn gỡ) bằng bản agent này. Máy đã cài bản cũ thì chạy exe mới với tham số `--install`.

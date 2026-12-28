@@ -39,16 +39,37 @@ internal static class SystemSound
         void SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid context);
     }
 
+    [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMeter
+    {
+        void GetPeakValue(out float peak);
+    }
+
+    /// <summary>Loa mặc định đang phát tiếng hay không.</summary>
+    public static bool IsPlaying()
+    {
+        try
+        {
+            ((IMeter)Activate(typeof(IMeter).GUID)).GetPeakValue(out var peak);
+            return peak > 0.001f;
+        }
+        catch (COMException) { return false; }
+    }
+
+    private static object Activate(Guid id)
+    {
+        var enumerator = (IDeviceEnumerator)new DeviceEnumerator();
+        enumerator.GetDefaultAudioEndpoint(0 /* loa */, 1 /* đa phương tiện */, out var device);
+        device.Activate(ref id, 23 /* mọi ngữ cảnh */, IntPtr.Zero, out var instance);
+        return instance;
+    }
+
     public static void Mute(bool on)
     {
         try
         {
-            var enumerator = (IDeviceEnumerator)new DeviceEnumerator();
-            enumerator.GetDefaultAudioEndpoint(0 /* loa */, 1 /* đa phương tiện */, out var device);
-            var id = typeof(IEndpointVolume).GUID;
-            device.Activate(ref id, 23 /* mọi ngữ cảnh */, IntPtr.Zero, out var instance);
             var context = Guid.Empty;
-            ((IEndpointVolume)instance).SetMute(on, ref context);
+            ((IEndpointVolume)Activate(typeof(IEndpointVolume).GUID)).SetMute(on, ref context);
         }
         catch (COMException e) { throw new InvalidOperationException("Máy không có thiết bị âm thanh để tắt tiếng.", e); }
     }
