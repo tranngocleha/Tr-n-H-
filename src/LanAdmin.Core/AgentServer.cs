@@ -37,6 +37,9 @@ public interface IAgentActions
     InstallState GetInstalls() => throw new NotSupportedException("Chỉ tablet Android có duyệt cài ứng dụng.");
     void SetInstallLock(bool on) => throw new NotSupportedException("Chỉ tablet Android có duyệt cài ứng dụng.");
     void DecideInstall(string id, bool approve) => throw new NotSupportedException("Chỉ tablet Android có duyệt cài ứng dụng.");
+    FileAlert[] GetAlerts() => throw new NotSupportedException("Chỉ máy Windows có cảnh báo gửi file.");
+    ChatOnly GetChatOnly() => throw new NotSupportedException("Chỉ máy Windows có chế độ chỉ cho chat.");
+    void SetChatOnly(ChatOnly apps) => throw new NotSupportedException("Chỉ máy Windows có chế độ chỉ cho chat.");
     BlockList GetBlocks() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     void SetBlocks(BlockList blocks) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
 }
@@ -244,6 +247,15 @@ public sealed class AgentServer : IDisposable
                     if (answer.Length != 2 || answer[0].Length == 0 || answer[1] is not ("0" or "1"))
                         return new Packet(Command.Error, "Trả lời không hợp lệ.");
                     _actions.DecideInstall(answer[0], answer[1] == "1");
+                    break;
+                case Command.GetAlerts:
+                    return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetAlerts()));
+                case Command.GetChatOnly:
+                    return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetChatOnly()));
+                case Command.SetChatOnly:
+                    var wanted = JsonSerializer.Deserialize<ChatOnly>(request.Text ?? "null");
+                    if (wanted?.Apps == null) return new Packet(Command.Error, "Thiếu danh sách ứng dụng.");
+                    _actions.SetChatOnly(ChatOnly.Create(wanted.Apps));
                     break;
                 case Command.GetBlocks:
                     return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetBlocks()));

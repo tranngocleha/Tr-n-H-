@@ -6,16 +6,18 @@ using System.Text;
 namespace LanAdmin.Core;
 
 /// <param name="Waiting">Tablet đang có yêu cầu chờ duyệt. Chỉ là gợi ý: nội dung phải đọc qua kết nối có mật khẩu.</param>
-public sealed record DiscoveredAgent(string Name, string Address, int Port, bool Waiting = false);
+public sealed record DiscoveredAgent(string Name, string Address, int Port, bool Waiting = false, long Alert = 0);
 
 /// <summary>Tìm agent trong cùng mạng con bằng UDP broadcast.</summary>
 public static class Discovery
 {
     private const string Query = "LANADMIN?";
+    private const string AlertNotice = "LANADMIN!ALERT|"; // Kèm mốc cảnh báo mới nhất, không kèm nội dung.
     private const string Answer = "LANADMIN!";
     private const string WaitingNotice = "LANADMIN!REQ"; // Gói riêng, bảng điều khiển bản cũ bỏ qua.
 
-    public static async Task RespondAsync(int controlPort, CancellationToken ct, int discoveryPort = Ports.Discovery)
+    public static async Task RespondAsync(int controlPort, CancellationToken ct, int discoveryPort = Ports.Discovery,
+        Func<long>? latestAlert = null)
     {
         using var udp = new UdpClient(discoveryPort);
         var reply = Encoding.UTF8.GetBytes($"{Answer}|{controlPort}|{Environment.MachineName}");
@@ -25,7 +27,11 @@ public static class Discovery
             {
                 var request = await udp.ReceiveAsync(ct);
                 if (Encoding.UTF8.GetString(request.Buffer) == Query)
+                {
                     await udp.SendAsync(reply, request.RemoteEndPoint, ct);
+                    if (latestAlert?.Invoke() is > 0 and var stamp)
+                        await udp.SendAsync(Encoding.UTF8.GetBytes(AlertNotice + stamp), request.RemoteEndPoint, ct);
+                }
             }
             catch (OperationCanceledException) { return; }
             catch (SocketException) { }
@@ -44,6 +50,7 @@ public static class Discovery
 
         var found = new Dictionary<string, DiscoveredAgent>();
         var waiting = new HashSet<string>();
+        var alerts = new Dictionary<string, long>();
         using var timeout = new CancellationTokenSource(wait);
         while (!timeout.IsCancellationRequested)
         {
@@ -52,6 +59,8 @@ public static class Discovery
                 var result = await udp.ReceiveAsync(timeout.Token);
                 var text = Encoding.UTF8.GetString(result.Buffer);
                 if (text == WaitingNotice) waiting.Add(result.RemoteEndPoint.Address.ToString());
+                if (text.StartsWith(AlertNotice, StringComparison.Ordinal) && long.TryParse(text.AsSpan(AlertNotice.Length), out var stamp))
+                    alerts[result.RemoteEndPoint.Address.ToString()] = stamp;
                 var parts = text.Split('|', 3);
                 if (parts.Length == 3 && parts[0] == Answer && int.TryParse(parts[1], out var port) && port is > 0 and < 65536)
                 {
@@ -62,7 +71,7 @@ public static class Discovery
             catch (OperationCanceledException) { break; }
             catch (SocketException) { }
         }
-        return [.. found.Values.Select(a => a with { Waiting = waiting.Contains(a.Address) }).OrderBy(a => a.Name)];
+        return [.. found.Values.Select(a => a with { Waiting = waiting.Contains(a.Address), Alert = alerts.GetValueOrDefault(a.Address) }).OrderBy(a => a.Name)];
     }
 
     private static IEnumerable<IPAddress> BroadcastAddresses()

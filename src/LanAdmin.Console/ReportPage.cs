@@ -14,6 +14,8 @@ internal sealed class ReportPage : Panel
     private readonly CheckBox _perDay = new() { Text = "Chia theo ngày", AutoSize = true, Margin = new Padding(12, 7, 8, 0) };
     private readonly Label _note = new() { Dock = DockStyle.Bottom, Height = 44, ForeColor = Theme.Muted, Padding = new Padding(8, 4, 8, 0) };
     private readonly FlatButton _run;
+    private readonly ReportChart _chart = new() { Dock = DockStyle.Fill };
+    private readonly CheckBox _asChart = new() { Text = "Biểu đồ", AutoSize = true, Checked = true, Margin = new Padding(8, 7, 8, 0) };
     private readonly Func<List<DiscoveredAgent>> _targets;
     private readonly Func<DiscoveredAgent, Task<AgentClient>> _connect;
     private List<(string Machine, DateOnly Day, WebUsage Usage)> _data = [];
@@ -30,14 +32,25 @@ internal sealed class ReportPage : Panel
         bar.Controls.Add(Ui.Caption("đến ngày"));
         bar.Controls.Add(_to);
         bar.Controls.Add(_perDay);
+        bar.Controls.Add(_asChart);
         _run = Ui.Button("Lập báo cáo", async () => await BuildAsync(), Theme.Kind.Primary, 140);
         bar.Controls.Add(_run);
         bar.Controls.Add(Ui.Button("Xuất Excel (CSV)", Export, width: 160));
         _perDay.CheckedChanged += (_, _) => Fill();
+        _asChart.CheckedChanged += (_, _) => SwitchView();
         _note.Text = "Tick các máy ở bên trái rồi bấm Lập báo cáo. " + Help;
         Controls.Add(_table);
+        Controls.Add(_chart);
+        SwitchView();
         Controls.Add(bar);
         Controls.Add(_note);
+    }
+
+    private void SwitchView()
+    {
+        _chart.Visible = _asChart.Checked;
+        _table.Visible = !_asChart.Checked;
+        _perDay.Enabled = !_asChart.Checked;
     }
 
     private static DateTimePicker Day() => new()
@@ -121,6 +134,7 @@ internal sealed class ReportPage : Panel
             Time(r.Usage.Zalo), Time(r.Usage.OtherWeb), Time(r.Usage.Total),
         }))]);
         _table.EndUpdate();
+        _chart.Show([.. _data]);
     }
 
     private void Export()

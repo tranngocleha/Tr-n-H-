@@ -14,6 +14,10 @@ internal sealed partial class MainForm
     private InstallPage _installs = null!;
     private FlatButton _installTab = null!;
     private HashSet<string> _waiting = [];
+    private AlertsPage _alerts = null!;
+    private FlatButton _alertTab = null!;
+    private readonly Dictionary<string, long> _alertStamps = [];
+    private readonly HashSet<string> _newAlerts = [];
 
     public MainForm(string password)
     {
@@ -37,15 +41,18 @@ internal sealed partial class MainForm
         var tabBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, MinimumSize = new Size(0, 40), BackColor = Theme.Surface, Padding = new Padding(6, 4, 6, 0) };
         var pages = new Panel { Dock = DockStyle.Fill };
         AddTab(tabBar, pages, "Màn hình", _screens);
-        AddTab(tabBar, pages, "Ứng dụng & tiến trình", _processes);
-        AddTab(tabBar, pages, "Nhắn tin & gửi file", BuildMessages());
-        AddTab(tabBar, pages, "Công cụ & hạn chế", BuildTools());
+        AddTab(tabBar, pages, "Tiến trình", _processes);
+        AddTab(tabBar, pages, "Nhắn tin", BuildMessages());
+        AddTab(tabBar, pages, "Công cụ", BuildTools());
         AddTab(tabBar, pages, "Thống kê", _stats);
         AddTab(tabBar, pages, "Báo cáo", new ReportPage(Selected, ConnectAsync));
         AddTab(tabBar, pages, "Vị trí", new LocationPage(Selected, agent => RequestAsync(agent, Command.GetLocations, null)));
         _installs = new InstallPage(Selected, () => _list.All.Select(m => m.Agent).Where(a => a.Waiting), RequestAsync);
         _installTab = AddTab(tabBar, pages, "Cài ứng dụng", _installs);
         _installTab.Width += 24; // Chừa chỗ cho số yêu cầu đang chờ.
+        _alerts = new AlertsPage(Selected, () => _list.All.Select(m => m.Agent).Where(a => a.Alert > 0), RequestAsync);
+        _alertTab = AddTab(tabBar, pages, "Cảnh báo file", _alerts);
+        _alertTab.Width += 24;
         tabBar.Controls.Add(Ui.Button("Đổi mật khẩu", ChangePassword, width: 108));
 
         var center = new Panel { Dock = DockStyle.Fill };
@@ -96,6 +103,12 @@ internal sealed partial class MainForm
         }
         if (page == _processes) _ = _processes.ReloadAsync();
         if (page == _installs) _ = _installs.ReloadAsync();
+        if (page == _alerts)
+        {
+            _newAlerts.Clear();
+            _alertTab.Text = "Cảnh báo file";
+            _ = _alerts.ReloadAsync();
+        }
         if (page == _stats && _machines.Highlighted != null) _ = _stats.ReloadAsync();
     }
 

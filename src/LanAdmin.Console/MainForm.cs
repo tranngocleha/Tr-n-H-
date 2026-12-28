@@ -45,6 +45,7 @@ internal sealed partial class MainForm : Form
             _list.Update(found, DateTime.UtcNow);
             ShowMachines();
             NotifyInstallRequests(found);
+            NotifyFileAlerts(found);
             if (report) _status.Text = $"Tìm thấy {found.Count} máy.";
         }
         catch (System.Net.Sockets.SocketException e) { _status.Text = $"Không quét được mạng: {e.Message}"; }
@@ -52,6 +53,23 @@ internal sealed partial class MainForm : Form
     }
 
     private void ShowMachines() => _machines.Update(_list.All);
+
+    /// <summary>Báo khi một máy có cảnh báo gửi file mới hơn lần trước.</summary>
+    private void NotifyFileAlerts(IReadOnlyList<DiscoveredAgent> found)
+    {
+        var fresh = found.Where(a => a.Alert > _alertStamps.GetValueOrDefault(a.Address)).ToList();
+        if (fresh.Count == 0) return;
+        foreach (var agent in fresh) _alertStamps[agent.Address] = agent.Alert;
+        System.Media.SystemSounds.Exclamation.Play();
+        _status.Text = $"Cảnh báo gửi file: {string.Join(", ", fresh.Select(a => a.Name))}. Mở thẻ Cảnh báo file để xem.";
+        if (_alerts.Visible) _ = _alerts.ReloadAsync();
+        else
+        {
+            foreach (var agent in fresh) _newAlerts.Add(agent.Address);
+            _alertTab.Text = $"Cảnh báo file ({_newAlerts.Count})";
+            _alertTab.Invalidate();
+        }
+    }
 
     /// <summary>Báo khi có tablet mới xin cài ứng dụng.</summary>
     private void NotifyInstallRequests(IReadOnlyList<DiscoveredAgent> found)
