@@ -38,7 +38,8 @@ internal sealed partial class MainForm
         AddTab(tabBar, pages, "Công cụ & hạn chế", BuildTools());
         AddTab(tabBar, pages, "Thống kê", _stats);
         AddTab(tabBar, pages, "Báo cáo", new ReportPage(Selected, ConnectAsync));
-        tabBar.Controls.Add(Ui.Button("Đổi mật khẩu", ChangePassword, width: 130));
+        AddTab(tabBar, pages, "Vị trí", new LocationPage(Selected, agent => RequestAsync(agent, Command.GetLocations, null)));
+        tabBar.Controls.Add(Ui.Button("Đổi mật khẩu", ChangePassword, width: 108));
 
         var center = new Panel { Dock = DockStyle.Fill };
         center.Controls.Add(pages);
@@ -69,7 +70,7 @@ internal sealed partial class MainForm
 
     private void AddTab(Control bar, Control pages, string title, Control page)
     {
-        var tab = new FlatButton { Text = title, Look = ButtonLook.Outline, Size = new Size(title.Length > 16 ? 170 : 110, 32) };
+        var tab = new FlatButton { Text = title, Look = ButtonLook.Outline, Size = new Size(TextRenderer.MeasureText(title, Font).Width + 22, 32), Margin = new Padding(2, 3, 2, 3) };
         tab.Click += (_, _) => ShowTab(page);
         bar.Controls.Add(tab);
         page.Dock = DockStyle.Fill;

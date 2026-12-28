@@ -70,6 +70,7 @@ public final class AgentService extends Service implements Actions {
     private final List<String> admins = new ArrayList<>();
     private final List<AgentServer> servers = new ArrayList<>();
     private Policy policy;
+    private LocationRecorder locations;
     private DatagramSocket discovery;
     private WifiManager.MulticastLock multicast;
     private WifiManager.WifiLock wifi;
@@ -90,7 +91,9 @@ public final class AgentService extends Service implements Actions {
         policy = new Policy(this);
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel("agent", "Trạng thái quản lý", NotificationManager.IMPORTANCE_LOW));
-        startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
+        locations = new LocationRecorder(this);
+        policy.allowLocation(); // Phải có quyền trước khi khai báo dịch vụ loại "location".
+        startForeground(1, notification(), serviceTypes());
 
         IntentFilter filter = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
         filter.addDataScheme("package");
@@ -105,6 +108,13 @@ public final class AgentService extends Service implements Actions {
         policy.protect();
         reapply();
         startServers();
+        locations.start();
+    }
+
+    private int serviceTypes() {
+        int types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE;
+        if (LocationRecorder.permitted(this)) types |= ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
+        return types;
     }
 
     private void reapply() {
@@ -176,8 +186,7 @@ public final class AgentService extends Service implements Actions {
     @SuppressWarnings("deprecation")
     private void startCapture(Intent intent) {
         // Android 14: phải khai báo loại mediaProjection trước khi lấy MediaProjection.
-        startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-                | ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        startForeground(1, notification(), serviceTypes() | ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
         if (capture != null) capture.close();
         Intent data = intent.getParcelableExtra(EXTRA_DATA);
         capture = new ScreenCapture(this, getSystemService(MediaProjectionManager.class)
@@ -187,7 +196,7 @@ public final class AgentService extends Service implements Actions {
     }
 
     private Notification notification() {
-        String text = admins.isEmpty() ? "Tablet này đang được quản lý"
+        String text = admins.isEmpty() ? "Tablet này đang được quản lý" + (LocationRecorder.permitted(this) ? ", có ghi vị trí" : "")
                 : "Quản trị viên (" + String.join(", ", admins) + ") đang kết nối";
         return new Notification.Builder(this, "agent")
                 .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
@@ -354,6 +363,11 @@ public final class AgentService extends Service implements Actions {
     }
 
     @Override
+    public String getLocations() throws InterruptedException {
+        return locations.history();
+    }
+
+    @Override
     public String getInfo() {
         BatteryManager battery = getSystemService(BatteryManager.class);
         StatFs disk = new StatFs(Environment.getDataDirectory().getPath());
@@ -385,6 +399,7 @@ public final class AgentService extends Service implements Actions {
 
     @Override
     public void onDestroy() {
+        locations.stop();
         for (AgentServer server : servers) server.close();
         servers.clear();
         if (discovery != null) discovery.close();

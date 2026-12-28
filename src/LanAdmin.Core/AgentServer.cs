@@ -33,6 +33,7 @@ public interface IAgentActions
     void SetBlank(bool on) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     ProcessEntry[] GetProcesses() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     void KillProcess(int id) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
+    LocationFix[] GetLocations() => throw new NotSupportedException("Chỉ tablet Android có định vị.");
     BlockList GetBlocks() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     void SetBlocks(BlockList blocks) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
 }
@@ -230,6 +231,8 @@ public sealed class AgentServer : IDisposable
                     if (!int.TryParse(request.Text, out var id) || id <= 0) return new Packet(Command.Error, "Tiến trình không hợp lệ.");
                     _actions.KillProcess(id);
                     break;
+                case Command.GetLocations:
+                    return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetLocations()));
                 case Command.GetBlocks:
                     return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetBlocks()));
                 case Command.SetBlocks:

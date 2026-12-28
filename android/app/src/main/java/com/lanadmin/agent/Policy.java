@@ -1,5 +1,6 @@
 package com.lanadmin.agent;
 
+import android.Manifest;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -50,6 +51,22 @@ final class Policy {
         manager.addUserRestriction(admin, UserManager.DISALLOW_FACTORY_RESET);
         if (Build.VERSION.SDK_INT >= 30)
             manager.setUserControlDisabledPackages(admin, Arrays.asList(context.getPackageName()));
+    }
+
+    private static final String[] LOCATION = {Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_BACKGROUND_LOCATION};
+
+    /** Máy của đơn vị: Device Owner tự cấp quyền vị trí và bật Vị trí; người dùng không tắt được. */
+    void allowLocation() {
+        if (!isOwner()) return;
+        for (String permission : LOCATION)
+            manager.setPermissionGrantState(admin, context.getPackageName(), permission,
+                    DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED);
+        // Android 10 không bật hộ được, nên cũng không khóa mục Vị trí để còn bật tay.
+        if (Build.VERSION.SDK_INT >= 30) {
+            manager.setLocationEnabled(admin, true);
+            manager.addUserRestriction(admin, UserManager.DISALLOW_CONFIG_LOCATION);
+        }
     }
 
     void lock() {
@@ -136,6 +153,10 @@ final class Policy {
     void release() {
         if (!isOwner()) return;
         apply(BlockList.empty());
+        manager.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_LOCATION);
+        for (String permission : LOCATION)
+            manager.setPermissionGrantState(admin, context.getPackageName(), permission,
+                    DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT);
         for (String key : USB) set(key, false);
         set(UserManager.DISALLOW_PRINTING, false);
         mute(false);

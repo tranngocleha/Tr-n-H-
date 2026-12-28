@@ -32,5 +32,10 @@ public interface Actions {
         throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
     }
 
+    /** JSON cùng dạng LocationFix[] của .NET. */
+    default String getLocations() throws Exception {
+        throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
+    }
+
     void sessionChanged(String adminAddress, boolean connected);
 }

@@ -60,12 +60,13 @@ public final class MainActivity extends Activity {
             return;
         }
         startForegroundService(new Intent(this, AgentService.class));
-        status.setText("Tablet này đang được quản lý.\nDevice Owner: " + (new Policy(this).isOwner() ? "có" : "không"));
+        status.setText("Tablet này đang được quản lý, vị trí được ghi lại.\nDevice Owner: " + (new Policy(this).isOwner() ? "có" : "không"));
         button("Bật chia sẻ màn hình", this::askCapture);
         button("Cho phép xem ứng dụng đang mở", () -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
         button("Gỡ quản lý (cần mật khẩu)", () -> withPassword(password -> {
             new Policy(this).release();
             stopService(new Intent(this, AgentService.class));
+            new LocationRecorder(this).clear();
             Store.clear(this);
             toast("Đã gỡ quản lý. Giờ có thể gỡ cài đặt ứng dụng.");
             show();

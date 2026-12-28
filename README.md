@@ -113,6 +113,10 @@ Trang web mở bên trong ứng dụng khác (ví dụ liên kết trong Zalo, F
 
 Tablet cũng nhận: khóa USB, chặn in, tắt tiếng, che đen màn hình (ghim màn hình, khởi động lại máy sẽ hết) và báo cáo số giờ theo ứng dụng Facebook, YouTube, TikTok, Zalo. Báo cáo cần quyền **Truy cập dữ liệu sử dụng**, Android chỉ giữ chi tiết ít ngày, web xem trong Chrome gộp vào "Web khác". Không hỗ trợ: CD/DVD, chặn Internet, danh sách tiến trình.
 
+## Vị trí tablet
+
+Agent tablet (Device Owner) tự cấp quyền, bật Vị trí và ghi vị trí 10 phút một lần, giữ 7 ngày trong máy. Tab **Vị trí** trên bảng điều khiển lấy bản mới nhất hoặc lịch sử, bấm đúp để mở Google Maps. Chỉ lấy được khi tablet đang ở cùng mạng; vị trí ghi lúc ra ngoài được xem khi máy về. Trong nhà sai số có thể lớn hoặc không có vị trí. Android 10 cần tự bật Vị trí trong Cài đặt. Hãy thông báo cho người dùng rằng máy có ghi vị trí.
+
 ## Bảo mật
 
 - Bảng điều khiển chỉ lưu khóa suy ra từ mật khẩu (`%LOCALAPPDATA%\LanAdmin\console.json`), sai 5 lần thì tự đóng. Quên mật khẩu thì xóa file này rồi đặt lại; làm vậy không cho thêm quyền gì trên agent vì agent vẫn đòi đúng mật khẩu.
