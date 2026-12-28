@@ -202,17 +202,17 @@ function magDb(k, f, fs) {
 /* Các bộ lọc chỉnh âm sắc ứng với thông số hiện tại */
 // loa nhỏ phát rõ từ khoảng bao nhiêu Hz: đo được thì dùng số đo, chưa đo thì lấy mức giữa loa laptop và loa để bàn
 const catLoa = p => Math.max(130, Math.min(260, p.cut || 140));
-// phần nâng chung dừng ở 150 Hz: dời cao hơn thì giọng bị ồm, đục; chỉ họa âm của trống mới đi theo điểm cắt của loa
-const nenLoa = p => Math.min(150, catLoa(p));
+// nâng bass đúng chỗ loa bắt đầu phát được (loa laptop khoảng 200 Hz). Dồn thấp hơn thì loa không phát ra, nghe mỏng; không khoét vùng 285 Hz vì đó là phần thân của loa nhỏ
+const nenLoa = p => Math.min(195, catLoa(p));
 function toneStages(p) {
   const small = p.mode === 'small', sub = p.sub + 14 * p.mega, bass = p.bass + 11 * p.mega; // Siêu bass cộng thêm vào Sub và Bass
   return [
     ...EQ_F.map((f, i) => ['PK', f, p['eq' + i], 1.41]),
-    ['LSC', small ? nenLoa(p) * .8 : 60, small ? .4 * sub : sub, 1],   // loa nhỏ không phát nổi 60 Hz nên dời lên dải nó phát được
-    ['PK', small ? nenLoa(p) : 85, small ? 1.3 * bass : bass, small ? 1.6 : 1],
-    ['PK', small ? nenLoa(p) * 1.9 : 230, -.1 * p.voice - Math.min(small ? 3 - 1.4 * (p.phim || 0) : 2, small ? .5 * bass : .25 * bass + .1 * sub), 1.15], // khoét đúng chỗ gây ù, đục để bass gọn và giọng nổi lên
-    ['PK', 2800, p.voice, .8],
-    ['HSC', 9000, p.treble, .7],
+    ['LSC', small ? nenLoa(p) * .9 : 60, small ? .5 * sub : sub, 1],   // loa nhỏ không phát nổi 60 Hz nên dời lên dải nó phát được
+    ['PK', small ? nenLoa(p) : 85, small ? .9 * bass : bass, small ? 1.25 : 1],
+    ['PK', small ? 285 : 230, -.1 * p.voice - (small ? 0 : Math.min(2, .25 * bass + .1 * sub)), 1.15], // khoét đúng chỗ gây ù, đục để bass gọn và giọng nổi lên
+    ['PK', 2800, small ? .7 * p.voice : p.voice, .8],
+    ['HSC', 9000, small ? p.treble - Math.min(1.5, .3 * bass) : p.treble, .7],
   ];
 }
 /* Tự cân theo bài: so cán cân trầm / hiện diện / sáng của bản thu với đường chuẩn của nhạc thương mại
@@ -499,7 +499,7 @@ const MODES = {
 };
 // loa nhỏ: vốn nhỏ tiếng nên to thêm; Siêu bass dừng ở 35% vì loa quá nhỏ, đẩy nữa là rè
 const theoLoa = (m, n) => { const p = { ...TONE, ...PRESETS[n][0] }; return m === 'small' && n !== 'Nguyên bản' ? { amp: p.amp + 50, mega: Math.min(p.mega, 35) } : {}; };
-const VER = 34; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
+const VER = 35; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
 let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {} };
 // bản cũ: giữ thiết bị, âm lượng và những gì đã chỉnh tay; thể loại thì lấy mức mới
 try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0 }), ...o, ver: VER }; } } catch { }
@@ -509,6 +509,7 @@ let dev = null, measuring = false, micNote = '', ca = null, thu = null, tt = nul
 // nút sửa nhanh: mỗi lần bấm cộng thêm một nấc [thông số, mức cộng, thấp nhất, cao nhất]
 const FIX = {
   bass: ['Bass yếu', [['mega', .12, 0, 1], ['punch', .1, 0, 1], ['virt', .08, 0, 1]], 'thêm bass'],
+  mong: ['Mỏng tiếng', [['eq2', .8, -12, 12], ['eq3', 1.3, -12, 12], ['eq4', .5, -12, 12], ['treble', -.5, -12, 12]], 'dày tiếng'],
   duc: ['Ù, đục', [['eq2', -1, -12, 12], ['eq3', -1.5, -12, 12], ['eq4', -.5, -12, 12], ['room', -.03, 0, 1], ['voice', .5, 0, 9]], 'bớt ù'],
   giong: ['Giọng bị chìm', [['voice', 1.5, 0, 9], ['eq3', -.5, -12, 12], ['width', -.05, 0, 1]], 'giọng nổi hơn'],
   choi: ['Chói, mệt tai', [['treble', -1.5, -12, 12], ['eq7', -1, -12, 12], ['air', -.08, 0, 1]], 'bớt chói'],

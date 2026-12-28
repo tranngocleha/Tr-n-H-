@@ -37,7 +37,8 @@ function measure(preset, mode, extra = {}) {
   // tách trái/phải ở 2 kHz
   const [a, b] = run(p, t => [.3 * S(2000, t), 0], 2); m.sep = lvl(a, 2000, 1, 2) - lvl(b, 2000, 1, 2);
   // lấn dải: phần 200–350 Hz bị bass kéo lên so với 1 kHz
-  m.mud = [200, 250, 300, 350].reduce((s, f) => s + resp(p, f), 0) / 4 - resp(p, 1000);
+  const loa = f => mode === 'small' ? -10 * Math.log10(1 + (Math.max(130, p.cut || 140) / f) ** 4) : 0; // loa nhỏ rơi 12 dB mỗi quãng tám dưới điểm cắt: tính tiếng thật sự ra khỏi loa
+  m.mud = [200, 250, 300, 350].reduce((s, f) => s + resp(p, f) + loa(f), 0) / 4 - resp(p, 1000);
   return m;
 }
 module.exports = { measure, params, PRESETS, MODES };

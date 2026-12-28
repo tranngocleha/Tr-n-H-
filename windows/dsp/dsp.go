@@ -345,16 +345,17 @@ func (e *Engine) update() {
 	}
 	sub, bass := p[Sub]+14*p[Mega], p[Bass]+11*p[Mega]
 	sf, bf, mf, mud, bq := 60., 85., 230., math.Min(2, .25*bass+.1*sub), 1.
-	if small { // phần nâng chung dừng ở 150 Hz để giọng không ồm; chỉ họa âm của trống đi theo điểm cắt của loa
-		n := math.Min(150, c)
-		sf, bf, mf, mud, bq = n*.8, n, n*1.9, math.Min(3-1.4*p[Phim], .5*bass), 1.6
-		sub, bass = .4*sub, 1.3*bass
+	voice, treble := p[Voice], p[Treble]
+	if small { // nâng bass đúng chỗ loa bắt đầu phát được, không khoét phần thân để khỏi mỏng tiếng
+		n := math.Min(195, c)
+		sf, bf, mf, mud, bq = n*.9, n, 285, 0, 1.25
+		sub, bass, voice, treble = .5*sub, .9*bass, .7*voice, treble-math.Min(1.5, .3*bass)
 	}
 	set(10, "LSC", sf, sub, 1)
 	set(11, "PK", bf, bass, bq)
 	set(12, "PK", mf, -.1*p[Voice]-mud, 1.15)
-	set(13, "PK", 2800, p[Voice], .8)
-	set(14, "HSC", 9000, p[Treble], .7)
+	set(13, "PK", 2800, voice, .8)
+	set(14, "HSC", 9000, treble, .7)
 	// loa nhỏ: họa âm của bass ảo chỉ nằm trong 140–210 Hz, lọc dốc để không lẫn vào giọng (lẫn vào là nghe méo)
 	lo, hi := 95., 240.
 	if small {

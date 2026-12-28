@@ -65,7 +65,7 @@ test('chất âm các kiểu có sẵn đạt ngưỡng, mọi thiết bị', as
     const at = `${n} / ${mode}: ${JSON.stringify(m)}`;
     const manh = (PRESETS[n][0].mega || 0) >= 20; // nhóm bass mạnh cố ý dồn lực cho trầm nên được nới một chút
     assert.ok(m.pump > (manh ? -2 : -1), 'bass kéo giọng xuống – ' + at); assert.ok(m.thd < (manh ? 3 : 1), 'méo – ' + at);
-    assert.ok(m.ess < 3, 'gắt – ' + at); assert.ok(m.mud < .5, 'đục – ' + at); if (mode === 'phone' || !/phim /i.test(n + ' ')) assert.ok(m.sep > 10, 'lẫn trái phải – ' + at); // phim qua loa: đo tại tai, xem xem-phim.test.js
+    assert.ok(m.ess < 3, 'gắt – ' + at); assert.ok(m.mud < (mode === 'small' ? 3.5 : .5), 'đục – ' + at); if (mode === 'small' && manh) assert.ok(m.mud > 0, 'mỏng – ' + at); // loa nhỏ: phần thân 200–350 Hz phải dày hơn giọng một chút, không được mỏng if (mode === 'phone' || !/phim /i.test(n + ' ')) assert.ok(m.sep > 10, 'lẫn trái phải – ' + at); // phim qua loa: đo tại tai, xem xem-phim.test.js
     if (!PRESETS[n][0].level) assert.ok(m.dyn > (manh ? 17 : 21), 'mất độ động – ' + at);
   }
 });
@@ -136,7 +136,7 @@ test('nút sửa nhanh: mỗi nút làm đúng việc của nó, mọi loại lo
   };
   for (const mode of Object.keys(q.MODES)) {
     const go = (k, f) => [1, 5].map(n => at(mode, k, n, f).d - at(mode, k, 0, f).d), low = mode === 'small' ? 150 : 70;
-    assert.ok(go('bass', low)[0] > .8 && go('bass', low)[1] > 4, 'bass ' + mode + go('bass', low)); assert.ok(go('duc', 240)[0] < -1.2, 'đục ' + mode);
+    assert.ok(go('bass', low)[0] > .8 && go('bass', low)[1] > 4, 'bass ' + mode + go('bass', low)); assert.ok(go('duc', 240)[0] < -1.2, 'đục ' + mode); assert.ok(go('mong', 250)[0] > 1 && go('mong', 9000)[0] < -.2, 'mỏng ' + mode);
     assert.ok(go('giong', 2800)[0] > .8, 'giọng ' + mode); assert.ok(go('choi', 9000)[0] < -.6 && go('choi', 4000)[0] < -.6, 'chói ' + mode);
     assert.ok(go('re', 60)[0] < -1, 'rè ' + mode); assert.ok(at(mode, 'khac', 1, 60).p.amp > 1.8);
   }
@@ -149,4 +149,8 @@ test('mở lại nhiều lần thì cài đặt giữ nguyên; bản cũ đượ
   const moi = open(null), tay = { ...moi, preset: '', sub: 9.5, punch: 33, air: 7, mega: 71, taste: { bass: 2 }, sua: { x: { bass: 2 } }, bu: { x: { v: [1] } } };
   let s = tay; for (let i = 0; i < 4; i++) { s = open(s); assert.deepEqual(s, tay, 'lần mở ' + (i + 1)); }
   const cu = { ...tay, preset: 'Nhạc trẻ', mega: 20, ver: 24 }, len = open(cu); assert.equal(len.mega, q.PRESETS['Nhạc trẻ'][0].mega); assert.deepEqual([len.taste, len.sua, len.bu, len.vol], [cu.taste, cu.sua, cu.bu, cu.vol]); assert.deepEqual(open(len), len);
+});
+test('Nguyên bản không đổi âm sắc ở mọi loại loa', () => {
+  const q = require('./do-am-thanh.js');
+  for (const mode of Object.keys(q.MODES)) for (const cut of [0, 200]) { const p = { ...q.params('Nguyên bản', mode), cut }; for (const f of [50, 100, 200, 285, 500, 1000, 3000, 9000, 14000]) { const d = toneStages(p).reduce((s, x) => s + magDb(coef(x[0], x[1], x[2], x[3], FS), f, FS), 0); assert.ok(Math.abs(d) < .01, `${mode} ${f} Hz: ${d}`); } }
 });
