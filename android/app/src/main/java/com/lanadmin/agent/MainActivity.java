@@ -16,6 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.lanadmin.protocol.Credential;
+import com.lanadmin.protocol.InstallGate;
 import java.security.GeneralSecurityException;
 import java.util.function.Consumer;
 
@@ -61,6 +62,16 @@ public final class MainActivity extends Activity {
         }
         startForegroundService(new Intent(this, AgentService.class));
         status.setText("Tablet này đang được quản lý, vị trí được ghi lại.\nDevice Owner: " + (new Policy(this).isOwner() ? "có" : "không"));
+        InstallGate gate = new InstallGate(Store.installs(this));
+        if (gate.locked()) {
+            TextView install = new TextView(this);
+            String state = gate.status().equals("pending") ? "Đang chờ quản trị viên duyệt: " + gate.text()
+                    : gate.status().equals("approved") ? "Đã được duyệt, cài trong 10 phút: " + gate.text()
+                    : gate.status().equals("denied") ? "Không được duyệt: " + gate.text() : "";
+            install.setText("Máy đang khóa cài ứng dụng.\n" + state);
+            layout.addView(install);
+            button("Xin cài ứng dụng", this::askInstall);
+        }
         button("Bật chia sẻ màn hình", this::askCapture);
         button("Cho phép xem ứng dụng đang mở", () -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
         button("Gỡ quản lý (cần mật khẩu)", () -> withPassword(password -> {
@@ -71,6 +82,32 @@ public final class MainActivity extends Activity {
             toast("Đã gỡ quản lý. Giờ có thể gỡ cài đặt ứng dụng.");
             show();
         }));
+    }
+
+    private void askInstall() {
+        EditText name = new EditText(this);
+        name.setHint("Tên ứng dụng và lý do");
+        name.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(InstallGate.MAX_TEXT)});
+        new AlertDialog.Builder(this).setTitle("Xin cài ứng dụng").setView(name)
+                .setPositiveButton("Gửi", (dialog, which) -> {
+                    AgentService service = AgentService.running;
+                    try {
+                        if (service == null) throw new IllegalStateException("Agent chưa chạy, hãy thử lại sau.");
+                        service.askInstall(name.getText().toString());
+                        toast("Đã gửi. Chờ quản trị viên duyệt.");
+                        show();
+                    } catch (IllegalStateException | IllegalArgumentException e) {
+                        toast(e.getMessage());
+                    }
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (Store.credential(this) != null) show(); // Cập nhật trạng thái duyệt, không xóa ô đang gõ mật khẩu.
     }
 
     private void askCapture() {

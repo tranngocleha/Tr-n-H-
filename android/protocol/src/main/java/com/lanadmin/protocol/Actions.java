@@ -37,5 +37,18 @@ public interface Actions {
         throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
     }
 
+    /** JSON cùng dạng InstallState của .NET. */
+    default String getInstalls() throws Exception {
+        throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
+    }
+
+    default void setInstallLock(boolean on) throws Exception {
+        throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
+    }
+
+    default void decideInstall(String id, boolean approve) throws Exception {
+        throw new UnsupportedOperationException("Máy tính bảng không hỗ trợ lệnh này.");
+    }
+
     void sessionChanged(String adminAddress, boolean connected);
 }

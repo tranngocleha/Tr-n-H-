@@ -44,6 +44,7 @@ internal sealed partial class MainForm : Form
             if (IsDisposed) return;
             _list.Update(found, DateTime.UtcNow);
             ShowMachines();
+            NotifyInstallRequests(found);
             if (report) _status.Text = $"Tìm thấy {found.Count} máy.";
         }
         catch (System.Net.Sockets.SocketException e) { _status.Text = $"Không quét được mạng: {e.Message}"; }
@@ -51,6 +52,23 @@ internal sealed partial class MainForm : Form
     }
 
     private void ShowMachines() => _machines.Update(_list.All);
+
+    /// <summary>Báo khi có tablet mới xin cài ứng dụng.</summary>
+    private void NotifyInstallRequests(IReadOnlyList<DiscoveredAgent> found)
+    {
+        var waiting = found.Where(a => a.Waiting).ToList();
+        var fresh = waiting.Where(a => !_waiting.Contains(a.Address)).ToList();
+        var changed = !_waiting.SetEquals(waiting.Select(a => a.Address));
+        _waiting = [.. waiting.Select(a => a.Address)];
+        _installTab.Text = waiting.Count == 0 ? "Cài ứng dụng" : $"Cài ứng dụng ({waiting.Count})";
+        _installTab.Invalidate();
+        if (fresh.Count > 0)
+        {
+            System.Media.SystemSounds.Exclamation.Play();
+            _status.Text = $"{string.Join(", ", fresh.Select(a => a.Name))} xin cài ứng dụng. Mở thẻ Cài ứng dụng để duyệt.";
+        }
+        if (changed && _installs.Visible) _ = _installs.ReloadAsync();
+    }
 
     private List<DiscoveredAgent> Selected() => _machines.Targets();
 

@@ -34,6 +34,9 @@ public interface IAgentActions
     ProcessEntry[] GetProcesses() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     void KillProcess(int id) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     LocationFix[] GetLocations() => throw new NotSupportedException("Chỉ tablet Android có định vị.");
+    InstallState GetInstalls() => throw new NotSupportedException("Chỉ tablet Android có duyệt cài ứng dụng.");
+    void SetInstallLock(bool on) => throw new NotSupportedException("Chỉ tablet Android có duyệt cài ứng dụng.");
+    void DecideInstall(string id, bool approve) => throw new NotSupportedException("Chỉ tablet Android có duyệt cài ứng dụng.");
     BlockList GetBlocks() => throw new NotSupportedException("Lệnh không được hỗ trợ.");
     void SetBlocks(BlockList blocks) => throw new NotSupportedException("Lệnh không được hỗ trợ.");
 }
@@ -233,6 +236,15 @@ public sealed class AgentServer : IDisposable
                     break;
                 case Command.GetLocations:
                     return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetLocations()));
+                case Command.GetInstalls:
+                    return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetInstalls()));
+                case Command.SetInstallLock: _actions.SetInstallLock(request.Text == "1"); break;
+                case Command.DecideInstall:
+                    var answer = (request.Text ?? "").Split('|');
+                    if (answer.Length != 2 || answer[0].Length == 0 || answer[1] is not ("0" or "1"))
+                        return new Packet(Command.Error, "Trả lời không hợp lệ.");
+                    _actions.DecideInstall(answer[0], answer[1] == "1");
+                    break;
                 case Command.GetBlocks:
                     return new Packet(Command.Ok, Data: JsonSerializer.SerializeToUtf8Bytes(_actions.GetBlocks()));
                 case Command.SetBlocks:

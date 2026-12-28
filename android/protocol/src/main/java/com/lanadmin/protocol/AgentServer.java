@@ -180,6 +180,16 @@ public final class AgentServer implements AutoCloseable {
                 case GET_LOCATIONS:
                     data = actions.getLocations().getBytes(StandardCharsets.UTF_8);
                     break;
+                case GET_INSTALLS:
+                    data = actions.getInstalls().getBytes(StandardCharsets.UTF_8);
+                    break;
+                case SET_INSTALL_LOCK:
+                    actions.setInstallLock("1".equals(request.text));
+                    break;
+                case DECIDE_INSTALL:
+                    if (request.text == null || !request.text.matches("[^|]+\\|[01]")) return error("Trả lời không hợp lệ.");
+                    actions.decideInstall(request.text.substring(0, request.text.length() - 2), request.text.endsWith("1"));
+                    break;
                 case GET_INFO:
                     data = actions.getInfo().getBytes(StandardCharsets.UTF_8);
                     break;

@@ -11,6 +11,9 @@ internal sealed partial class MainForm
     private ScreensPage _screens = null!;
     private ProcessesPage _processes = null!;
     private StatsPage _stats = null!;
+    private InstallPage _installs = null!;
+    private FlatButton _installTab = null!;
+    private HashSet<string> _waiting = [];
 
     public MainForm(string password)
     {
@@ -30,7 +33,8 @@ internal sealed partial class MainForm
         _processes = new ProcessesPage(() => _machines.Highlighted, RequestAsync);
         _stats = new StatsPage(() => _machines.Highlighted ?? _machines.Targets()[0], LoadActivityAsync);
 
-        var tabBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, BackColor = Theme.Surface, Padding = new Padding(6, 4, 6, 0), WrapContents = false };
+        // Cửa sổ hẹp thì các thẻ tự xuống dòng.
+        var tabBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, MinimumSize = new Size(0, 40), BackColor = Theme.Surface, Padding = new Padding(6, 4, 6, 0) };
         var pages = new Panel { Dock = DockStyle.Fill };
         AddTab(tabBar, pages, "Màn hình", _screens);
         AddTab(tabBar, pages, "Ứng dụng & tiến trình", _processes);
@@ -39,6 +43,9 @@ internal sealed partial class MainForm
         AddTab(tabBar, pages, "Thống kê", _stats);
         AddTab(tabBar, pages, "Báo cáo", new ReportPage(Selected, ConnectAsync));
         AddTab(tabBar, pages, "Vị trí", new LocationPage(Selected, agent => RequestAsync(agent, Command.GetLocations, null)));
+        _installs = new InstallPage(Selected, () => _list.All.Select(m => m.Agent).Where(a => a.Waiting), RequestAsync);
+        _installTab = AddTab(tabBar, pages, "Cài ứng dụng", _installs);
+        _installTab.Width += 24; // Chừa chỗ cho số yêu cầu đang chờ.
         tabBar.Controls.Add(Ui.Button("Đổi mật khẩu", ChangePassword, width: 108));
 
         var center = new Panel { Dock = DockStyle.Fill };
@@ -68,7 +75,7 @@ internal sealed partial class MainForm
         ShowTab(_screens);
     }
 
-    private void AddTab(Control bar, Control pages, string title, Control page)
+    private FlatButton AddTab(Control bar, Control pages, string title, Control page)
     {
         var tab = new FlatButton { Text = title, Look = ButtonLook.Outline, Size = new Size(TextRenderer.MeasureText(title, Font).Width + 22, 32), Margin = new Padding(2, 3, 2, 3) };
         tab.Click += (_, _) => ShowTab(page);
@@ -77,6 +84,7 @@ internal sealed partial class MainForm
         page.Visible = false;
         pages.Controls.Add(page);
         _tabs.Add((tab, page));
+        return tab;
     }
 
     private void ShowTab(Control page)
@@ -87,6 +95,7 @@ internal sealed partial class MainForm
             tab.Checked = other == page;
         }
         if (page == _processes) _ = _processes.ReloadAsync();
+        if (page == _installs) _ = _installs.ReloadAsync();
         if (page == _stats && _machines.Highlighted != null) _ = _stats.ReloadAsync();
     }
 

@@ -69,6 +69,13 @@ final class Policy {
         }
     }
 
+    /** Đang khóa thì luôn cấm cài file APK; lượt được duyệt chỉ mở kho ứng dụng. */
+    void gateInstalls(boolean locked, boolean approved) {
+        set(UserManager.DISALLOW_INSTALL_APPS, locked && !approved);
+        set(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, locked);
+        manager.setShortSupportMessage(admin, locked ? "Muốn cài ứng dụng, mở LanAdmin Agent và bấm Xin cài ứng dụng." : null);
+    }
+
     void lock() {
         requireOwner();
         manager.lockNow();
@@ -153,6 +160,7 @@ final class Policy {
     void release() {
         if (!isOwner()) return;
         apply(BlockList.empty());
+        gateInstalls(false, false);
         manager.clearUserRestriction(admin, UserManager.DISALLOW_CONFIG_LOCATION);
         for (String permission : LOCATION)
             manager.setPermissionGrantState(admin, context.getPackageName(), permission,
