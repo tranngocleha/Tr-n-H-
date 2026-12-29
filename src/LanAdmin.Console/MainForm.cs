@@ -38,6 +38,9 @@ internal sealed partial class MainForm : Form
         SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, address]));
     }
 
+    private void AddMachines(string[] addresses) =>
+        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, .. addresses]));
+
     private void EditUnits()
     {
         if (UnitsForm.Edit(this, _network) is { } network) SaveNetwork(network);

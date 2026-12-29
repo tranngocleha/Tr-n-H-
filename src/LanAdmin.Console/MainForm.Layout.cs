@@ -53,6 +53,7 @@ internal sealed partial class MainForm
         _alerts = new AlertsPage(Selected, () => _list.All.Select(m => m.Agent).Where(a => a.Alert > 0), RequestAsync);
         _alertTab = AddTab(tabBar, pages, "Cảnh báo file", _alerts);
         _alertTab.Width += 24;
+        AddTab(tabBar, pages, "Quét IP / AD", new ScanPage(() => _network.Units.Select(u => u.Range), AddMachines));
         tabBar.Controls.Add(Ui.Button("Đổi mật khẩu", ChangePassword, width: 108));
 
         var center = new Panel { Dock = DockStyle.Fill };
