@@ -35,3 +35,13 @@ func TestTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestTrong(t *testing.T) {
+	for in, want := range map[string]bool{"https://www.youtube.com/watch?v=x": true, "https://m.youtube.com/": true, "https://youtu.be/x": true, "https://accounts.google.com/signin": true,
+		"http://www.youtube.com/": false, "https://evilyoutube.com/": false, "https://youtube.com.evil.example/": false, "https://youtube.com@evil.example/": false, "https://www.youtube.com:8080/": false,
+		"https://www.google.com/": false, "file:///C:/x": false, "javascript:alert(1)": false, "about:blank": false, "": false} {
+		if Trong(in) != want {
+			t.Errorf("%q -> %v", in, !want)
+		}
+	}
+}

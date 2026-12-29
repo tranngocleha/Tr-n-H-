@@ -50,3 +50,13 @@ func Title(w string) string {
 	}
 	return ""
 }
+
+// Trong cho biết một địa chỉ có được mở trong khung YouTube không: YouTube, và trang Google nơi đăng nhập hay chấp thuận cookie.
+func Trong(link string) bool {
+	u, err := url.Parse(link)
+	if err != nil || u.Scheme != "https" || u.Port() != "" || u.User != nil {
+		return false
+	}
+	h := strings.ToLower(u.Hostname())
+	return h == "youtu.be" || h == "youtube.com" || strings.HasSuffix(h, ".youtube.com") || h == "accounts.google.com" || h == "consent.google.com" || h == "myaccount.google.com" || h == "accounts.google.com.vn"
+}

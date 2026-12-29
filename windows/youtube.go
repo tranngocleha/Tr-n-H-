@@ -26,9 +26,11 @@ import (
 /*
 Windows chỉ cho bộ xử lý loại trừ đúng một cây tiến trình: chính nó và mọi thứ nó mở ra. Vì vậy có hai tiến trình:
 
-	mẹ (người dùng bấm mở): canh để trả âm lượng, mở cửa sổ YouTube
+	mẹ (người dùng bấm mở): canh để trả âm lượng, mở YouTube
 	├─ con "--may": bộ xử lý và giao diện, không tự xử lý tiếng của mình
-	└─ YouTube: nằm ngoài cây của con nên được xử lý như mọi ứng dụng khác
+	└─ con "--yt": khung YouTube, hiện bên trong giao diện nhưng nằm ngoài cây của "--may" nên được xử lý như mọi ứng dụng khác
+
+Máy không có WebView2 thì YouTube mở ở cửa sổ trình duyệt riêng, cũng do mẹ mở.
 */
 
 // parent chạy tiến trình con rồi chờ. Con dừng vì bất kỳ lý do gì thì trả lại âm lượng cho các ứng dụng.
@@ -48,13 +50,23 @@ func parent() {
 		say(fmt.Sprintf("Không khởi động được. %v %v", err1, err2))
 		return
 	}
-	go func() { // mỗi dòng là một địa chỉ YouTube cần mở
+	khung := &quanKhung{}
+	go func() { // mỗi dòng là một lệnh cho khung YouTube (xem khung.go) hoặc "rieng <địa chỉ>"
 		for sc := bufio.NewScanner(out); sc.Scan(); {
-			openYouTube(yt.URL(sc.Text()))
+			viec, link, _ := strings.Cut(sc.Text(), " ")
+			switch viec {
+			case "rieng":
+				openYouTube(yt.URL(link))
+			case "mo":
+				khung.lenh("mo " + yt.URL(link))
+			case "o", "lui", "dong":
+				khung.lenh(sc.Text())
+			}
 		}
 	}()
 	c.Process.Wait()
 	in.Close()
+	khung.tat()
 	shut(windowsOf(uint32(os.Getpid()))) // con bị sập thì chưa kịp đóng YouTube
 	bringBack()
 }
@@ -62,8 +74,8 @@ func parent() {
 func openYouTube(link string) {
 	if b := browser(); b != "" {
 		dir, _ := os.UserCacheDir()
-		c := exec.Command(b, "--app="+link, "--user-data-dir="+filepath.Join(dir, "LoaXin", "youtube"), "--window-size=1120,760",
-			"--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--autoplay-policy=no-user-gesture-required")
+		c := exec.Command(b, append(thuArgs, "--app="+link, "--user-data-dir="+filepath.Join(dir, "LoaXin", "youtube"), "--window-size=1120,760",
+			"--no-first-run", "--no-default-browser-check", "--disable-background-mode", "--autoplay-policy=no-user-gesture-required")...)
 		if c.Start() == nil {
 			go c.Wait()
 			return
@@ -82,6 +94,7 @@ var (
 	isIconic    = user32.NewProc("IsIconic")
 	setFront    = user32.NewProc("SetForegroundWindow")
 	windowText  = user32.NewProc("GetWindowTextW")
+	owner       = user32.NewProc("GetWindow")
 )
 
 type youtube struct {
@@ -91,7 +104,8 @@ type youtube struct {
 }
 
 type ytState struct {
-	Bai string `json:"bai"`
+	Bai   string `json:"bai"`
+	Trong bool   `json:"trong"` // nằm trong cửa sổ Loa Xịn
 }
 
 var (
@@ -150,15 +164,39 @@ func shut(list []windows.HWND) {
 	}
 }
 
+// ui là cửa sổ giao diện, 0 nếu không tìm thấy (khi đó YouTube mở ở cửa sổ riêng).
+// Bong bóng dịch trang, hỏi quyền... của trình duyệt cũng là cửa sổ, nhưng chúng có cửa sổ chủ.
+func (y *youtube) ui() (ui windows.HWND) {
+	var to int64
+	for _, h := range windowsOf(uint32(os.Getpid())) {
+		var r rect
+		windowRect.Call(uintptr(h), uintptr(unsafe.Pointer(&r)))
+		chu, _, _ := owner.Call(uintptr(h), 4)
+		if s := int64(r.R-r.L+1) * int64(r.B-r.T+1); chu == 0 && s > to {
+			ui, to = h, s
+		}
+	}
+	return
+}
+
 func (y *youtube) windows() []windows.HWND { return windowsOf(uint32(os.Getppid())) }
 
 // watch theo dõi tên bài đang mở để hiện trên màn hình.
 func (y *youtube) watch() {
-	for ; ; time.Sleep(time.Second) {
+	var ui windows.HWND
+	for ; ; time.Sleep(500 * time.Millisecond) {
 		var st *ytState
+		if ui == 0 || !windows.IsWindow(ui) {
+			ui = y.ui()
+		}
+		if h := timKhung(ui); h != 0 {
+			st = &ytState{Bai: yt.Title(title(h)), Trong: true}
+		}
 		for _, h := range y.windows() {
 			if st == nil {
 				st = &ytState{}
+			} else if st.Trong {
+				break
 			}
 			if t := yt.Title(title(h)); t != "" {
 				st.Bai = t
@@ -178,8 +216,9 @@ func (y *youtube) state() *ytState {
 
 func (y *youtube) handle(rw http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Q    string
-		Dong bool
+		Q         *string
+		Dong, Lui bool
+		O         []float64 // chỗ đặt khung trong trang: x, y, rộng, cao, rồi cỡ trang; điểm ảnh thật
 	}
 	b, err := io.ReadAll(io.LimitReader(r.Body, 4096))
 	if err != nil || json.Unmarshal(b, &in) != nil {
@@ -187,25 +226,48 @@ func (y *youtube) handle(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 	old := y.windows()
+	lenh := ""
+	if len(in.O) == 6 {
+		for _, v := range in.O {
+			if !(v >= 0 && v < 1<<15) {
+				http.Error(rw, "sai dữ liệu", 400)
+				return
+			}
+		}
+		if ui := y.ui(); ui != 0 {
+			x, t := goc(ui, int32(in.O[4]), int32(in.O[5]))
+			lenh = fmt.Sprintf("o %d %d %d %d %d\n", ui, int(in.O[0])+int(x), int(in.O[1])+int(t), int(in.O[2]), int(in.O[3]))
+		}
+	}
 	switch {
 	case in.Dong:
 		shut(old)
-		return
-	case in.Q == "" && len(old) > 0:
+		lenh = "dong\n"
+	case in.Lui:
+		lenh = "lui\n"
+	case in.Q == nil: // chỉ dời chỗ
+	case lenh != "":
+		lenh += "mo " + yt.URL(*in.Q) + "\n"
+	case *in.Q == "" && len(old) > 0:
 		raise(old[0])
 		return
+	default:
+		lenh = "rieng " + yt.URL(*in.Q) + "\n"
 	}
-	if _, err := fmt.Fprintln(y.out, yt.URL(in.Q)); err != nil {
+	if _, err := io.WriteString(y.out, lenh); err != nil {
 		log.Print("không gửi được yêu cầu mở YouTube: ", err)
 		http.Error(rw, "hãy đóng rồi mở lại Loa Xịn", 500)
 		return
 	}
-	go func() { // chờ cửa sổ mới, đưa nó lên trước rồi đóng cửa sổ cũ để không có hai bài cùng phát
+	if in.Q == nil {
+		return
+	}
+	go func() { // nếu YouTube mở ở cửa sổ riêng: chờ cửa sổ mới, đưa nó lên trước rồi đóng cửa sổ cũ để không có hai bài cùng phát
 		was := map[windows.HWND]bool{}
 		for _, h := range old {
 			was[h] = true
 		}
-		for t := time.Now(); time.Since(t) < 20*time.Second; time.Sleep(150 * time.Millisecond) {
+		for t := time.Now(); time.Since(t) < 45*time.Second; time.Sleep(150 * time.Millisecond) {
 			for _, h := range y.windows() {
 				if !was[h] {
 					raise(h)
@@ -214,6 +276,5 @@ func (y *youtube) handle(rw http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
-		log.Print("không thấy cửa sổ YouTube")
 	}()
 }

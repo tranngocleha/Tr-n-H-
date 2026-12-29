@@ -79,14 +79,23 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.20 cho Windows: YouTube nằm ngay trong Loa Xịn
+
+Bấm **Mở YouTube**, **Tìm và nghe** hoặc một nút thể loại: trang YouTube thật hiện ở nửa trái cửa sổ, các nút chỉnh âm ở bên phải. Không bật cửa sổ hay thẻ nào khác.
+
+- **Quay lại** về trang trước, **Xem to** cho YouTube chiếm cả cửa sổ, **Đóng** để tắt. Nút toàn màn hình của YouTube vẫn dùng được.
+- Khung này nhớ đăng nhập riêng; Loa Xịn không đọc tài khoản hay mật khẩu. Liên kết ra ngoài YouTube mở bằng trình duyệt của máy.
+- Cần WebView2, có sẵn trên Windows 11 và phần lớn máy Windows 10. Máy không có thì YouTube mở ở cửa sổ riêng như trước, tiếng vẫn được xử lý.
+
+Về kỹ thuật: khung là tiến trình riêng `--yt` do tiến trình mẹ mở (`windows/khung.go`), đặt một cửa sổ con vào cửa sổ giao diện. Phần tìm và nạp WebView2 dùng [go-webview2](https://github.com/wailsapp/go-webview2) (giấy phép MIT).
+
 ## Bản 2.17: hình theo nhạc mới, nghe YouTube ngay trong ứng dụng
 
 **Hình theo nhạc** có ba kiểu, bấm để đổi và ứng dụng nhớ lựa chọn: *Màng loa* (màng loa rung theo trống, sóng tỏa hai bên), *Sóng nhạc*, *Cột nhạc*. Màu đổi theo thể loại. Đường cong chỉnh âm chuyển xuống mục Equalizer.
 
 **Nghe nhạc trên YouTube:** gõ tên bài, ca sĩ hoặc dán đường dẫn rồi bấm **Tìm và nghe**. Các nút mở nhanh (Bolero, Cải lương, Vinahouse...) vừa tìm nhạc vừa chọn sẵn kiểu âm.
 
-- YouTube mở ở cửa sổ riêng, là trang YouTube thật. Tiếng được xử lý như mọi ứng dụng khác. Mỗi lần tìm mới, cửa sổ cũ tự đóng; đóng Loa Xịn thì YouTube đóng theo.
-- Cửa sổ này dùng hồ sơ trình duyệt riêng, nên muốn có danh sách phát của mình thì đăng nhập một lần trong đó. Loa Xịn không đọc tài khoản hay mật khẩu.
+- Bản 2.17 mở YouTube ở cửa sổ riêng. Từ bản 2.20, YouTube nằm ngay trong cửa sổ Loa Xịn (xem bên dưới).
 - Phần này cần mạng. Quảng cáo của YouTube vẫn hiện như bình thường.
 - Với trang `index.html`, YouTube mở ở thẻ mới, sau đó bấm **Lấy tiếng từ tab trình duyệt**.
 

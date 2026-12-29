@@ -92,9 +92,19 @@ body.drop .amp{outline:4px dashed var(--amber)}
 }
 .and #hinhMo{background:#ffffff1c;border-color:#ffffff40;color:#fff}
 .and .muc,.and .den{display:none}
+.xem{--cot:430px;padding:0 0 0 calc(100% - var(--cot))}.xem.to{--cot:0px}.xem.to .amp{visibility:hidden}
+#ytKhung{position:fixed;inset:0 var(--cot) 0 0;display:flex;flex-direction:column;background:#0b0c10}
+#ytThanh{display:flex;gap:8px;align-items:center;padding:8px;background:var(--room)}#ytThanh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3efe8;padding:0 6px}
+#ytCho{flex:1;min-height:0;display:grid;place-items:center;color:#a9a6a0}
+.xem .amp{border-radius:0;padding:14px;min-height:100vh}.xem .ctl{grid-template-columns:1fr}.xem .eq{gap:0}.xem .eq span{font-size:12px}.xem #presets{grid-template-columns:1fr 1fr}.xem .glass{height:230px}.xem #hinh{width:100%}.xem #hinh button{padding:8px 9px}.xem #canBox{margin-left:0}
+@media(max-width:940px){.xem,.xem.to{--cot:0px;padding:56vh 0 0}#ytKhung{bottom:auto;height:56vh}.xem.to #ytKhung{height:100vh}}
 </style>
 </head>
 <body>
+<section id="ytKhung" aria-label="YouTube" hidden>
+  <div id="ytThanh"><button class="btn" id="ytLui">Quay lại</button><span id="ytTen"></span><button class="btn" id="ytTo">Xem to</button><button class="btn" id="ytTat">Đóng</button></div>
+  <div id="ytCho">Đang mở YouTube…</div>
+</section>
 <main class="amp">
   <header>
     <h1>Loa Xịn</h1>
@@ -1022,9 +1032,10 @@ function draw(at = performance.now()) {
 }
 for (const [k, t] of Object.entries(HINH)) { const b = document.createElement('button'); b.textContent = t; b.dataset.h = k; b.onclick = () => { S.hinh = k; show(); }; $('hinh').append(b); }
 
-/* ---- YouTube: mở bằng cửa sổ riêng nằm ngoài giao diện, nhờ vậy tiếng của nó đi qua bộ xử lý như mọi ứng dụng khác ---- */
+/* ---- YouTube: luôn chạy ngoài trang này, nhờ vậy tiếng của nó đi qua bộ xử lý như mọi ứng dụng khác ---- */
 const YT = [['Nhạc cách mạng'], ['Dân ca'], ['Bolero', 'Bolero / nhạc vàng'], ['Cải lương', 'Cải lương / vọng cổ'], ['Nhạc trẻ'], ['Vinahouse', 'DJ / Vinahouse'], ['EDM', 'EDM / Remix'], ['Rap Việt', 'Rap / Hip-hop']];
-const ytNote = t => $('ytNote').textContent = t || (AND ? 'YouTube mở ngay trong Loa Xịn, tiếng tự được chỉnh. Đang xem, bấm “Chỉnh âm” để vừa xem vừa chỉnh. Muốn dùng tài khoản của bạn thì bấm “Mở app YouTube”, vì Google không cho đăng nhập trong ứng dụng khác.' : NAT ? 'YouTube mở ở cửa sổ riêng, tiếng tự được xử lý. Muốn nghe danh sách của bạn thì đăng nhập ngay trong cửa sổ đó, chỉ cần một lần.' : 'YouTube mở ở thẻ mới. Mở xong, quay lại đây bấm “Lấy tiếng từ tab trình duyệt” rồi chọn thẻ YouTube.');
+let ytRieng = ''; // khác rỗng: máy này không nhúng được, YouTube mở ở cửa sổ riêng
+const ytNote = t => $('ytNote').textContent = t || ytRieng || (AND ? 'YouTube mở ngay trong Loa Xịn, tiếng tự được chỉnh. Đang xem, bấm “Chỉnh âm” để vừa xem vừa chỉnh. Muốn dùng tài khoản của bạn thì bấm “Mở app YouTube”, vì Google không cho đăng nhập trong ứng dụng khác.' : NAT ? 'YouTube mở ngay trong cửa sổ này, tiếng tự được xử lý. Muốn nghe danh sách của bạn thì đăng nhập ngay trong khung YouTube, chỉ cần một lần.' : 'YouTube mở ở thẻ mới. Mở xong, quay lại đây bấm “Lấy tiếng từ tab trình duyệt” rồi chọn thẻ YouTube.');
 function ytLink(q) { // luôn ra một trang của YouTube
   const m = /^(?:https?:\/\/)?(?:(?:www\.|m\.)?youtube\.com|(music)\.youtube\.com|(?:www\.)?(youtu\.be))\/(\S*)$/i.exec(q);
   if (m?.[2]) return 'https://www.youtube.com/watch?v=' + m[3].replace('?', '&'); if (m) return `https://${m[1] ? 'music' : 'www'}.youtube.com/${m[3]}`;
@@ -1035,12 +1046,32 @@ async function moYT(q) {
   if (AND) { audio.pause(); LoaAnd.mo(ytLink(q)); return; }
   if (!NAT) { open(ytLink(q), '_blank', 'noopener'); return; }
   audio.pause(); ytNote('Đang mở YouTube…');
-  try { const r = await fetch('youtube', { method: 'POST', body: JSON.stringify({ q }) }); if (!r.ok) throw Error(await r.text()); setTimeout(ytNote, 4000); } catch (e) { ytNote('Không mở được YouTube: ' + e.message); }
+  if (!ytRieng) xem(true); moLuc = Date.now(); daMo = false; dongLuc = 0;
+  try { await guiYT(ytRieng ? { q } : { q, o: choYT() }); setTimeout(ytNote, 4000); } catch (e) { xem(false); ytNote('Không mở được YouTube: ' + e.message); }
+}
+
+/* Bản Windows: YouTube là một cửa sổ con do ứng dụng đặt đè lên #ytCho, nên trang này chỉ chừa chỗ và báo chỗ đó nằm ở đâu. */
+let moLuc = 0, daMo = false, dongLuc = 0, choCu = '';
+const dangXem = () => document.body.classList.contains('xem');
+const guiYT = async d => { const r = await fetch('youtube', { method: 'POST', body: JSON.stringify(d) }); if (!r.ok) throw Error(await r.text()); };
+function choYT() { const r = $('ytCho').getBoundingClientRect(), k = devicePixelRatio; return [r.x, r.y, r.width, r.height, innerWidth, innerHeight].map(v => Math.round(Math.max(0, v) * k)); }
+function xem(co, to = false) {
+  const b = document.body.classList; b.toggle('xem', co); b.toggle('to', co && to); $('ytKhung').hidden = !co; $('ytTo').textContent = to ? 'Chỉnh âm' : 'Xem to';
+  if (co && !to) scrollTo(0, 0); choCu = '';
+}
+const dongYT = () => { dongLuc = Date.now(); xem(false); ytNote(); guiYT({ dong: true }).catch(() => { }); };
+$('ytLui').onclick = () => guiYT({ lui: true }).catch(() => { });
+$('ytTo').onclick = () => xem(true, !document.body.classList.contains('to'));
+$('ytTat').onclick = dongYT;
+function xemYT(y) { // trạng thái mới từ bộ máy, 20 lần mỗi giây
+  if (Date.now() - dongLuc < 4000) return;
+  if (y?.trong) { daMo = true; if (!dangXem()) xem(true); $('ytTen').textContent = y.bai || 'YouTube'; const o = choYT(), s = '' + o; if (s !== choCu) { choCu = s; guiYT({ o }).catch(() => { }); } }
+  else if (dangXem() && (y || Date.now() - moLuc > (daMo ? 8000 : 45000))) { xem(false); if (y) { ytRieng = 'Máy này chưa mở được khung YouTube nên YouTube nằm ở cửa sổ riêng, tiếng vẫn được xử lý. Muốn xem ngay trong Loa Xịn: cài “Microsoft Edge WebView2 Runtime” từ trang của Microsoft, rồi mở lại Loa Xịn.'; ytNote(); } else if (!daMo) ytNote('Chưa mở được YouTube. Bạn thử lại nhé.'); daMo = false; }
 }
 $('yt').onsubmit = e => { e.preventDefault(); if ($('ytQ').value.trim()) moYT($('ytQ').value); else $('ytQ').focus(); };
-$('ytMo').onclick = () => AND && nat?.yt ? LoaAnd.hienYT() : moYT('');
+$('ytMo').onclick = () => AND && nat?.yt ? LoaAnd.hienYT() : nat?.yt?.trong ? xem(true, true) : moYT('');
 $('ytApp').onclick = () => { audio.pause(); LoaAnd.dongYT(); LoaAnd.moNgoai(ytLink($('ytQ').value.trim())); };
-$('ytDong').onclick = () => AND ? LoaAnd.dongYT() : fetch('youtube', { method: 'POST', body: '{"dong":true}' }).catch(() => { });
+$('ytDong').onclick = () => AND ? LoaAnd.dongYT() : dongYT();
 for (const [t, p = t] of YT) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = () => { if (tt) ttEnd(); pick(p); moYT(t); }; $('ytMau').append(b); }
 ytNote();
 
@@ -1059,8 +1090,9 @@ if (NAT) {
     if (x !== err) say(err = x);
     follow(nat.dev); const v = nat.vol; $('volNote').hidden = AND || !(v >= 0 && v < .6) || S.mode === 'small'; // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
     if (v < .6) $('volNote').textContent = `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`;
+    if (!AND) xemYT(nat.yt);
     if (AND) { $('nenBox').hidden = !!nat.nen; $('hinhMo').hidden = !!nat.hinh; }
-    $('ytDong').hidden = !nat.yt; $('ytMo').textContent = nat.yt ? AND ? 'Xem to' : 'Đưa YouTube lên trước' : 'Mở YouTube';
+    $('ytDong').hidden = !nat.yt; $('ytMo').textContent = nat.yt ? AND || nat.yt.trong ? 'Xem to' : 'Đưa YouTube lên trước' : 'Mở YouTube';
     if (!audio.paused) return;
     const bai = on && apps && nat.yt?.bai;
     if (bai) { $('title').textContent = bai; $('time').textContent = 'YouTube, đang xử lý'; return; }

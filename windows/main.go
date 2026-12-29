@@ -194,6 +194,9 @@ func main() {
 		case "--may":
 			machine()
 			return
+		case "--yt":
+			khungMain()
+			return
 		}
 	}
 	runtime.LockOSThread() // mutex thuộc về luồng tạo ra nó
@@ -224,7 +227,7 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.17, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.20, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}
@@ -260,8 +263,8 @@ func machine() {
 	opened := false
 	if b := browser(); b != "" {
 		// hồ sơ riêng để trình duyệt là tiến trình con của mình: tiếng của giao diện không bị xử lý hai lần
-		c := exec.Command(b, "--app="+link, "--user-data-dir="+filepath.Join(dir, "ui"), "--window-size=1160,900",
-			"--no-first-run", "--no-default-browser-check", "--disable-background-mode")
+		c := exec.Command(b, append(thuArgs, "--app="+link, "--user-data-dir="+filepath.Join(dir, "ui"), "--window-size=1160,900",
+			"--no-first-run", "--no-default-browser-check", "--disable-background-mode")...)
 		if err := c.Start(); err == nil {
 			opened = true
 			go func() { c.Wait(); close(gone) }()
@@ -310,5 +313,6 @@ func machine() {
 	}
 	log.Print("đóng")
 	shut(tube.windows())
+	io.WriteString(tube.out, "dong\n")
 	finish()
 }

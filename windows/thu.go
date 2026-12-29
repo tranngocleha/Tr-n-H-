@@ -6,6 +6,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	w "loaxin/wasapi"
@@ -16,6 +17,8 @@ func init() {
 	if len(os.Args) > 1 && os.Args[1] == "--thu-ha" {
 		thuHa()
 	}
+	khungBrowser, khungArgs = os.Getenv("THU_WV2"), os.Getenv("THU_ARGS")
+	thuArgs = strings.Fields(os.Getenv("THU_UI"))
 	selfTest = func(*w.Obj) (float64, error) { return duck, nil }
 }
 
