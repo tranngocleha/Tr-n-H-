@@ -16,6 +16,7 @@ internal sealed class MachinePanel : Panel
     private Network _network = Network.Empty;
     private readonly Button _moved = new() { Dock = DockStyle.Bottom, Height = 34, Visible = false, FlatStyle = FlatStyle.Flat, ForeColor = Theme.Text, BackColor = Theme.AccentSoft };
     public event Action? ShowMoves;
+    public event Action? RemoveRequested;
     private const string AllUnits = "Tất cả đơn vị";
     private const string OtherUnit = "Mạng nội bộ / khác";
     private readonly HashSet<string> _checked = [];
@@ -60,6 +61,9 @@ internal sealed class MachinePanel : Panel
         Controls.Add(_unit);
         Controls.Add(top);
         Controls.Add(_count);
+        var remove = Ui.Button("Xóa máy đã tick", () => RemoveRequested?.Invoke(), Theme.Kind.Danger);
+        remove.Dock = DockStyle.Bottom;
+        Controls.Add(remove);
         Controls.Add(_moved);
         _moved.Click += (_, _) => ShowMoves?.Invoke();
         _unit.SelectedIndexChanged += (_, _) => { if (!_filling) Fill(); };
@@ -81,6 +85,8 @@ internal sealed class MachinePanel : Panel
         _moved.Text = $"{count} máy đổi IP - bấm để xem";
         _moved.Visible = count > 0;
     }
+
+    public void Forget(string address) => _checked.Remove(address);
 
     /// <summary>Máy đổi địa chỉ vẫn giữ dấu tick.</summary>
     public void Retick(string old, string now)

@@ -12,7 +12,11 @@ public class InstallGateTest {
     @Test
     public void onlyAnApprovedRequestOpensTheGateForOneApp() throws Exception {
         InstallGate gate = new InstallGate("");
+        assertTrue(gate.locked());
+        gate.setLocked(false);
         assertThrows(IllegalStateException.class, () -> gate.ask("Zalo", 1));
+        assertFalse(new InstallGate(gate.toJson()).locked());
+        assertTrue(new InstallGate("{\"Locked\":false}").locked()); // Trạng thái do bản cũ lưu.
         gate.setLocked(true);
         gate.ask("Zalo", 1000);
         assertTrue(gate.pending());

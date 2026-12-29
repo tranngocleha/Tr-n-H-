@@ -39,11 +39,13 @@ internal sealed partial class MainForm : Form
         form.AcceptButton = ok;
         if (form.ShowDialog(this) != DialogResult.OK || box.Text.Trim().Length == 0) return;
         var address = box.Text.Trim();
-        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, address], _network.Names));
+        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, address], _network.Names)
+            with { Ignored = [.. _network.Ignored.Where(i => i != address)] });
     }
 
     private void AddMachines(string[] addresses) =>
-        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, .. addresses], _network.Names));
+        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, .. addresses], _network.Names)
+            with { Ignored = [.. _network.Ignored.Except(addresses)] });
 
     private void EditUnits()
     {
@@ -84,6 +86,7 @@ internal sealed partial class MainForm : Form
             if (report) _status.Text = "Đang tìm...";
             var found = await Discovery.ScanAsync(TimeSpan.FromSeconds(2), direct: [.. _direct ?? [], .. _resolved]);
             if (IsDisposed) return;
+            found = [.. found.Where(a => !_network.IsIgnored(a))];
             foreach (var (old, now) in _list.Update(found, DateTime.UtcNow)) _machines.Retick(old, now);
             ShowMachines();
             TrackNames(found);
@@ -96,6 +99,26 @@ internal sealed partial class MainForm : Form
     }
 
     private void ShowMachines() => _machines.Update(_list.All);
+
+    /// <summary>Ngừng giám sát trên bảng điều khiển. Agent trên máy đó vẫn còn cho tới khi được gỡ.</summary>
+    private void RemoveMachines(List<DiscoveredAgent> targets)
+    {
+        var names = string.Join(", ", targets.Take(10).Select(a => a.Name)) + (targets.Count > 10 ? "..." : "");
+        var answer = MessageBox.Show(this,
+            $"Xóa {targets.Count} máy khỏi giám sát?\n{names}\n\nMáy sẽ không hiện lại khi quét; khôi phục trong mục Đơn vị. " +
+            "Agent trên máy vẫn chạy: muốn dừng hẳn thì gỡ agent trên máy đó.",
+            "Xóa thiết bị", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (answer != DialogResult.Yes) return;
+        var network = _network.Remove(targets, [.. _list.All.Select(m => m.Agent)]);
+        foreach (var agent in targets)
+        {
+            _list.Remove(agent.Address);
+            _machines.Forget(agent.Address);
+            _newAlerts.Remove(agent.Address);
+        }
+        SaveNetwork(network);
+        _status.Text = $"Đã xóa {targets.Count} máy khỏi giám sát.";
+    }
 
     /// <summary>Nhớ hostname của máy đã lưu, gợi ý khi máy đổi IP.</summary>
     private void TrackNames(IReadOnlyList<DiscoveredAgent> found)
@@ -195,6 +218,7 @@ internal sealed partial class MainForm : Form
         menu.Items.Add("Bỏ che màn hình", null, (_, _) => Run(() => SendAsync(Command.SetBlank, "0", one)));
         menu.Items.Add("Gửi tin nhắn...", null, (_, _) => Run(() => MessageAsync(one)));
         menu.Items.Add("Khởi động lại...", null, (_, _) => Run(() => RestartAsync(one)));
+        menu.Items.Add("Xóa khỏi giám sát...", null, (_, _) => BeginInvoke(() => RemoveMachines(one)));
         menu.Closed += (_, _) => BeginInvoke(menu.Dispose);
         return menu;
     }

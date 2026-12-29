@@ -74,6 +74,24 @@ public sealed record Network(Unit[] Units, string[] Machines)
     /// <summary>Tên máy (hostname) đã biết của từng địa chỉ trong <see cref="Machines"/>.</summary>
     public Dictionary<string, string> Names { get; init; } = [];
 
+    /// <summary>Tên máy hoặc địa chỉ đã xóa khỏi giám sát: không hiện lại khi quét.</summary>
+    public string[] Ignored { get; init; } = [];
+
+    public bool IsIgnored(DiscoveredAgent agent) =>
+        Ignored.Contains(agent.Name, StringComparer.OrdinalIgnoreCase) || Ignored.Contains(agent.Address);
+
+    /// <summary>Xóa các máy. Ghi theo tên để đổi IP vẫn ẩn, trừ khi còn máy khác trùng tên.</summary>
+    public Network Remove(IReadOnlyCollection<DiscoveredAgent> removed, IReadOnlyCollection<DiscoveredAgent> all)
+    {
+        var addresses = removed.Select(a => a.Address).ToHashSet();
+        var keys = removed.Select(a =>
+            all.Any(o => !addresses.Contains(o.Address) && o.Name.Equals(a.Name, StringComparison.OrdinalIgnoreCase)) ? a.Address : a.Name);
+        return Create(Units, Machines.Where(m => !addresses.Contains(m)), Names) with
+        {
+            Ignored = [.. Ignored.Concat(keys).Distinct(StringComparer.OrdinalIgnoreCase)],
+        };
+    }
+
     public static Network Create(IEnumerable<Unit> units, IEnumerable<string> machines,
         IReadOnlyDictionary<string, string>? names = null)
     {
@@ -132,7 +150,7 @@ public sealed record Network(Unit[] Units, string[] Machines)
         var names = new Dictionary<string, string>();
         // Máy chuyển đi ghi sau, để thắng tên cũ của địa chỉ nó đến.
         foreach (var (address, name) in Names.OrderBy(n => target.ContainsKey(n.Key))) names[To(address)] = name;
-        return Create(Units, Machines.Select(To), names);
+        return Create(Units, Machines.Select(To), names) with { Ignored = Ignored };
     }
 
     /// <summary>Mỗi dòng "Tên đơn vị = dải IP".</summary>
@@ -166,7 +184,8 @@ public sealed record Network(Unit[] Units, string[] Machines)
         {
             if (!File.Exists(path)) return Empty;
             var saved = JsonSerializer.Deserialize<Network>(File.ReadAllText(path));
-            return saved?.Units == null || saved.Machines == null ? Empty : Create(saved.Units, saved.Machines, saved.Names);
+            return saved?.Units == null || saved.Machines == null ? Empty
+                : Create(saved.Units, saved.Machines, saved.Names) with { Ignored = saved.Ignored ?? [] };
         }
         catch (Exception e) when (e is IOException or JsonException or ArgumentException or NullReferenceException) { return Empty; }
     }

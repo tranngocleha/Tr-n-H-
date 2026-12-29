@@ -10,28 +10,36 @@ internal static class UnitsForm
     {
         using var form = new Form
         {
-            Text = "Đơn vị và máy ở mạng khác (qua VPN)", ClientSize = new Size(560, 440), MinimizeBox = false,
+            Text = "Đơn vị và máy ở mạng khác (qua VPN)", ClientSize = new Size(560, 540), MinimizeBox = false,
             StartPosition = FormStartPosition.CenterParent, AutoScaleMode = AutoScaleMode.Dpi, Font = Theme.Font(9.5F),
         };
         var units = Box(current.Units.Select(u => $"{u.Name} = {u.Range}"));
         units.PlaceholderText = "Chi nhánh A = 192.168.10.0/24";
         var machines = Box(current.Machines);
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Padding = new Padding(8) };
+        var ignored = Box(current.Ignored);
+        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(8) };
         table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        table.RowStyles.Add(new RowStyle(SizeType.Percent, 65));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
         table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        table.RowStyles.Add(new RowStyle(SizeType.Percent, 35));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 30));
+        table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        table.RowStyles.Add(new RowStyle(SizeType.Percent, 25));
         table.Controls.Add(new Label { AutoSize = true, Text = "Mỗi dòng: Tên đơn vị = dải IP (192.168.10.0/24 hoặc 192.168.10.1-254)" }, 0, 0);
         table.Controls.Add(units, 0, 1);
         table.Controls.Add(new Label { AutoSize = true, Text = "Máy thêm tay (mỗi dòng một địa chỉ IP)" }, 0, 2);
         table.Controls.Add(machines, 0, 3);
+        table.Controls.Add(new Label { AutoSize = true, Text = "Máy đã xóa khỏi giám sát (xóa dòng để khôi phục)" }, 0, 4);
+        table.Controls.Add(ignored, 0, 5);
         var save = new Button { Text = "Lưu", Dock = DockStyle.Bottom, Height = 34 };
         Network? result = null;
         save.Click += (_, _) =>
         {
             try
             {
-                result = Network.Create(Network.ParseLines(units.Lines), machines.Lines, current.Names);
+                result = Network.Create(Network.ParseLines(units.Lines), machines.Lines, current.Names) with
+                {
+                    Ignored = [.. ignored.Lines.Select(l => l.Trim()).Where(l => l.Length > 0)],
+                };
                 form.DialogResult = DialogResult.OK;
             }
             catch (ArgumentException e) { MessageBox.Show(form, e.Message, form.Text); }
