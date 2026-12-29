@@ -8,7 +8,7 @@ using Microsoft.Win32;
 namespace LanAdmin.Agent;
 
 /// <summary>
-/// Cài cố định cho cả máy: exe và mật khẩu nằm trong Program Files, tự chạy qua HKLM.
+/// Cài cố định cho cả máy: exe và mật khẩu nằm trong Program Files, tự chạy bằng tác vụ lúc đăng nhập.
 /// Người dùng thường không xóa hay tắt tự khởi động được vì cần quyền Administrator.
 /// </summary>
 internal static class Installation
@@ -22,6 +22,7 @@ internal static class Installation
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LanAdmin", "agent.json");
 
     private const string BlockerTask = "LanAdmin Blocker";
+    private const string AgentTask = "LanAdmin Agent";
 
     public static string BlockListPath => Path.Combine(Folder, "blocklist.json");
     public static bool Exists => File.Exists(ExePath);
@@ -67,14 +68,20 @@ internal static class Installation
         Directory.CreateDirectory(Folder);
         if (!IsCurrentProcess) File.Copy(Environment.ProcessPath!, ExePath, overwrite: true);
         Save(Path.Combine(Folder, "agent.json"), AgentCredential.Create(password));
-        using (var key = Registry.LocalMachine.CreateSubKey(RunKey)) key.SetValue(Name, $"\"{ExePath}\"");
         DeleteFirewallRule();
         Netsh("advfirewall", "firewall", "add", "rule", $"name={Name}", "dir=in", "action=allow", $"program={ExePath}", "profile=private,domain");
         var blockerStarted = StartBlocker();
 
-        // Mở qua Explorer để agent chạy với quyền thường của người đang đăng nhập.
-        Process.Start("explorer.exe", $"\"{ExePath}\"").Dispose();
         var warning = blockerStarted ? "" : "\nKhông bật được chức năng chặn web/ứng dụng.";
+        if (StartAgent())
+            using (var key = Registry.LocalMachine.CreateSubKey(RunKey)) key.DeleteValue(Name, throwOnMissingValue: false);
+        else
+        {
+            // Không tạo được tác vụ: vẫn tự chạy với quyền thường như trước.
+            using (var key = Registry.LocalMachine.CreateSubKey(RunKey)) key.SetValue(Name, $"\"{ExePath}\"");
+            Process.Start("explorer.exe", $"\"{ExePath}\"").Dispose();
+            warning += "\nAgent chạy quyền thường: không điều khiển được cửa sổ chạy quyền Administrator.";
+        }
         MessageBox.Show($"Đã cài cố định. Gỡ agent cần quyền Administrator và mật khẩu.\nNếu không thấy biểu tượng khiên, hãy đăng xuất rồi đăng nhập lại.{warning}", Name);
     }
 
@@ -88,6 +95,7 @@ internal static class Installation
 
         Schtasks("/end", "/tn", BlockerTask);
         Schtasks("/delete", "/tn", BlockerTask, "/f");
+        Schtasks("/delete", "/tn", AgentTask, "/f");
         StopRunningAgents();
         // Bỏ chặn website trước khi gỡ, nếu không máy bị chặn mãi.
         Blocker.ApplyHosts([]);
@@ -135,6 +143,30 @@ internal static class Installation
 
     private static void DeleteFirewallRule() => Netsh("advfirewall", "firewall", "delete", "rule", $"name={Name}");
 
+    /// <summary>
+    /// Chạy agent khi bất kỳ ai đăng nhập, với quyền cao nhất người đó có (không hỏi UAC), để điều khiển được
+    /// cả cửa sổ chạy quyền Administrator. Tài khoản thường vẫn chỉ chạy quyền thường.
+    /// </summary>
+    private static bool StartAgent()
+    {
+        var xml = $"""
+            <?xml version="1.0" encoding="UTF-16"?>
+            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+              <Triggers><LogonTrigger /></Triggers>
+              <Principals><Principal id="Author"><GroupId>S-1-5-32-545</GroupId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
+              <Settings>
+                <MultipleInstancesPolicy>Parallel</MultipleInstancesPolicy>
+                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+                <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+                <Priority>5</Priority>
+              </Settings>
+              <Actions Context="Author"><Exec><Command>{System.Security.SecurityElement.Escape(ExePath)}</Command></Exec></Actions>
+            </Task>
+            """;
+        return CreateTask(AgentTask, "agent-task.xml", xml);
+    }
+
     /// <summary>Tác vụ chạy bằng SYSTEM từ lúc bật máy, không giới hạn thời gian, chạy cả khi dùng pin.</summary>
     private static bool StartBlocker()
     {
@@ -153,9 +185,14 @@ internal static class Installation
               <Actions Context="Author"><Exec><Command>{System.Security.SecurityElement.Escape(ExePath)}</Command><Arguments>--blocker</Arguments></Exec></Actions>
             </Task>
             """;
-        var file = Path.Combine(Folder, "blocker-task.xml"); // Trong Program Files: không ai sửa được trước khi nạp.
+        return CreateTask(BlockerTask, "blocker-task.xml", xml);
+    }
+
+    private static bool CreateTask(string task, string fileName, string xml)
+    {
+        var file = Path.Combine(Folder, fileName); // Trong Program Files: không ai sửa được trước khi nạp.
         File.WriteAllText(file, xml, System.Text.Encoding.Unicode);
-        try { return Schtasks("/create", "/tn", BlockerTask, "/xml", file, "/f") && Schtasks("/run", "/tn", BlockerTask); }
+        try { return Schtasks("/create", "/tn", task, "/xml", file, "/f") && Schtasks("/run", "/tn", task); }
         finally { File.Delete(file); }
     }
 

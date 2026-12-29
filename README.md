@@ -139,6 +139,10 @@ Tab **Quét IP / AD**. **Quét IP**: nhập dải (ví dụ `192.168.1.0/24`, t�
 
 Bảng điều khiển nhớ hostname của máy đã thêm (khi máy trả lời lần đầu). Nếu cùng hostname trả lời ở IP khác (cùng mạng, trong dải của đơn vị, hoặc tìm được qua DNS) thì dưới danh sách máy hiện **máy đổi IP - bấm để xem** để bạn xác nhận cập nhật. Máy trùng tên thì không gợi ý. Máy ở ngoài các dải và không có trong DNS thì không tìm lại được.
 
+## Điều khiển cửa sổ chạy quyền Administrator (Windows)
+
+Bản **Cài cố định** tự chạy lúc đăng nhập với quyền cao nhất của người dùng, nên người thuộc nhóm Administrators thì điều khiển được cả cửa sổ chạy quyền Administrator. Máy đã cài bản cũ phải cài cố định lại bằng file exe mới. Tài khoản thường, màn hình khóa và hộp thoại UAC vẫn không điều khiển được. Lưu ý: ai biết mật khẩu agent thì có thể thao tác với quyền Administrator trên máy đó, nên đặt mật khẩu dài.
+
 ## Bảo mật
 
 - Bảng điều khiển chỉ lưu khóa suy ra từ mật khẩu (`%LOCALAPPDATA%\LanAdmin\console.json`), sai 5 lần thì tự đóng. Quên mật khẩu thì xóa file này rồi đặt lại; làm vậy không cho thêm quyền gì trên agent vì agent vẫn đòi đúng mật khẩu.
