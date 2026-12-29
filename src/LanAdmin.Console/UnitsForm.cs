@@ -31,7 +31,7 @@ internal static class UnitsForm
         {
             try
             {
-                result = Network.Create(Network.ParseLines(units.Lines), machines.Lines);
+                result = Network.Create(Network.ParseLines(units.Lines), machines.Lines, current.Names);
                 form.DialogResult = DialogResult.OK;
             }
             catch (ArgumentException e) { MessageBox.Show(form, e.Message, form.Text); }

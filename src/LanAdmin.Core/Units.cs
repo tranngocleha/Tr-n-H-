@@ -62,13 +62,20 @@ public sealed record Unit(string Name, string Range)
     }
 }
 
+/// <summary>Máy đã lưu nay trả lời ở địa chỉ khác.</summary>
+public sealed record Move(string Name, string Old, string New);
+
 /// <summary>Đơn vị và máy thêm tay của bảng điều khiển, lưu vào một file.</summary>
 public sealed record Network(Unit[] Units, string[] Machines)
 {
     public const int MaxTotalHosts = 4096;
     public static readonly Network Empty = new([], []);
 
-    public static Network Create(IEnumerable<Unit> units, IEnumerable<string> machines)
+    /// <summary>Tên máy (hostname) đã biết của từng địa chỉ trong <see cref="Machines"/>.</summary>
+    public Dictionary<string, string> Names { get; init; } = [];
+
+    public static Network Create(IEnumerable<Unit> units, IEnumerable<string> machines,
+        IReadOnlyDictionary<string, string>? names = null)
     {
         var list = units.Select(u => new Unit(u.Name.Trim(), u.Range.Trim())).ToArray();
         long total = 0;
@@ -79,7 +86,53 @@ public sealed record Network(Unit[] Units, string[] Machines)
             total += last - first + 1;
         }
         if (total > MaxTotalHosts) throw new ArgumentException($"Tổng các dải tối đa {MaxTotalHosts} địa chỉ.");
-        return new Network(list, [.. machines.Select(m => m.Trim()).Where(m => m.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)]);
+        string[] saved = [.. machines.Select(m => m.Trim()).Where(m => m.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)];
+        return new Network(list, saved)
+        {
+            Names = saved.Where(m => names?.ContainsKey(m) == true).ToDictionary(m => m, m => names![m]),
+        };
+    }
+
+    /// <summary>Ghi nhớ tên của máy đã lưu khi nó trả lời lần đầu. Tên đã có thì giữ: địa chỉ có thể đã cấp cho máy khác.</summary>
+    /// <returns>Cấu hình mới, hoặc null nếu không có gì thay đổi.</returns>
+    public Network? Learn(IEnumerable<DiscoveredAgent> found)
+    {
+        // Tên đang thuộc một địa chỉ đã vắng thì chưa ghi: đó là máy đổi IP, chờ người dùng xác nhận.
+        var moving = Moves([.. found]).Select(m => m.New).ToHashSet();
+        var fresh = found.Where(a => Machines.Contains(a.Address) && !Names.ContainsKey(a.Address) && !moving.Contains(a.Address)).ToList();
+        if (fresh.Count == 0) return null;
+        var names = new Dictionary<string, string>(Names);
+        foreach (var agent in fresh) names[agent.Address] = agent.Name;
+        return this with { Names = names };
+    }
+
+    /// <summary>Máy đã lưu không còn ở địa chỉ cũ nhưng cùng tên trả lời ở địa chỉ khác.</summary>
+    public Move[] Moves(IReadOnlyCollection<DiscoveredAgent> found)
+    {
+        var moves = new List<Move>();
+        foreach (var (old, name) in Names)
+        {
+            bool Same(string other) => other.Equals(name, StringComparison.OrdinalIgnoreCase);
+            if (found.Any(a => a.Address == old && Same(a.Name))) continue;
+            // Tên trùng (nhiều tablet cùng tên) thì không đoán được máy nào.
+            if (Names.Values.Count(Same) == 1 && found.Where(a => Same(a.Name)).ToList() is [var agent])
+                moves.Add(new Move(name, old, agent.Address));
+        }
+        return [.. moves];
+    }
+
+    /// <summary>Tên các máy đã lưu mà lần quét này không thấy, để hỏi DNS.</summary>
+    public string[] Missing(IReadOnlyCollection<DiscoveredAgent> found) =>
+        [.. Names.Values.Where(name => !found.Any(a => a.Name.Equals(name, StringComparison.OrdinalIgnoreCase))).Distinct()];
+
+    public Network Apply(IReadOnlyCollection<Move> moves)
+    {
+        var target = moves.ToDictionary(m => m.Old, m => m.New);
+        string To(string address) => target.GetValueOrDefault(address, address);
+        var names = new Dictionary<string, string>();
+        // Máy chuyển đi ghi sau, để thắng tên cũ của địa chỉ nó đến.
+        foreach (var (address, name) in Names.OrderBy(n => target.ContainsKey(n.Key))) names[To(address)] = name;
+        return Create(Units, Machines.Select(To), names);
     }
 
     /// <summary>Mỗi dòng "Tên đơn vị = dải IP".</summary>
@@ -113,7 +166,7 @@ public sealed record Network(Unit[] Units, string[] Machines)
         {
             if (!File.Exists(path)) return Empty;
             var saved = JsonSerializer.Deserialize<Network>(File.ReadAllText(path));
-            return saved?.Units == null || saved.Machines == null ? Empty : Create(saved.Units, saved.Machines);
+            return saved?.Units == null || saved.Machines == null ? Empty : Create(saved.Units, saved.Machines, saved.Names);
         }
         catch (Exception e) when (e is IOException or JsonException or ArgumentException or NullReferenceException) { return Empty; }
     }

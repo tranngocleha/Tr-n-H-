@@ -56,3 +56,51 @@ public class UnitsTests
         await answer;
     }
 }
+
+public class MovedMachineTests
+{
+    private static DiscoveredAgent Agent(string name, string address) => new(name, address, 47800);
+
+    [Fact]
+    public void HostnameIsRememberedAndFollowed()
+    {
+        var network = Network.Create([], ["10.0.0.5"]).Learn([Agent("PC-KT", "10.0.0.5")])!;
+        // Địa chỉ cũ đã cấp cho máy khác: tên đã nhớ không bị ghi đè.
+        Assert.Null(network.Learn([Agent("PC-KHAC", "10.0.0.5")]));
+        DiscoveredAgent[] found = [Agent("PC-KHAC", "10.0.0.5"), Agent("pc-kt", "10.0.0.9")];
+
+        var move = Assert.Single(network.Moves(found));
+        Assert.Equal(new Move("PC-KT", "10.0.0.5", "10.0.0.9"), move);
+        var updated = network.Apply([move]);
+        Assert.Equal(["10.0.0.9"], updated.Machines);
+        Assert.Equal("PC-KT", updated.Names["10.0.0.9"]);
+        Assert.Empty(updated.Moves(found));
+    }
+
+    [Fact]
+    public void NewAddressAlreadyAddedIsStillSuggested()
+    {
+        var network = Network.Create([], ["10.0.0.5", "10.0.0.9"], new Dictionary<string, string> { ["10.0.0.5"] = "PC" });
+        DiscoveredAgent[] found = [Agent("PC", "10.0.0.9")];
+        Assert.Null(network.Learn(found));
+        Assert.Equal(["10.0.0.9"], network.Apply(network.Moves(found)).Machines);
+    }
+
+    [Fact]
+    public void DuplicateNamesAreNotGuessed()
+    {
+        var network = Network.Create([], ["10.0.0.5"], new Dictionary<string, string> { ["10.0.0.5"] = "Tab" });
+        Assert.Empty(network.Moves([Agent("Tab", "10.0.0.6"), Agent("Tab", "10.0.0.7")]));
+        Assert.Equal(["Tab"], network.Missing([]));
+    }
+
+    [Fact]
+    public void SwappedAddressesKeepTheirNames()
+    {
+        var network = Network.Create([], ["10.0.0.1", "10.0.0.2"],
+            new Dictionary<string, string> { ["10.0.0.1"] = "A", ["10.0.0.2"] = "B" });
+        var updated = network.Apply(network.Moves([Agent("A", "10.0.0.2"), Agent("B", "10.0.0.1")]));
+        Assert.Equal("A", updated.Names["10.0.0.2"]);
+        Assert.Equal("B", updated.Names["10.0.0.1"]);
+    }
+}

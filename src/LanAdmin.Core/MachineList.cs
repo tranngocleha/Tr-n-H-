@@ -22,16 +22,22 @@ public sealed class MachineList
     /// <summary>Bỏ một máy thêm tay. Nếu máy còn trả lời thì lần quét sau thấy lại.</summary>
     public void Remove(string address) => _machines.Remove(address);
 
-    public void Update(IEnumerable<DiscoveredAgent> found, DateTime now)
+    /// <returns>Các máy tự đổi địa chỉ: (cũ, mới), để giữ dấu tick.</returns>
+    public List<(string Old, string New)> Update(IEnumerable<DiscoveredAgent> found, DateTime now)
     {
+        var moved = new List<(string, string)>();
         foreach (var agent in found)
         {
             // Máy đổi IP (DHCP): bỏ dòng cũ cùng tên đã mất kết nối.
             foreach (var old in _machines.Values
                          .Where(m => m.Agent.Name == agent.Name && m.Agent.Address != agent.Address && m.IsOnline(now) == false)
                          .ToList())
+            {
                 _machines.Remove(old.Agent.Address);
+                moved.Add((old.Agent.Address, agent.Address));
+            }
             _machines[agent.Address] = new Machine(agent, now);
         }
+        return moved;
     }
 }

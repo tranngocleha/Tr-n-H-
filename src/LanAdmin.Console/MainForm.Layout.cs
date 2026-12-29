@@ -73,6 +73,7 @@ internal sealed partial class MainForm
         ResumeLayout(false);
 
         _machines.Changed += _screens.Sync;
+        _machines.ShowMoves += ShowMoves;
         _machines.HighlightChanged += async () =>
         {
             if (_processes.Visible) await _processes.ReloadAsync();
