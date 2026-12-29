@@ -79,6 +79,16 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.22: tự chọn thể loại theo tên bài, rõ chi tiết hơn
+
+**Tự chọn thể loại:** khi nghe YouTube trong Loa Xịn hoặc mở file nhạc, ứng dụng đọc tên bài (“Bolero”, “Vinahouse”, “cải lương”, “phim hành động”...) rồi tự bấm thể loại hợp với bài đó.
+
+- Chỉ dựa vào chữ trong tên, không đoán bằng âm thanh. Tên không nói gì thì giữ kiểu của bài trước; sau phim, tin tức, nhạc sàn thì về **Tự động**.
+- Bạn bấm thể loại khác thì ứng dụng giữ cho bài đang nghe. Bạn đang kéo tay thì ứng dụng không tự đổi. Bấm **Tự chọn thể loại** để tắt hẳn.
+- Nhạc phát từ ứng dụng khác vẫn được xử lý, nhưng chưa tự chọn thể loại vì Loa Xịn không biết tên bài.
+
+**Chi tiết:** nâng tiếng nhỏ nằm giữa các nhịp (hơi thở, tiếng ngân, tiếng gảy đàn), chỗ to giữ nguyên. Đo trên 7 bài nhạc thật: phần chi tiết nhỏ to thêm khoảng 1 dB; bass, giọng và đỉnh gần như không đổi. Kéo thanh **Chi tiết** nếu muốn nhiều hoặc ít hơn. Trên Android, phần này chỉ có khi phát file trong Loa Xịn.
+
 ## Bản 2.20 cho Windows: YouTube nằm ngay trong Loa Xịn
 
 Bấm **Mở YouTube**, **Tìm và nghe** hoặc một nút thể loại: trang YouTube thật hiện ở nửa trái cửa sổ, các nút chỉnh âm ở bên phải. Không bật cửa sổ hay thẻ nào khác.

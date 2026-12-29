@@ -4,7 +4,7 @@ const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const src = html.match(/<script id="dsp">([\s\S]*?)<\/script>/)[1];
 const { LoaXin, toneStages, coef, magDb } = new Function(src + ';return {LoaXin,toneStages,coef,magDb}')();
 const FS = 48000;
-const P = (o = {}) => ({ mode: 'big', bypass: false, vol: 1, pre: 1, sub: 0, bass: 0, deep: 0, virt: 0, voice: 0, treble: 0, width: 0, feed: 0, room: 0, level: 0, amp: 1, mega: 0, auto: 0, tl: 0, tp: 0, ta: 0, punch: 0, air: 0, vom: 0, thoai: 0, rung: 0, phim: 0, ...Object.fromEntries([...Array(10)].map((_, i) => ['eq' + i, 0])), ...o });
+const P = (o = {}) => ({ mode: 'big', bypass: false, vol: 1, pre: 1, sub: 0, bass: 0, deep: 0, virt: 0, voice: 0, treble: 0, width: 0, feed: 0, room: 0, level: 0, amp: 1, mega: 0, auto: 0, tl: 0, tp: 0, ta: 0, punch: 0, air: 0, vom: 0, thoai: 0, rung: 0, tiet: 0, phim: 0, ...Object.fromEntries([...Array(10)].map((_, i) => ['eq' + i, 0])), ...o });
 function run(p, fn, sec = 2, d = new LoaXin(FS)) {
   d.set(p); const n = Math.floor(FS * sec / 128) * 128, l = new Float32Array(n), r = new Float32Array(n), ol = new Float32Array(n), or = new Float32Array(n);
   for (let i = 0; i < n; i++) [l[i], r[i]] = fn(i);
@@ -123,14 +123,14 @@ test('bài nhiều bass: nút DJ phải tăng bass thật, không để khuếch
   const band = (lo, hi) => { let a = 0, n = 0; for (let f = 30; f < 16000; f *= 1.02) if (f > lo && f < hi) { a += at(y, f) - at(x, f); n++; } return a / n; }, rel = band(40, 100) - band(400, 1500); assert.ok(rel > 4, 'bass chỉ nổi thêm ' + rel);
 });
 test('nút Tự động phải cho bass nghe rõ là mạnh hơn, trên nhạc thường và nhạc đã to', () => {
-  const { measure } = require('./do-to-bass.js'), o = { ...require('./do-am-thanh.js').PRESETS['Tự động'][0], amp: 150, auto: 1 }; o.mega ??= 0; for (const k of ['width', 'room', 'punch', 'air', 'amp', 'mega']) o[k] /= 100;
+  const { measure } = require('./do-to-bass.js'), o = { ...require('./do-am-thanh.js').PRESETS['Tự động'][0], amp: 150, auto: 1 }; o.mega ??= 0; for (const k of ['width', 'room', 'punch', 'air', 'tiet', 'amp', 'mega']) o[k] /= 100;
   const a = measure(o, .4), b = measure(o, .95); assert.ok(a.bass > 8 && a.rel > 2.5, 'nhạc thường ' + JSON.stringify(a)); assert.ok(b.rel > 2.5, 'nhạc to ' + JSON.stringify(b));
 });
 
 test('nút sửa nhanh: mỗi nút làm đúng việc của nó, mọi loại loa', () => {
   const FIX = new Function(html.match(/const FIX = \{[\s\S]*?\n\};/)[0] + ';return FIX')(), q = require('./do-am-thanh.js');
   const at = (mode, k, n, f) => { // đáp tuyến sau n lần bấm, so với giọng ở 1 kHz
-    const p = { ...P({ mode }), ...q.PRESETS['Tự động'][0], mode, virt: q.MODES[mode][0].virt, amp: 150 }; for (const x of ['width', 'room', 'punch', 'air', 'mega', 'virt', 'amp']) p[x] /= 100;
+    const p = { ...P({ mode }), ...q.PRESETS['Tự động'][0], mode, virt: q.MODES[mode][0].virt, amp: 150 }; for (const x of ['width', 'room', 'punch', 'air', 'tiet', 'mega', 'virt', 'amp']) p[x] /= 100;
     for (const [d, v, lo, hi] of FIX[k][1]) { assert.ok(d in p, d); p[d] = Math.max(lo, Math.min(hi, p[d] + v * n)); }
     const g = f => toneStages(p).reduce((s, x) => s + magDb(coef(x[0], x[1], x[2], x[3], FS), f, FS), 0); return { p, d: g(f) - g(1000) };
   };

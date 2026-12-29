@@ -29,6 +29,7 @@ const (
 	Thoai // nâng thoại khi có người nói
 	Rung  // nhấn cảnh nổ, va đập
 	Phim  // 1 = đang xem phim: dải giữa không nhỏ hơn bản gốc
+	Tiet  // nâng chi tiết nhỏ
 	Eq0
 	on       = Eq0 + 10
 	smallAmt = on + 1
@@ -38,7 +39,7 @@ const (
 	count    = on + 5
 )
 
-var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega", "auto", "tl", "tp", "ta", "punch", "air", "vom", "thoai", "rung", "phim",
+var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega", "auto", "tl", "tp", "ta", "punch", "air", "vom", "thoai", "rung", "phim", "tiet",
 	"eq0", "eq1", "eq2", "eq3", "eq4", "eq5", "eq6", "eq7", "eq8", "eq9"}
 
 // Params là thông số do giao diện gửi xuống.
@@ -193,20 +194,24 @@ type Engine struct {
 	aenv, ak, ar, lowe float64
 	lenv, atk, rls, lk float64
 	xo                 [2][2][4]biquad
-	hold, bg, bk, br   float64
-	hd                 float64
-	hn                 int
-	eb                 [2][2]biquad
-	eenv, menv, eg     float64
-	lim                *limiter
-	dry                [2]*delay
-	af                 [11]biquad
-	ae                 [4]float64
-	aT, aS, al, alp    float64
-	au                 [3]float64
-	aq                 [2][3]biquad
-	AutoGain           [5]float64 // dB đang tự bù: trầm, hiện diện, sáng, độ to; cuối cùng là mức tạo lại dải sáng 0..1
-	M                  Meter
+	ct                 [2]struct {
+		q    [2][2]biquad
+		e, s float64
+	} // chi tiết nhỏ, hai dải
+	hold, bg, bk, br float64
+	hd               float64
+	hn               int
+	eb               [2][2]biquad
+	eenv, menv, eg   float64
+	lim              *limiter
+	dry              [2]*delay
+	af               [11]biquad
+	ae               [4]float64
+	aT, aS, al, alp  float64
+	au               [3]float64
+	aq               [2][3]biquad
+	AutoGain         [5]float64 // dB đang tự bù: trầm, hiện diện, sáng, độ to; cuối cùng là mức tạo lại dải sáng 0..1
+	M                Meter
 }
 
 func New(fs float64) *Engine {
@@ -219,6 +224,9 @@ func New(fs float64) *Engine {
 			e.xo[j][i] = [4]biquad{b("LPQ", f, .7071), b("LPQ", f, .7071), b("HPQ", f, .7071), b("HPQ", f, .7071)}
 		}
 		e.fd[i] = newDelay(fs * .00028)
+		for j, f := range [2][2]float64{{600, 2500}, {2500, 9000}} {
+			e.ct[j].q[i] = [2]biquad{b("HPQ", f[0], .707), b("LPQ", f[1], .707)}
+		}
 	}
 	e.sbp = [3]biquad{b("HPQ", 50, .707), b("LPQ", 110, .707), b("LPQ", 110, .707)}
 	e.slp = [3]biquad{b("LPQ", 62, .707), b("LPQ", 62, .707), b("HPQ", 22, .707)}
@@ -583,6 +591,26 @@ func (e *Engine) Process(L, R []float64) {
 		ec := (1 - e.eg) * v(soft) * (1 - .8*phim*(1-e.tg))
 		l -= el * ec
 		r -= er * ec
+
+		// chi tiết: chỗ nào nhỏ hơn mức trung bình của chính bài đó thì nâng lên, chỗ to giữ nguyên
+		tiet := v(Tiet)
+		for j := range e.ct {
+			c := &e.ct[j]
+			x, y := c.q[0][1].run(c.q[0][0].run(l)), c.q[1][1].run(c.q[1][0].run(r))
+			n := (x*x + y*y) * .5
+			if n > c.e {
+				c.e += (n - c.e) * e.atk
+			} else {
+				c.e += (n - c.e) * e.k30
+			}
+			c.s += (n - c.s) * e.k1500
+			d := 0.
+			if tiet != 0 && c.s > 1e-8 {
+				d = 10 * math.Log10(c.s/(c.e+1e-12))
+			}
+			g := tiet * math.Max(0, math.Min(1, (d+3)/8)) * math.Max(0, math.Min(1, (30-d)/10))
+			l, r = l+x*g, r+y*g
+		}
 
 		// cú va đập ở dải giữa, cao: chỉ nhấn khi bật hẳn lên, không đụng tới lúc có người nói
 		am := math.Max(math.Abs(l), math.Abs(r))

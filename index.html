@@ -149,7 +149,7 @@ body.drop .amp{outline:4px dashed var(--amber)}
   </section>
 
   <section class="block">
-    <div class="row"><h2>Bạn đang nghe gì?</h2><button class="btn" id="taste">Chỉnh theo tai bạn</button><button class="btn" id="auto"></button></div>
+    <div class="row"><h2>Bạn đang nghe gì?</h2><button class="btn" id="taste">Chỉnh theo tai bạn</button><button class="btn" id="theoTen"></button><button class="btn" id="auto"></button></div>
     <div id="tt" hidden>
       <p><b id="ttQ"></b> <span id="ttHint"></span></p>
       <div class="row"><button class="btn" data-t="0">Nghe mẫu 1</button><button class="btn" data-t="1">Nghe mẫu 2</button></div>
@@ -163,6 +163,7 @@ body.drop .amp{outline:4px dashed var(--amber)}
       <div class="row" id="kinds"></div>
       <div class="ctl boost" id="film"></div>
     </div>
+    <p class="hint" id="tenNote" role="status"></p>
     <p class="hint" id="autoNote"></p>
   </section>
 
@@ -322,6 +323,8 @@ class LoaXin {
     this.es = [B('HPQ', 5200, .6), B('LPQ', 9500, .6)]; this.eb = [0, 1].map(() => [B('HPQ', 5200, .6), B('LPQ', 9500, .6)]); this.eenv = 0; this.menv = 0; this.eg = 1;
     // làm mới dải cao: sinh họa âm bậc 2 từ dải 3,5–7,5 kHz cho bản thu thiếu dải sáng
     this.xs = [0, 1].map(() => [B('HPQ', 3500, .707), B('LPQ', 7500, .707), B('LPQ', 7500, .707), B('HPQ', 7000, .707), B('HPQ', 7000, .707)]); this.xe = [0, 0];
+    // chi tiết: tiếng ngân, hơi thở, tiếng gảy nhỏ nằm giữa các nhịp, chia hai dải
+    this.ct = [[600, 2500], [2500, 9000]].map(([a, b]) => ({ q: [0, 1].map(() => [B('HPQ', a, .707), B('LPQ', b, .707)]), e: 0, s: 0 }));
     // lực đánh: nhấn đúng lúc tiếng trống, tiếng gảy vừa bật ra
     this.pf = 0; this.ps = 0; this.pg = 1; [this.k1, this.k20, this.k30, this.k50] = [.001, .02, .03, .05].map(s => 1 - Math.exp(-1 / (fs * s)));
     this.af = [B('HPQ', 40, .707), B('LPQ', 90, .707), B('HPQ', 300, .707), B('LPQ', 2000, .707), B('HPQ', 2500, .707), B('LPQ', 5000, .707), B('HPQ', 7000, .707), B('LPQ', 90, .707), B('LPQ', 90, .707), B('HPQ', 7000, .707), B('HPQ', 7000, .707)];
@@ -428,6 +431,13 @@ class LoaXin {
       const th = .3 * this.menv + 4e-4, eg = this.eenv > th ? Math.max(.4, Math.pow(th / this.eenv, .35)) : 1;
       this.eg += (eg - this.eg) * this.atk; const ec = (1 - this.eg) * v('soft') * (1 - .8 * phim * (1 - this.tg)); l -= hl2 * ec; r -= hr2 * ec;
 
+      // chi tiết: chỗ nào nhỏ hơn mức chung của chính bài đó thì nâng lên; chỗ to giữ nguyên, nhỏ hơn 30 dB là tiếng ồn của bản thu nên cũng thôi
+      { const u = v('tiet'); for (const c of this.ct) {
+        const x = c.q[0][1].run(c.q[0][0].run(l)), y = c.q[1][1].run(c.q[1][0].run(r)), n = (x * x + y * y) * .5;
+        c.e += (n - c.e) * (n > c.e ? this.atk : this.k30); c.s += (n - c.s) * this.k1500;
+        const d = u && c.s > 1e-8 ? 10 * Math.log10(c.s / (c.e + 1e-12)) : 0, g = u * Math.max(0, Math.min(1, (d + 3) / 8)) * Math.max(0, Math.min(1, (30 - d) / 10)); l += x * g; r += y * g;
+      } }
+
       // đo độ to không tính bass, để tiếng trống không làm cả bài phập phồng
       // cú va đập ở dải giữa, cao: chỉ nhấn khi bật hẳn lên, không đụng tới lúc có người nói
       { const m = Math.max(Math.abs(l), Math.abs(r)); this.mf += (m - this.mf) * (m > this.mf ? this.k1 : this.k30); this.ms += (m - this.ms) * (m > this.ms ? this.k50 : this.k150);
@@ -473,41 +483,42 @@ const $ = id => document.getElementById(id), audio = $('audio');
 // Bản Windows (LoaXin.exe) gắn window.NATIVE: bộ máy gốc xử lý mọi âm thanh trên máy, trang này là bảng điều khiển.
 // Bản Android (LoaXin.apk) cũng vậy nhưng dùng bộ chỉnh âm có sẵn của Android, nối qua window.LoaAnd.
 const NAT = window.NATIVE, AND = !!NAT?.and, MAY = AND ? 'điện thoại' : 'Windows'; let nat = null;
-const RIENG = ['vom', 'deep', 'virt', 'width', 'room', 'punch', 'air', 'feed']; // Android không cho làm các hiệu ứng này trên tiếng của ứng dụng khác, chỉ có khi phát file trong Loa Xịn
+const RIENG = ['vom', 'deep', 'virt', 'width', 'room', 'punch', 'air', 'feed', 'tiet']; // Android không cho làm các hiệu ứng này trên tiếng của ứng dụng khác, chỉ có khi phát file trong Loa Xịn
 const KNOBS = [ // tên, nhãn, max, đơn vị, nhóm, min, các mức chọn nhanh
   ['amp', 'Khuếch đại', 500, '%', 'boost', 100, [['100%', 100], ['200%', 200], ['300%', 300], ['500%', 500]]],
   ['mega', 'Siêu bass', 100, '%', 'boost', 0, [['Tắt', 0], ['Vừa', 35], ['Mạnh', 70], ['Cực đại', 100]]],
   ['sub', 'Sub', 15, 'dB', 1], ['bass', 'Bass', 12, 'dB', 1], ['voice', 'Giọng hát', 9, 'dB', 1], ['treble', 'Treble', 12, 'dB', 1], ['vol', 'Âm lượng', 100, '%', 1],
   ['vom', 'Vòm rạp', 100, '%', 'film', 0, [['Tắt', 0], ['Nhẹ', 30], ['Vừa', 60], ['Mạnh', 100]]], ['thoai', 'Thoại rõ', 100, '%', 'film', 0, [['Tắt', 0], ['Nhẹ', 30], ['Vừa', 60], ['Mạnh', 100]]], ['rung', 'Cảnh mạnh', 100, '%', 'film', -100, [['Dịu', -100], ['Tắt', 0], ['Vừa', 60], ['Mạnh', 100]]],
-  ['deep', 'Tạo sub sâu', 100, '%'], ['virt', 'Bass ảo', 100, '%'], ['width', 'Độ rộng', 100, '%'], ['room', 'Không gian phòng', 100, '%'], ['level', 'Đều tiếng', 100, '%'], ['punch', 'Lực trống', 100, '%'], ['air', 'Làm mới dải cao', 100, '%'], ['feed', 'Như nghe loa', 100, '%'],
+  ['tiet', 'Chi tiết', 100, '%'], ['deep', 'Tạo sub sâu', 100, '%'], ['virt', 'Bass ảo', 100, '%'], ['width', 'Độ rộng', 100, '%'], ['room', 'Không gian phòng', 100, '%'], ['level', 'Đều tiếng', 100, '%'], ['punch', 'Lực trống', 100, '%'], ['air', 'Làm mới dải cao', 100, '%'], ['feed', 'Như nghe loa', 100, '%'],
 ];
 const TIP = {
   amp: 'Làm tiếng to hơn mức gốc. Đoạn nhỏ được tăng nhiều, đoạn đã to được giữ lại để không rè', mega: 'Tăng mạnh cả sub lẫn bass mà vẫn giữ giọng hát',
   sub: 'Độ rung sâu, quanh 55 Hz trở xuống', bass: 'Lực đánh của trống và bass, quanh 100 Hz', voice: 'Giọng rõ, tiến lên trước', treble: 'Độ sáng và chi tiết', vol: 'Âm lượng ra',
   deep: 'Tạo thêm tiếng trầm thấp hơn một quãng tám cho bài thiếu sub', virt: 'Giúp loa nhỏ nghe như có bass', width: 'Âm trường rộng hơn, bass vẫn ở giữa', room: 'Vang nhẹ như trong phòng nghe',
   vom: 'Tiếng mưa, xe, đám đông, nhạc nền tỏa rộng quanh bạn. Thoại vẫn ở giữa', thoai: 'Tự nâng giọng đúng lúc có người nói', rung: 'Tiếng nổ, va đập có lực hơn khi nó bật ra; kéo về Dịu thì được giữ nhỏ lại',
+  tiet: 'Nghe rõ hơn tiếng nhỏ nằm giữa các nhịp: hơi thở, tiếng ngân, tiếng gảy đàn. Chỗ to giữ nguyên',
   punch: 'Nhấn đúng lúc trống, đàn vừa bật ra để nhạc có lực hơn', air: 'Tạo lại phần âm sáng mà bản thu cũ hoặc file nén đã mất',
   level: 'Đoạn nhỏ to lên, đoạn to dịu xuống', feed: 'Chỉ cho tai nghe: trộn chéo hai tai để tiếng như phát từ loa trước mặt',
 };
-const TONE = { sub: 0, bass: 0, voice: 0, treble: 0, deep: 0, width: 0, room: 0, level: 0, punch: 0, air: 0, amp: 150, mega: 0, auto: 1, tl: 0, tp: 0, ta: 0, vom: 0, thoai: 0, rung: 0, phim: 0 }, F = Array(10).fill(0);
+const TONE = { sub: 0, bass: 0, voice: 0, treble: 0, deep: 0, width: 0, room: 0, level: 0, punch: 0, air: 0, tiet: 0, amp: 150, mega: 0, auto: 1, tl: 0, tp: 0, ta: 0, vom: 0, thoai: 0, rung: 0, phim: 0 }, F = Array(10).fill(0);
 // tl, tp, ta: thể loại này vốn nhiều/ít trầm, hiện diện, sáng hơn mức chuẩn bao nhiêu dB, để "tự cân" không kéo sai hướng
 const PRESETS = {
-  'Tự động': [{ sub: 6, bass: 5, voice: 1.5, treble: 1, width: 25, room: 4, punch: 50, air: 5, mega: 40 }, F],
-  'Nhạc cách mạng': [{ sub: 3.5, bass: 4.5, voice: 2, treble: 1, width: 25, room: 20, level: 10, punch: 15, air: 25, amp: 180, tl: -4, tp: 1, ta: -4, mega: 10 }, [-2, 0, 1, .5, -1, 0, .5, 0, -.5, -1]],
-  'Dân ca': [{ sub: 2.5, bass: 3, voice: 2.5, treble: 2, width: 25, room: 18, punch: 20, air: 25, amp: 160, tl: -7, tp: 1, ta: -1, mega: 6 }, [-1, 0, .5, .5, -1, 0, .5, 0, .5, 0]],
-  'Bolero / nhạc vàng': [{ sub: 4.5, bass: 4.5, voice: 2, treble: 1, width: 20, room: 24, punch: 10, air: 15, amp: 160, tl: -3, ta: -2, mega: 15 }, [0, 0, 0, .5, 0, 0, 0, -.5, -.5, 0]],
-  'Cải lương / vọng cổ': [{ sub: 1.5, bass: 2.5, voice: 2.5, treble: .5, width: 15, room: 14, level: 20, air: 25, amp: 180, tl: -7, tp: 1, ta: -4 }, [-3, -1, 0, .5, -1, 0, 1, 0, -1, -1]],
-  'Nhạc trẻ': [{ sub: 6.5, bass: 5.5, voice: 1.5, treble: 1.5, width: 30, room: 4, punch: 55, air: 5, mega: 42 }, F],
-  'DJ / Vinahouse': [{ sub: 7, bass: 5, treble: 1.5, width: 45, deep: 10, punch: 70, amp: 200, tl: 3, ta: 1, mega: 55 }, [0, 0, 0, -1.5, -1.5, 0, 0, 0, 0, 0]],
-  'EDM / Remix': [{ sub: 7, bass: 4.5, voice: .5, treble: 1.5, width: 55, punch: 60, air: 5, amp: 180, tl: 2, ta: 1, mega: 48 }, [0, 0, 0, -1, -1, 0, 0, 0, 0, 0]],
-  'Rap / Hip-hop': [{ sub: 8, bass: 4.5, voice: 2, treble: 1.5, width: 20, punch: 55, amp: 170, tl: 3, mega: 48 }, F],
-  'Rock': [{ sub: 4, bass: 5.5, voice: 1, treble: 1.5, width: 30, punch: 60, amp: 160, tp: 1, mega: 42 }, [0, 0, 1, -.5, -1, 0, .5, .5, 0, 0]],
-  'Acoustic': [{ sub: 3.5, bass: 3, voice: 1.5, treble: 2, width: 30, room: 14, punch: 30, air: 10, amp: 140, tl: -3, mega: 18 }, F],
-  'Cổ điển / không lời': [{ sub: 2.5, bass: 2, treble: 1.5, width: 35, room: 16, punch: 10, amp: 130, tl: -5, tp: -3, ta: -3, mega: 5 }, F],
-  'Xem phim': [{ sub: 5, bass: 3, voice: 2, treble: 1.5, width: 50, room: 4, level: 10, punch: 40, amp: 150, tl: 1, ta: -1, mega: 12, vom: 80, thoai: 60, rung: 80, phim: 1 }, F],
-  'Phim hành động': [{ sub: 6, bass: 4, voice: 1.5, treble: 2, width: 50, room: 3, punch: 45, amp: 150, tl: 2, ta: -1, mega: 14, vom: 100, thoai: 60, rung: 100, phim: 1 }, F],
-  'Phim tình cảm': [{ sub: 3, bass: 2.5, voice: 2.5, treble: 1, width: 25, room: 8, level: 30, punch: 15, amp: 170, tl: -3, ta: -2, mega: 5, vom: 50, thoai: 90, rung: 20, phim: 1 }, F],
-  'Phim kinh dị': [{ sub: 7, bass: 3, voice: 1, treble: 2.5, width: 50, room: 8, punch: 45, amp: 150, tl: 1, mega: 12, vom: 95, thoai: 50, rung: 90, phim: 1 }, F],
+  'Tự động': [{ sub: 6, bass: 5, voice: 1.5, treble: 1, width: 25, room: 4, punch: 50, air: 5, mega: 40, tiet: 60 }, F],
+  'Nhạc cách mạng': [{ sub: 3.5, bass: 4.5, voice: 2, treble: 1, width: 25, room: 20, level: 10, punch: 15, air: 25, amp: 180, tl: -4, tp: 1, ta: -4, mega: 10, tiet: 25 }, [-2, 0, 1, .5, -1, 0, .5, 0, -.5, -1]],
+  'Dân ca': [{ sub: 2.5, bass: 3, voice: 2.5, treble: 2, width: 25, room: 18, punch: 20, air: 25, amp: 160, tl: -7, tp: 1, ta: -1, mega: 6, tiet: 45 }, [-1, 0, .5, .5, -1, 0, .5, 0, .5, 0]],
+  'Bolero / nhạc vàng': [{ sub: 4.5, bass: 4.5, voice: 2, treble: 1, width: 20, room: 24, punch: 10, air: 15, amp: 160, tl: -3, ta: -2, mega: 15, tiet: 50 }, [0, 0, 0, .5, 0, 0, 0, -.5, -.5, 0]],
+  'Cải lương / vọng cổ': [{ sub: 1.5, bass: 2.5, voice: 2.5, treble: .5, width: 15, room: 14, level: 20, air: 25, amp: 180, tl: -7, tp: 1, ta: -4, tiet: 25 }, [-3, -1, 0, .5, -1, 0, 1, 0, -1, -1]],
+  'Nhạc trẻ': [{ sub: 6.5, bass: 5.5, voice: 1.5, treble: 1.5, width: 30, room: 4, punch: 55, air: 5, mega: 42, tiet: 65 }, F],
+  'DJ / Vinahouse': [{ sub: 7, bass: 5, treble: 1.5, width: 45, deep: 10, punch: 70, amp: 200, tl: 3, ta: 1, mega: 55, tiet: 50 }, [0, 0, 0, -1.5, -1.5, 0, 0, 0, 0, 0]],
+  'EDM / Remix': [{ sub: 7, bass: 4.5, voice: .5, treble: 1.5, width: 55, punch: 60, air: 5, amp: 180, tl: 2, ta: 1, mega: 48, tiet: 60 }, [0, 0, 0, -1, -1, 0, 0, 0, 0, 0]],
+  'Rap / Hip-hop': [{ sub: 8, bass: 4.5, voice: 2, treble: 1.5, width: 20, punch: 55, amp: 170, tl: 3, mega: 48, tiet: 55 }, F],
+  'Rock': [{ sub: 4, bass: 5.5, voice: 1, treble: 1.5, width: 30, punch: 60, amp: 160, tp: 1, mega: 42, tiet: 50 }, [0, 0, 1, -.5, -1, 0, .5, .5, 0, 0]],
+  'Acoustic': [{ sub: 3.5, bass: 3, voice: 1.5, treble: 2, width: 30, room: 14, punch: 30, air: 10, amp: 140, tl: -3, mega: 18, tiet: 70 }, F],
+  'Cổ điển / không lời': [{ sub: 2.5, bass: 2, treble: 1.5, width: 35, room: 16, punch: 10, amp: 130, tl: -5, tp: -3, ta: -3, mega: 5, tiet: 50 }, F],
+  'Xem phim': [{ sub: 5, bass: 3, voice: 2, treble: 1.5, width: 50, room: 4, level: 10, punch: 40, amp: 150, tl: 1, ta: -1, mega: 12, vom: 80, thoai: 60, rung: 80, phim: 1, tiet: 40 }, F],
+  'Phim hành động': [{ sub: 6, bass: 4, voice: 1.5, treble: 2, width: 50, room: 3, punch: 45, amp: 150, tl: 2, ta: -1, mega: 14, vom: 100, thoai: 60, rung: 100, phim: 1, tiet: 40 }, F],
+  'Phim tình cảm': [{ sub: 3, bass: 2.5, voice: 2.5, treble: 1, width: 25, room: 8, level: 30, punch: 15, amp: 170, tl: -3, ta: -2, mega: 5, vom: 50, thoai: 90, rung: 20, phim: 1, tiet: 40 }, F],
+  'Phim kinh dị': [{ sub: 7, bass: 3, voice: 1, treble: 2.5, width: 50, room: 8, punch: 45, amp: 150, tl: 1, mega: 12, vom: 95, thoai: 50, rung: 90, phim: 1, tiet: 60 }, F],
   'Phim xem khuya': [{ voice: 2, level: 75, amp: 130, tl: -8, ta: -2, vom: 45, thoai: 100, rung: -100, phim: 1 }, [-12, -10, -6, -1, 0, 0, 0, 0, 0, 0]],
   'Nói chuyện / tin tức': [{ voice: 4, treble: .5, level: 50, amp: 180, tl: -8, tp: 2, ta: -4 }, [-8, -4, 0, 0, -1, 0, 1, 0, 0, -2]],
   'Nghe khuya': [{ sub: 3, bass: 2, voice: 2, level: 80, amp: 120, ta: -2 }, F],
@@ -548,10 +559,10 @@ const MODES = {
 };
 // loa nhỏ: vốn nhỏ tiếng nên to thêm; Siêu bass dừng ở 35% vì loa quá nhỏ, đẩy nữa là rè
 const theoLoa = (m, n) => { const p = { ...TONE, ...PRESETS[n][0] }; return m === 'small' && n !== 'Nguyên bản' ? { amp: p.amp + 50, mega: Math.min(p.mega, 35) } : {}; };
-const VER = 36; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
-let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {}, hinh: 'loa' };
+const VER = 37; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
+let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {}, hinh: 'loa', theoTen: 1 };
 // bản cũ: giữ thiết bị, âm lượng và những gì đã chỉnh tay; thể loại thì lấy mức mới
-try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, hinh: o.hinh || 'loa', ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0 }), ...o, ver: VER }; } } catch { }
+try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, hinh: o.hinh || 'loa', theoTen: o.theoTen ?? 1, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0, tiet: 0 }), ...o, ver: VER }; } } catch { }
 let dev = null, measuring = false, micNote = '', ca = null, thu = null, tt = null, bypass = false, ctx, node, tap, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
 
 /* ---- thông số gửi xuống bộ xử lý ---- */
@@ -561,9 +572,9 @@ const FIX = {
   mong: ['Mỏng tiếng', [['eq2', .8, -12, 12], ['eq3', 1.3, -12, 12], ['eq4', .5, -12, 12], ['treble', -.5, -12, 12]], 'dày tiếng'],
   duc: ['Ù, đục', [['eq2', -1, -12, 12], ['eq3', -1.5, -12, 12], ['eq4', -.5, -12, 12], ['room', -.03, 0, 1], ['voice', .5, 0, 9]], 'bớt ù'],
   giong: ['Giọng bị chìm', [['voice', 1.5, 0, 9], ['eq3', -.5, -12, 12], ['width', -.05, 0, 1]], 'giọng nổi hơn'],
-  choi: ['Chói, mệt tai', [['treble', -1.5, -12, 12], ['eq7', -1, -12, 12], ['air', -.08, 0, 1]], 'bớt chói'],
+  choi: ['Chói, mệt tai', [['treble', -1.5, -12, 12], ['eq7', -1, -12, 12], ['air', -.08, 0, 1], ['tiet', -.12, 0, 1]], 'bớt chói'],
   re: ['Rè', [['amp', -.25, 1, 5], ['mega', -.08, 0, 1], ['sub', -1.5, 0, 15], ['eq1', -1, -12, 12]], 'bớt rè'],
-  khac: ['Khác tiếng gốc ít quá', [['amp', .4, 1, 5], ['mega', .06, 0, 1], ['width', .12, 0, 1], ['treble', .6, -12, 12], ['punch', .1, 0, 1]], 'đậm hơn'],
+  khac: ['Khác tiếng gốc ít quá', [['amp', .4, 1, 5], ['mega', .06, 0, 1], ['width', .12, 0, 1], ['treble', .6, -12, 12], ['punch', .1, 0, 1], ['tiet', .08, 0, 1]], 'đậm hơn'],
 };
 const noi = () => dev ? key() : S.mode;
 let trial = null, trialVol = 1, hush = false;
@@ -648,7 +659,7 @@ function drawList() {
   $('list').replaceChildren(...list.map((t, i) => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = t.name; if (i === cur && !cap) b.setAttribute('aria-current', 'true'); b.onclick = () => go(i); li.append(b); return li; }));
 }
 async function go(i) {
-  if (!list[i]) return; stopCapture(); say(); cur = i; audio.src = list[i].url; $('title').textContent = list[i].name; drawList();
+  if (!list[i]) return; stopCapture(); say(); cur = i; if (!list[i].demo) baiMoi(list[i].name.replace(/\.\w{2,4}$/, '')); audio.src = list[i].url; $('title').textContent = list[i].name; drawList();
   try { await start(); await ctx.resume(); await audio.play(); } catch (e) { if (e.name === 'NotSupportedError') say(`Trình duyệt không đọc được “${list[i].name}”.`); }
 }
 async function toggle() {
@@ -724,6 +735,7 @@ function show() {
   document.querySelectorAll('#presets button, #kinds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === S.preset || b.dataset.n === 'Xem phim' && b.parentNode.id === 'presets' && laPhim(S.preset)));
   $('filmBox').hidden = !(laPhim(S.preset) || !S.preset && (S.vom || S.thoai || S.rung)); // kéo tay thì bảng phim vẫn mở
   $('about').textContent = AND && !list.length && S.preset === 'Tự động' ? 'Dùng cho mọi loại nhạc: trầm dày, giọng rõ, sáng vừa phải.' : ABOUT[S.preset] || 'Bạn đang chỉnh tay. Bấm một thể loại để ứng dụng tự chỉnh lại.';
+  $('theoTen').setAttribute('aria-pressed', !!S.theoTen); $('theoTen').textContent = `Tự chọn thể loại: ${S.theoTen ? 'Bật' : 'Tắt'}`; tenNote();
   $('auto').setAttribute('aria-pressed', !!S.auto); $('auto').textContent = `Tự cân theo từng bài: ${S.auto ? 'Bật' : 'Tắt'}`;
   const N = { bass: 'trầm', voice: 'giọng', treble: 'sáng', width: 'rộng', punch: 'lực trống' }, w = Object.entries(S.taste).filter(([, v]) => v).map(([k, v]) => `${N[k]} ${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString('vi')}${k === 'width' || k === 'punch' ? '%' : ' dB'}`);
   $('ttDone').textContent = tt ? 'Mở một bài bạn thuộc, nghe đoạn điệp khúc, bấm qua lại hai mẫu rồi chọn.' : w.length ? `Đang theo gu của bạn: ${w.join(', ')}. Áp dụng cho mọi thể loại.` : '';
@@ -773,6 +785,48 @@ function pick(n) {
   Object.assign(S, theoLoa(S.mode, n));
   show();
 }
+/* ---- tự chọn thể loại theo tên bài: chỉ dựa vào chữ trong tên, không đoán bằng âm thanh ---- */
+const khongDau = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
+const LOAI = [ // xét từ trên xuống, trúng dòng nào lấy dòng đó
+  ['Nói chuyện / tin tức', 'thoi su|tin tuc|ban tin|diem tin|tin nong|podcast|talk ?show|sach noi|audio ?book|truyen audio|doc truyen|ke chuyen|bai giang|phong van|phap thoai'],
+  ['', 'nhac phim|ost|soundtrack|karaoke phim'],
+  ['Phim kinh dị', 'phim (kinh di|ma)|horror movie'], ['Phim hành động', 'phim (hanh dong|vo thuat|kiem hiep|chien tranh|xa hoi den)|action movie'], ['Phim tình cảm', 'phim (tinh cam|ngon tinh|tam ly|gia dinh)|romance movie'],
+  ['Xem phim', 'phim|full movie|official (teaser )?trailer|movie clip|thuyet minh|vietsub tap \\d+|tap \\d+ vietsub'],
+  ['DJ / Vinahouse', 'vina ?house|nonstop|non stop|viet ?mix|bay phong|nhac san|dj'],
+  ['EDM / Remix', 'edm|remix|mashup|(deep|tech|progressive|future|tropical) house|techno|trance|dubstep|hardstyle|electro|ncs'],
+  ['Cải lương / vọng cổ', 'cai luong|vong co|tan co|don ca tai tu|ho quang'],
+  ['Nhạc cách mạng', 'cach mang|nhac do|hanh khuc|truong son|giai phong mien nam|tien quan ca|bac ho|nhac linh hanh quan|chien khu'],
+  ['Dân ca', 'dan ca|quan ho|ca tru|hat xam|hat van|chau van|ho hue|ca hue|vi dam|vi giam|ly con sao|dan tranh|dan bau|sao truc'],
+  ['Bolero / nhạc vàng', 'bolero|nhac vang|tru tinh|nhac linh|nhac xua|nhac sen|slow rock|hai ngoai|thuy nga|paris by night|asia dvd'],
+  ['Rap / Hip-hop', 'rap|rapper|rap ?viet|hip ?hop|cypher'],
+  ['Cổ điển / không lời', 'khong loi|instrumental|hoa tau|doc tau|symphony|concerto|sonata|nocturne|orchestra|classical|giao huong|beethoven|mozart|chopin|vivaldi|tchaikovsky|nhac thien'],
+  ['Acoustic', 'acoustic|unplugged|guitar cover|piano cover'],
+  ['Rock', 'rock|metal|punk'],
+  ['Nhạc trẻ', 'nhac tre|v ?pop|k ?pop|official (music )?video|official mv|mv|official lyrics?( video)?|lyrics? video|ballad'],
+].map(([n, r]) => [n, new RegExp(`\\b(?:${r})\\b`)]);
+function theLoai(ten) { const t = khongDau(ten); return t ? LOAI.find(([, r]) => r.test(t))?.[0] || '' : ''; }
+// giuTay: bài mà người nghe tự bấm thể loại khác, giữ tới khi sang bài mới. tuDat: thể loại hiện tại do ứng dụng chọn
+let baiNay = '', baiCho = '', baiLuc = 0, giuTay = '', tuDat = '';
+function tayChon() { giuTay = baiNay; tuDat = ''; }
+function baiMoi(ten) {
+  if (ten === baiNay) return; baiNay = ten; giuTay = ''; datTheoTen();
+}
+function datTheoTen() {
+  if (!S.theoTen || !baiNay || giuTay === baiNay || !S.preset || S.preset === 'Nguyên bản' || tt || ca || thu || measuring) return tenNote();
+  // không nhận ra: bài sau thường cùng loại nên giữ; riêng kiểu quá riêng (phim, nói chuyện, nhạc sàn) mà do ứng dụng tự chọn thì về Tự động
+  const n = theLoai(baiNay) || (tuDat && tuDat === S.preset && /^(Xem phim|Phim|Nói|DJ|EDM|Rap|Rock)/.test(tuDat) ? 'Tự động' : '');
+  if (n && n !== S.preset) { tuDat = n; pick(n); } else tenNote();
+}
+function ngheTen(ten) { // tên trang YouTube đổi vài lần lúc đang tải: đứng yên 1 giây mới tính
+  if (/^(trang chủ|home|shorts|kênh đăng ký|subscriptions|thư viện|library|bạn|you|video đã xem|history)?$/i.test(ten)) return;
+  if (ten !== baiCho) { baiCho = ten; baiLuc = Date.now(); } else if (ten !== baiNay && Date.now() - baiLuc > 1000) baiMoi(ten);
+}
+function tenNote() {
+  $('tenNote').textContent = !S.theoTen || !baiNay ? '' : !S.preset ? 'Bạn đang chỉnh tay nên ứng dụng không tự đổi thể loại. Bấm một thể loại bất kỳ để dùng lại.' : !tuDat || tuDat !== S.preset ? '' :
+    tuDat === 'Tự động' ? 'Tên bài không cho biết thể loại nên dùng kiểu Tự động.' : theLoai(baiNay) === tuDat ? `Nhận ra từ tên bài: ${tuDat}. Chưa đúng thì bấm thể loại khác, ứng dụng giữ lựa chọn đó cho bài này.` : `Tên bài không cho biết thể loại nên giữ kiểu của bài trước: ${tuDat}.`;
+}
+$('theoTen').onclick = () => { S.theoTen = S.theoTen ? 0 : 1; giuTay = ''; show(); if (S.theoTen) datTheoTen(); };
+
 /* ---- chỉnh theo tai người nghe: so sánh mù hai mẫu, đã cân cho to bằng nhau ---- */
 const ASK = [['bass', 'Tiếng trầm', 3], ['voice', 'Giọng hát', 2], ['treble', 'Độ sáng', 2.5], ['width', 'Độ rộng', 25], ['punch', 'Lực trống', 35], ['bass', 'Tiếng trầm, tinh chỉnh', 1.5], ['voice', 'Giọng hát, tinh chỉnh', 1], ['treble', 'Độ sáng, tinh chỉnh', 1.25]].filter(([k]) => !AND || !RIENG.includes(k));
 // độ to ước lượng của đường âm với phổ nhạc trung bình (giảm 5 dB mỗi quãng tám), tính theo tai nghe
@@ -796,7 +850,7 @@ $('ttPick').onclick = () => answer(tt.opt[tt.i]); $('ttSame').onclick = () => an
 $('auto').onclick = () => { S.auto = S.auto ? 0 : 1; show(); };
 const laPhim = n => n === 'Xem phim' || n.startsWith('Phim ');
 for (const n in PRESETS) {
-  const add = (to, t) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.dataset.n = n; b.onclick = () => pick(n); $(to).append(b); };
+  const add = (to, t) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.dataset.n = n; b.onclick = () => { tayChon(); pick(n); }; $(to).append(b); };
   if (!laPhim(n) || n === 'Xem phim') add('presets', n); if (laPhim(n)) add('kinds', n === 'Xem phim' ? 'Mọi phim' : n[5].toUpperCase() + n.slice(6));
 }
 function setMode(m) { S.mode = m; if (PRESETS[S.preset]) return pick(S.preset); Object.assign(S, MODES[m][0]); show(); }
@@ -1044,6 +1098,7 @@ function ytLink(q) { // luôn ra một trang của YouTube
 }
 async function moYT(q) {
   q = q.trim();
+  if (S.theoTen && S.preset && S.preset !== 'Nguyên bản' && !tt && ytLink(q).includes('/results?')) { const n = theLoai(q); if (n && n !== S.preset) { tayChon(); pick(n); } } // tìm “bolero” thì các bài mở ra đều là bolero
   if (AND) { audio.pause(); LoaAnd.mo(ytLink(q)); return; }
   if (!NAT) { open(ytLink(q), '_blank', 'noopener'); return; }
   audio.pause(); ytNote('Đang mở YouTube…');
@@ -1088,7 +1143,7 @@ $('yt').onsubmit = e => { e.preventDefault(); if ($('ytQ').value.trim()) moYT($(
 $('ytMo').onclick = () => AND && nat?.yt ? LoaAnd.hienYT() : nat?.yt?.trong ? xem(true, true) : moYT('');
 $('ytApp').onclick = () => { audio.pause(); LoaAnd.dongYT(); LoaAnd.moNgoai(ytLink($('ytQ').value.trim())); };
 $('ytDong').onclick = () => AND ? LoaAnd.dongYT() : dongYT();
-for (const [t, p = t] of YT) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = () => { if (tt) ttEnd(); pick(p); moYT(t); }; $('ytMau').append(b); }
+for (const [t, p = t] of YT) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = () => { if (tt) ttEnd(); tayChon(); pick(p); moYT(t); }; $('ytMau').append(b); }
 ytNote();
 
 /* ---- bản Windows: nhận trạng thái từ bộ máy ---- */
@@ -1107,6 +1162,7 @@ if (NAT) {
     follow(nat.dev); const v = nat.vol; $('volNote').hidden = AND || !(v >= 0 && v < .6) || S.mode === 'small'; // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
     if (v < .6) $('volNote').textContent = `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`;
     if (!AND) xemYT(nat.yt);
+    if (nat.yt?.bai && !cap && (AND || audio.paused)) ngheTen(nat.yt.bai);
     if (AND) { $('nenBox').hidden = !!nat.nen; $('hinhMo').hidden = !!nat.hinh; }
     const coYT = nat.yt && !nat.yt.loi; $('ytDong').hidden = !coYT; $('ytMo').textContent = coYT ? AND || nat.yt.trong ? 'Xem to' : 'Đưa YouTube lên trước' : 'Mở YouTube';
     if (!audio.paused) return;

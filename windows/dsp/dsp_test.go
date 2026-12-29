@@ -21,8 +21,8 @@ console.log(JSON.stringify(out))`
 
 func TestGiongBanJS(t *testing.T) {
 	sets := []map[string]any{
-		{"mode": "phone", "bypass": false, "sub": 11, "bass": 4, "deep": .45, "voice": 1.5, "treble": 3, "width": .2, "feed": .35, "eq3": -2, "amp": 1},
-		{"mode": "small", "bypass": false, "cut": 210., "sub": 8, "bass": 6, "virt": .65, "voice": 5, "room": .3, "level": .5, "eq7": 6, "amp": 3, "mega": .7, "auto": 1, "tl": -4, "ta": 2, "punch": .6, "air": .5, "vom": .7, "thoai": .8, "rung": .9, "phim": 1},
+		{"mode": "phone", "bypass": false, "sub": 11, "bass": 4, "deep": .45, "voice": 1.5, "treble": 3, "width": .2, "feed": .35, "tiet": 1, "eq3": -2, "amp": 1},
+		{"mode": "small", "bypass": false, "cut": 210., "sub": 8, "bass": 6, "virt": .65, "voice": 5, "room": .3, "level": .5, "eq7": 6, "amp": 3, "mega": .7, "auto": 1, "tl": -4, "ta": 2, "punch": .6, "air": .5, "vom": .7, "thoai": .8, "rung": .9, "phim": 1, "tiet": .7},
 		{"mode": "mix", "bypass": false, "sub": 5, "bass": 3, "virt": .14, "voice": 2, "width": .4, "amp": 1.5, "mega": .12, "auto": 1, "vom": 1, "thoai": .6, "rung": 1, "phim": 1},
 		{"mode": "big", "bypass": true, "sub": 3, "amp": 2},
 	}
