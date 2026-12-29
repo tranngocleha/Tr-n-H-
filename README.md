@@ -85,7 +85,8 @@ Bấm **Mở YouTube**, **Tìm và nghe** hoặc một nút thể loại: trang 
 
 - **Quay lại** về trang trước, **Xem to** cho YouTube chiếm cả cửa sổ, **Đóng** để tắt. Nút toàn màn hình của YouTube vẫn dùng được.
 - Khung này nhớ đăng nhập riêng; Loa Xịn không đọc tài khoản hay mật khẩu. Liên kết ra ngoài YouTube mở bằng trình duyệt của máy.
-- Cần WebView2, có sẵn trên Windows 11 và phần lớn máy Windows 10. Máy không có thì YouTube mở ở cửa sổ riêng như trước, tiếng vẫn được xử lý.
+- Cần WebView2, có sẵn trên Windows 11 và phần lớn máy Windows 10. Máy không có thì ứng dụng báo và cho chọn **Mở cửa sổ riêng**, tiếng vẫn được xử lý.
+- Bản 2.21: khung YouTube bị kẹt hoặc hỏng thì tự mở lại, tối đa ba lần. Vẫn không được thì hiện lý do cùng nút **Thử lại**.
 
 Về kỹ thuật: khung là tiến trình riêng `--yt` do tiến trình mẹ mở (`windows/khung.go`), đặt một cửa sổ con vào cửa sổ giao diện. Phần tìm và nạp WebView2 dùng [go-webview2](https://github.com/wailsapp/go-webview2) (giấy phép MIT).
 

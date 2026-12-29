@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -30,7 +31,7 @@ Windows chỉ cho bộ xử lý loại trừ đúng một cây tiến trình: ch
 	├─ con "--may": bộ xử lý và giao diện, không tự xử lý tiếng của mình
 	└─ con "--yt": khung YouTube, hiện bên trong giao diện nhưng nằm ngoài cây của "--may" nên được xử lý như mọi ứng dụng khác
 
-Máy không có WebView2 thì YouTube mở ở cửa sổ trình duyệt riêng, cũng do mẹ mở.
+Khung không mở được thì giao diện báo lý do; người dùng có thể chọn mở ở cửa sổ trình duyệt riêng, cũng do mẹ mở.
 */
 
 // parent chạy tiến trình con rồi chờ. Con dừng vì bất kỳ lý do gì thì trả lại âm lượng cho các ứng dụng.
@@ -50,7 +51,7 @@ func parent() {
 		say(fmt.Sprintf("Không khởi động được. %v %v", err1, err2))
 		return
 	}
-	khung := &quanKhung{}
+	khung := &quanKhung{bao: func(l string) { fmt.Fprintln(in, l) }}
 	go func() { // mỗi dòng là một lệnh cho khung YouTube (xem khung.go) hoặc "rieng <địa chỉ>"
 		for sc := bufio.NewScanner(out); sc.Scan(); {
 			viec, link, _ := strings.Cut(sc.Text(), " ")
@@ -99,13 +100,16 @@ var (
 
 type youtube struct {
 	mu  sync.Mutex
-	out io.Writer // gửi địa chỉ cho tiến trình mẹ
+	out io.Writer // gửi lệnh cho tiến trình mẹ
 	st  *ytState
+	h   windows.HWND // khung đang mở, do chính nó báo về
+	loi string       // lý do lần mở gần nhất không được
 }
 
 type ytState struct {
 	Bai   string `json:"bai"`
 	Trong bool   `json:"trong"` // nằm trong cửa sổ Loa Xịn
+	Loi   string `json:"loi,omitempty"`
 }
 
 var (
@@ -164,11 +168,14 @@ func shut(list []windows.HWND) {
 	}
 }
 
-// ui là cửa sổ giao diện, 0 nếu không tìm thấy (khi đó YouTube mở ở cửa sổ riêng).
+// ui là cửa sổ giao diện, 0 nếu không tìm thấy (khi đó không nhúng được, giao diện sẽ báo).
 // Bong bóng dịch trang, hỏi quyền... của trình duyệt cũng là cửa sổ, nhưng chúng có cửa sổ chủ.
 func (y *youtube) ui() (ui windows.HWND) {
 	var to int64
 	for _, h := range windowsOf(uint32(os.Getpid())) {
+		if strings.HasPrefix(title(h), "Loa Xịn") { // tên trang giao diện
+			return h
+		}
 		var r rect
 		windowRect.Call(uintptr(h), uintptr(unsafe.Pointer(&r)))
 		chu, _, _ := owner.Call(uintptr(h), 4)
@@ -183,13 +190,12 @@ func (y *youtube) windows() []windows.HWND { return windowsOf(uint32(os.Getppid(
 
 // watch theo dõi tên bài đang mở để hiện trên màn hình.
 func (y *youtube) watch() {
-	var ui windows.HWND
 	for ; ; time.Sleep(500 * time.Millisecond) {
 		var st *ytState
-		if ui == 0 || !windows.IsWindow(ui) {
-			ui = y.ui()
-		}
-		if h := timKhung(ui); h != 0 {
+		y.mu.Lock()
+		h, loi := y.h, y.loi
+		y.mu.Unlock()
+		if h != 0 && windows.IsWindow(h) {
 			st = &ytState{Bai: yt.Title(title(h)), Trong: true}
 		}
 		for _, h := range y.windows() {
@@ -202,8 +208,30 @@ func (y *youtube) watch() {
 				st.Bai = t
 			}
 		}
+		if st == nil && loi != "" {
+			st = &ytState{Loi: loi}
+		}
 		y.mu.Lock()
 		y.st = st
+		y.mu.Unlock()
+	}
+}
+
+// nghe nhận tin về khung từ tiến trình mẹ, tới khi mẹ mất.
+func (y *youtube) nghe(r io.Reader) {
+	for sc := bufio.NewScanner(r); sc.Scan(); {
+		log.Print("YouTube: ", sc.Text())
+		viec, con, _ := strings.Cut(sc.Text(), " ")
+		y.mu.Lock()
+		switch viec {
+		case "khung":
+			h, _ := strconv.Atoi(con)
+			y.h, y.loi = windows.HWND(h), ""
+		case "het":
+			y.h = 0
+		case "hong":
+			y.h, y.loi = 0, con
+		}
 		y.mu.Unlock()
 	}
 }
@@ -235,6 +263,7 @@ func (y *youtube) handle(rw http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if ui := y.ui(); ui != 0 {
+			log.Printf("đặt khung vào cửa sổ %d %q", ui, title(ui))
 			x, t := goc(ui, int32(in.O[4]), int32(in.O[5]))
 			lenh = fmt.Sprintf("o %d %d %d %d %d\n", ui, int(in.O[0])+int(x), int(in.O[1])+int(t), int(in.O[2]), int(in.O[3]))
 		}
@@ -248,11 +277,25 @@ func (y *youtube) handle(rw http.ResponseWriter, r *http.Request) {
 	case in.Q == nil: // chỉ dời chỗ
 	case lenh != "":
 		lenh += "mo " + yt.URL(*in.Q) + "\n"
+	case len(in.O) == 6: // muốn nhúng nhưng không thấy cửa sổ để gắn vào: báo, không tự nhảy sang cửa sổ khác
+		y.mu.Lock()
+		y.h, y.loi = 0, "không tìm thấy cửa sổ Loa Xịn"
+		y.mu.Unlock()
+		log.Print(y.loi)
+		return
 	case *in.Q == "" && len(old) > 0:
 		raise(old[0])
 		return
 	default:
 		lenh = "rieng " + yt.URL(*in.Q) + "\n"
+	}
+	if in.Dong || in.Q != nil {
+		y.mu.Lock()
+		y.loi, y.st = "", nil
+		if in.Dong {
+			y.h = 0
+		}
+		y.mu.Unlock()
 	}
 	if _, err := io.WriteString(y.out, lenh); err != nil {
 		log.Print("không gửi được yêu cầu mở YouTube: ", err)

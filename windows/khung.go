@@ -35,6 +35,8 @@ Trang YouTube thật chạy trong WebView2, đặt trong một cửa sổ con g�
 	mo <địa chỉ>                                 mở trang
 	lui                                          quay lại trang trước
 	dong                                         đóng khung
+
+Nó báo lại qua stdout: "khung <cửa sổ>" khi đã gắn vào giao diện, "san" khi xem được, "hong <lý do>" trước khi thoát vì lỗi.
 */
 
 const (
@@ -46,8 +48,11 @@ const (
 // thay được khi thử nghiệm (xem thu.go)
 var (
 	khungBrowser, khungArgs string
-	thuArgs                 []string // thêm vào lệnh mở giao diện
+	thuArgs                 []string          // thêm vào lệnh mở giao diện
+	thuKhung                = func(string) {} // giả lập khung hỏng
 )
+
+const thieuWV2 = "thiếu WebView2"
 
 type rect struct{ L, T, R, B int32 }
 
@@ -55,8 +60,14 @@ type rect struct{ L, T, R, B int32 }
 
 type com struct{ vtbl *[128]uintptr }
 
+// call gọi hàm thứ i. uintptrescapes bắt buộc: thiếu nó thì con trỏ truyền vào có thể trỏ tới chỗ nhớ đã dời đi.
+//
+//go:uintptrescapes
+//go:noinline
 func (o *com) call(i int, a ...uintptr) error {
-	r, _, _ := syscall.SyscallN(o.vtbl[i], append([]uintptr{uintptr(unsafe.Pointer(o))}, a...)...)
+	args := make([]uintptr, 1, 8)
+	args[0] = uintptr(unsafe.Pointer(o))
+	r, _, _ := syscall.SyscallN(o.vtbl[i], append(args, a...)...)
 	if int32(r) < 0 {
 		return fmt.Errorf("lệnh %d: mã 0x%08X", i, uint32(r))
 	}
@@ -123,6 +134,7 @@ var (
 	findChild   = user32.NewProc("FindWindowExW")
 	mapPoints   = user32.NewProc("MapWindowPoints")
 	dpiOf       = user32.NewProc("GetDpiForWindow")
+	rootOf      = user32.NewProc("GetAncestor")
 )
 
 type khungYT struct {
@@ -132,22 +144,31 @@ type khungYT struct {
 	link    string // trang đang chờ mở
 	toan    bool
 	lenh    chan string
+	hoSo    string // thư mục hồ sơ trình duyệt của khung
 }
 
 func (k *khungYT) hong(viec string, err error) {
-	log.Printf("%s: %v", viec, err)
-	os.Exit(3) // mẹ sẽ mở YouTube ở cửa sổ riêng
+	if err != nil {
+		viec += ": " + err.Error()
+	}
+	log.Print(viec)
+	fmt.Println("hong " + strings.ReplaceAll(viec, "\n", " "))
+	os.Exit(3)
 }
 
-func khungMain() {
+func khungMain(lan string) {
 	base, _ := os.UserCacheDir()
 	dir := filepath.Join(base, "LoaXin")
-	if f, err := os.Create(filepath.Join(dir, "log-youtube.txt")); err == nil {
+	if f, err := os.Create(filepath.Join(dir, "log-youtube"+lan+".txt")); err == nil {
 		log.SetOutput(f)
 	}
 	runtime.LockOSThread()
 	windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED)
-	k := &khungYT{lenh: make(chan string, 64)}
+	thuKhung(lan)
+	k := &khungYT{lenh: make(chan string, 64), hoSo: filepath.Join(dir, "youtube-khung")}
+	if lan == "3" { // hai lần đầu không lên, có thể do hồ sơ đang kẹt hoặc hỏng
+		k.hoSo += "-2"
+	}
 	luong := windows.GetCurrentThreadId()
 	var msg struct {
 		h    uintptr
@@ -169,7 +190,8 @@ func khungMain() {
 		os.Exit(0)
 	}()
 	if v, err := webviewloader.GetAvailableCoreWebView2BrowserVersionString(khungBrowser); err != nil || v == "" {
-		k.hong("máy chưa có WebView2", err)
+		log.Print(err)
+		k.hong(thieuWV2, nil)
 	} else {
 		log.Print("WebView2 ", v)
 	}
@@ -180,7 +202,7 @@ func khungMain() {
 		}
 		if msg.h == 0 && msg.m == wmLenh {
 			for len(k.lenh) > 0 {
-				k.lam(<-k.lenh, dir)
+				k.lam(<-k.lenh)
 			}
 			continue
 		}
@@ -193,7 +215,7 @@ func khungMain() {
 	}
 }
 
-func (k *khungYT) lam(l, dir string) {
+func (k *khungYT) lam(l string) {
 	f := strings.Fields(l)
 	switch {
 	case len(f) == 6 && f[0] == "o":
@@ -204,7 +226,7 @@ func (k *khungYT) lam(l, dir string) {
 		k.o = rect{int32(n[1]), int32(n[2]), int32(max(1, n[3])), int32(max(1, n[4]))}
 		if k.h == 0 {
 			k.ui = uintptr(n[0])
-			k.dung(dir)
+			k.dung()
 		} else {
 			k.dat()
 		}
@@ -322,7 +344,7 @@ func (k *khungYT) toanManHinh(co bool) {
 }
 
 // dung tạo cửa sổ con trong giao diện rồi dựng WebView2 trong đó.
-func (k *khungYT) dung(dir string) {
+func (k *khungYT) dung() {
 	cls := windows.StringToUTF16Ptr(lopKhung)
 	brush, _, _ := windows.NewLazySystemDLL("gdi32.dll").NewProc("GetStockObject").Call(4) // nền đen
 	wc := &struct {
@@ -341,13 +363,18 @@ func (k *khungYT) dung(dir string) {
 		k.hong("tạo khung", err)
 	}
 	k.dat()
+	if g, _, _ := rootOf.Call(k.h, 2); g != k.ui {
+		k.hong("khung không gắn được vào cửa sổ Loa Xịn", nil)
+	}
+	log.Printf("khung %d trong cửa sổ %d %q, chỗ %v", k.h, k.ui, title(windows.HWND(k.ui)), k.o)
+	fmt.Println("khung", k.h)
 	user32.NewProc("SetTimer").Call(k.h, 1, 500, 0)
 	opt := []string{"--autoplay-policy=no-user-gesture-required"}
 	if khungArgs != "" {
 		opt = append(opt, khungArgs)
 	}
 	err = webviewloader.CreateCoreWebView2EnvironmentWithOptions(k, webviewloader.WithBrowserExecutableFolder(khungBrowser),
-		webviewloader.WithUserDataFolder(filepath.Join(dir, "youtube-khung")), webviewloader.WithLanguage("vi"), webviewloader.WithAdditionalBrowserArguments(strings.Join(opt, " ")))
+		webviewloader.WithUserDataFolder(k.hoSo), webviewloader.WithLanguage("vi"), webviewloader.WithAdditionalBrowserArguments(strings.Join(opt, " ")))
 	if err != nil {
 		k.hong("nạp WebView2", err)
 	}
@@ -356,11 +383,11 @@ func (k *khungYT) dung(dir string) {
 // EnvironmentCompleted được WebView2 gọi khi đã sẵn sàng tạo khung.
 func (k *khungYT) EnvironmentCompleted(hr webviewloader.HRESULT, env *webviewloader.ICoreWebView2Environment) webviewloader.HRESULT {
 	if env == nil {
-		k.hong("khởi động WebView2", syscall.Errno(uint32(hr)))
+		k.hong(fmt.Sprintf("khởi động WebView2: mã 0x%08X", uint32(hr)), nil)
 	}
 	err := (*com)(unsafe.Pointer(env)).call(3, k.h, khi(func(hr, ctl uintptr) {
 		if ctl == 0 {
-			k.hong("tạo WebView2", syscall.Errno(uint32(hr)))
+			k.hong(fmt.Sprintf("tạo WebView2: mã 0x%08X", uint32(hr)), nil)
 		}
 		k.ctl = laCom(ctl)
 		k.ctl.call(1) // AddRef
@@ -406,6 +433,17 @@ func (k *khungYT) sanSang() {
 		t, _ := windows.UTF16PtrFromString(strings.ReplaceAll(k.wv.text(48), "\x00", ""))
 		setText.Call(k.h, uintptr(unsafe.Pointer(t)))
 	})
+	on(25, func(_, a uintptr) { // một phần của trình duyệt bị sập
+		var loai int32
+		laCom(a).call(3, uintptr(unsafe.Pointer(&loai)))
+		log.Print("trình duyệt sập, loại ", loai)
+		switch loai {
+		case 0: // cả trình duyệt: khởi động lại khung
+			k.hong("WebView2 bị sập", nil)
+		case 1, 2: // trang bị sập hoặc treo
+			k.wv.call(31)
+		}
+	})
 	on(52, func(_, _ uintptr) {
 		co := uintptr(0)
 		if k.wv.flag(54) {
@@ -427,13 +465,17 @@ func ngoai(u string) {
 	windows.ShellExecute(0, windows.StringToUTF16Ptr("open"), windows.StringToUTF16Ptr(u), nil, nil, windows.SW_SHOWNORMAL)
 }
 
-/* ---- phía tiến trình mẹ: mở và ra lệnh cho khung ---- */
+/* ---- phía tiến trình mẹ: mở, canh và ra lệnh cho khung ---- */
 
 type quanKhung struct {
+	bao func(string) // báo cho bộ máy: "khung <cửa sổ>", "san", "het", "hong <lý do>"
+
 	mu   sync.Mutex
 	in   io.WriteCloser // nil khi chưa có khung
 	stop func()
 	o    string // chỗ đặt mới nhất
+	link string // trang được yêu cầu gần nhất
+	lai  time.Time
 }
 
 func (q *quanKhung) lenh(l string) {
@@ -442,26 +484,40 @@ func (q *quanKhung) lenh(l string) {
 	if strings.HasPrefix(l, "o ") {
 		q.o = l
 	}
+	link, mo := strings.CutPrefix(l, "mo ")
+	if mo {
+		q.link = link
+	}
 	if q.in != nil {
-		fmt.Fprintln(q.in, l)
-		if l == "dong" { // mở lại ngay sau đó thì dùng khung mới
+		_, err := fmt.Fprintln(q.in, l)
+		if l == "dong" || err != nil { // mở lại ngay sau đó thì dùng khung mới
 			go q.stop()
 			q.in = nil
 		}
-		return
+		if err == nil {
+			return
+		}
 	}
-	link, mo := strings.CutPrefix(l, "mo ")
-	if !mo {
-		return
+	if mo {
+		q.chay(1)
 	}
-	c := self("--yt")
+}
+
+// chay mở tiến trình "--yt" (đang giữ mu). Không lên được thì thử lại, lần 3 dùng hồ sơ trình duyệt mới;
+// vẫn không được thì báo lý do lên màn hình.
+func (q *quanKhung) chay(lan int) {
+	c := self("--yt", strconv.Itoa(lan))
 	in, err1 := c.StdinPipe()
 	out, err2 := c.StdoutPipe()
-	if err1 != nil || err2 != nil || c.Start() != nil {
-		openYouTube(link)
+	if err1 != nil || err2 != nil {
+		q.bao("hong không tạo được đường truyền")
 		return
 	}
-	xong := make(chan struct{})
+	if err := c.Start(); err != nil {
+		q.bao("hong không chạy được tiến trình YouTube: " + err.Error())
+		return
+	}
+	xong, tu := make(chan struct{}), time.Now()
 	q.in, q.stop = in, func() { // chờ khung tự đóng, quá lâu thì tắt hẳn
 		in.Close()
 		select {
@@ -471,35 +527,89 @@ func (q *quanKhung) lenh(l string) {
 		}
 	}
 	fmt.Fprintln(in, q.o)
-	fmt.Fprintln(in, l)
+	fmt.Fprintln(in, "mo "+q.link)
+
+	var mu sync.Mutex
+	buoc, lyDo := "khởi động", ""
+	con := func() bool { q.mu.Lock(); defer q.mu.Unlock(); return q.in == in } // khung này vẫn là khung đang dùng
+	het := make(chan struct{})
 	go func() {
-		san := make(chan struct{})
-		go func() {
-			select {
-			case <-san:
-			case <-xong:
-			case <-time.After(30 * time.Second):
+		defer close(het)
+		for sc := bufio.NewScanner(out); sc.Scan(); {
+			t := sc.Text()
+			mu.Lock()
+			if s, ok := strings.CutPrefix(t, "hong "); ok {
+				lyDo = s
+			} else if strings.HasPrefix(t, "khung ") {
+				buoc = "nạp WebView2"
+			} else if t == "san" {
+				buoc = ""
+			}
+			mu.Unlock()
+			if !strings.HasPrefix(t, "hong ") && con() {
+				q.bao(t)
+			}
+		}
+	}()
+	canh := func(sau time.Duration, dangO string) { // kẹt ở một bước quá lâu thì tắt để thử lại
+		select {
+		case <-xong:
+		case <-time.After(sau):
+			mu.Lock()
+			ket := buoc == dangO
+			if ket {
+				lyDo = "chờ quá lâu ở bước " + buoc
+			}
+			mu.Unlock()
+			if ket {
 				c.Process.Kill()
 			}
-		}()
-		var daSan, dong bool
-		for sc := bufio.NewScanner(out); sc.Scan(); {
-			if sc.Text() == "san" && !daSan {
-				daSan = true
-				close(san)
+		}
+	}
+	go canh(8*time.Second, "khởi động")
+	go canh(25*time.Second, "nạp WebView2")
+	go func() {
+		st, _ := c.Process.Wait()
+		close(xong)
+		select { // không chờ hết ống: tiến trình trình duyệt có thể còn giữ nó
+		case <-het:
+		case <-time.After(500 * time.Millisecond):
+		}
+		out.Close()
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		if q.in != in { // người dùng đã đóng hoặc đã có khung mới
+			return
+		}
+		q.in = nil
+		in.Close()
+		mu.Lock()
+		daSan, ly := buoc == "", lyDo
+		mu.Unlock()
+		if st != nil && st.Success() {
+			q.bao("het")
+			return
+		}
+		if ly == "" {
+			ly = "khung YouTube dừng đột ngột"
+			if st != nil {
+				ly += fmt.Sprintf(" (mã %d)", uint32(st.ExitCode()))
 			}
 		}
-		err := c.Wait()
-		close(xong)
-		q.mu.Lock()
-		if q.in == in {
-			q.in = nil
-		} else {
-			dong = true
-		}
-		q.mu.Unlock()
-		if !daSan && err != nil && !dong { // máy không có WebView2: như trước đây, mở ở cửa sổ riêng
-			openYouTube(link)
+		switch {
+		case daSan && time.Since(q.lai) > time.Minute: // đang xem thì hỏng: mở lại một lần
+			q.lai = time.Now()
+			q.bao("het")
+			q.chay(1)
+		case !daSan && lan < 3 && ly != thieuWV2:
+			q.bao("het")
+			if lan++; time.Since(tu) > 7*time.Second { // bị kẹt: thử lại y như cũ chỉ tốn thời gian chờ
+				lan = 3
+			}
+			time.Sleep(700 * time.Millisecond) // khung cũ có thể còn đang nhả hồ sơ
+			q.chay(lan)
+		default:
+			q.bao("hong " + ly)
 		}
 	}()
 }
@@ -517,18 +627,7 @@ func (q *quanKhung) tat() {
 	}
 }
 
-/* ---- phía bộ máy: tìm khung và tính chỗ đặt ---- */
-
-// timKhung trả về khung đang mở, 0 nếu không có. Lúc toàn màn hình khung tách khỏi giao diện.
-func timKhung(ui windows.HWND) windows.HWND {
-	cls := uintptr(unsafe.Pointer(windows.StringToUTF16Ptr(lopKhung)))
-	for _, p := range []uintptr{uintptr(ui), 0} {
-		if h, _, _ := findChild.Call(p, 0, cls, 0); h != 0 {
-			return windows.HWND(h)
-		}
-	}
-	return 0
-}
+/* ---- phía bộ máy: tính chỗ đặt ---- */
 
 // goc tính góc trên bên trái của trang web trong cửa sổ trình duyệt (phía trên nó còn thanh tiêu đề).
 func goc(ui windows.HWND, w, h int32) (x, y int32) {

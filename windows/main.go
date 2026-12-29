@@ -195,7 +195,7 @@ func main() {
 			machine()
 			return
 		case "--yt":
-			khungMain()
+			khungMain(append(os.Args, "1")[2])
 			return
 		}
 	}
@@ -227,7 +227,7 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.20, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.21, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}
@@ -257,7 +257,7 @@ func machine() {
 	finish := func() { eng.stop(); srv.save() }
 	go func() { runtime.LockOSThread(); watchShutdown(finish) }()
 	lost := make(chan struct{})
-	go func() { io.Copy(io.Discard, os.Stdin); close(lost) }() // tiến trình mẹ mất thì không còn ai canh: dừng cho an toàn
+	go func() { tube.nghe(os.Stdin); close(lost) }() // tiến trình mẹ mất thì không còn ai canh: dừng cho an toàn
 
 	gone := make(chan struct{})
 	opened := false

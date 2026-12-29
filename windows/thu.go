@@ -19,6 +19,14 @@ func init() {
 	}
 	khungBrowser, khungArgs = os.Getenv("THU_WV2"), os.Getenv("THU_ARGS")
 	thuArgs = strings.Fields(os.Getenv("THU_UI"))
+	thuKhung = func(lan string) {
+		if h := os.Getenv("THU_HONG"); strings.Contains(h, lan) {
+			if strings.Contains(h, "treo") {
+				time.Sleep(time.Hour)
+			}
+			os.Exit(5)
+		}
+	}
 	selfTest = func(*w.Obj) (float64, error) { return duck, nil }
 }
 
