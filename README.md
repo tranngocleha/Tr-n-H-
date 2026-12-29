@@ -141,7 +141,7 @@ Bảng điều khiển nhớ hostname của máy đã thêm (khi máy trả lờ
 
 ## Điều khiển cửa sổ chạy quyền Administrator (Windows)
 
-Bản **Cài cố định** tự chạy lúc đăng nhập với quyền cao nhất của người dùng, nên người thuộc nhóm Administrators thì điều khiển được cả cửa sổ chạy quyền Administrator. Máy đã cài bản cũ phải cài cố định lại bằng file exe mới. Tài khoản thường, màn hình khóa và hộp thoại UAC vẫn không điều khiển được. Lưu ý: ai biết mật khẩu agent thì có thể thao tác với quyền Administrator trên máy đó, nên đặt mật khẩu dài.
+Bản **Cài cố định** tự chạy lúc đăng nhập với quyền cao nhất của người dùng, nên người thuộc nhóm Administrators thì điều khiển được cả cửa sổ chạy quyền Administrator. Máy đã cài bản cũ phải cài đè: chạy file exe mới với lệnh `LanAdmin.Agent.exe --install` (bấm đúp không thôi thì không cài đè). Tài khoản thường, màn hình khóa và hộp thoại UAC vẫn không điều khiển được. Lưu ý: ai biết mật khẩu agent thì có thể thao tác với quyền Administrator trên máy đó, nên đặt mật khẩu dài.
 
 ## Bảo mật
 
