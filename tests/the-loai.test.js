@@ -18,3 +18,11 @@ const CAU = {
   '': ['Diễm Xưa - Khánh Ly', 'Nhạc Phim Hoàn Châu Cách Cách', 'Con đường xưa em đi', '', 'Trapped in the house', '日本語', 'Băng rôn quảng cáo'],
 };
 for (const [n, ds] of Object.entries(CAU)) test('tên bài → ' + (n || 'không nhận ra'), () => { for (const t of ds) assert.equal(theLoai(t), n, t); });
+
+test('nhận theo ca sĩ, tên kênh, album; tên bài được tin trước', () => {
+  for (const [n, ...a] of [
+    ['Bolero / nhạc vàng', 'Duyên Phận', 'Như Quỳnh'], ['Bolero / nhạc vàng', 'Đập Vỡ Cây Đàn - Quang Lê'], ['Bolero / nhạc vàng', 'Sầu Tím Thiệp Hồng', 'Kênh Nhạc Vàng Bolero'], ['Bolero / nhạc vàng', 'Hai Quê', 'ABC', 'Tình Khúc Bolero'],
+    ['EDM / Remix', 'Duyên Phận Remix', 'Như Quỳnh'], ['Nhạc trẻ', 'Lạc Trôi', 'Sơn Tùng M-TP'], ['Nhạc trẻ', 'Vợ Người Ta', 'Phan Mạnh Quỳnh'], ['Bolero / nhạc vàng', 'Gõ Cửa Trái Tim', 'Mạnh Quỳnh'], ['Nhạc cách mạng', 'Đất Nước Trọn Niềm Vui', 'Trọng Tấn'], ['Nhạc trẻ', 'Trên Tình Bạn Dưới Tình Yêu', 'MIN'], ['Rap / Hip-hop', 'Mang Tiền Về Cho Mẹ', 'Đen Vâu'], ['EDM / Remix', 'Faded', 'Alan Walker'],
+    ['Rock', 'Bohemian Rhapsody', 'Queen'], ['', 'Killer Queen Bee facts', 'Nature'], ['', 'Bài 5 min mỗi ngày', 'Yoga'], ['', 'Jack Sparrow ở đâu', ''], ['', 'Chuyện của tôi', 'Nguyễn Văn A'], ['Nói chuyện / tin tức', 'Thời sự tối nay', 'VTV24'], ['', '', ''],
+  ]) assert.equal(theLoai(...a), n, a.join(' | '));
+});

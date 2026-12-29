@@ -804,26 +804,45 @@ const LOAI = [ // xét từ trên xuống, trúng dòng nào lấy dòng đó
   ['Rock', 'rock|metal|punk'],
   ['Nhạc trẻ', 'nhac tre|v ?pop|k ?pop|official (music )?video|official mv|mv|official lyrics?( video)?|lyrics? video|ballad'],
 ].map(([n, r]) => [n, new RegExp(`\\b(?:${r})\\b`)]);
-function theLoai(ten) { const t = khongDau(ten); return t ? LOAI.find(([, r]) => r.test(t))?.[0] || '' : ''; }
+// tên bài thường không ghi thể loại, nhất là ở Spotify, Zing MP3: nhận thêm vài ca sĩ gắn với một dòng nhạc
+const CASI = [ // [thể loại, nhận ở đâu cũng được, chỉ nhận ở ô ca sĩ vì trùng chữ thường gặp]
+  ['Bolero / nhạc vàng', 'quang le|nhu quynh|che linh|tuan vu|giao linh|huong lan|truong vu|dan nguyen|phi nhung|(?<!phan )manh quynh|le quyen|duy khanh|thanh tuyen|phuong dung|hoang oanh|son tuyen|mai thien van|luu anh loan|duong hong loan', 'bang tam|ngoc son'],
+  ['Nhạc cách mạng', '', 'trong tan|viet hoan|thu hien|quoc huong|trung duc|le dung|dang duong|quang tho'],
+  ['Cải lương / vọng cổ', 'kim tu long|thoai my|ut tra on', 'thanh ngan|le thuy|minh vuong|minh phung|vu linh|thanh sang|bach tuyet'],
+  ['Rap / Hip-hop', 'den vau|karik|suboi|hieuthuhai|wxrdie|double2t|rhymastic|obito|andree right hand|eminem|kendrick lamar|travis scott', 'binz|mck|bray|b ray|drake'],
+  ['EDM / Remix', 'alan walker|avicii|marshmello|martin garrix|tiesto|hoaprox|kygo|david guetta|calvin harris|the chainsmokers|zedd|skrillex|masew'],
+  ['Rock', 'buc tuong|ngu cung|metallica|linkin park|ac dc|nirvana|guns n roses|scorpions|bon jovi', 'microwave|queen'],
+  ['Cổ điển / không lời', 'yiruma|kenny g|richard clayderman|kitaro|dang thai son|ludovico einaudi', 'yanni'],
+  ['Nhạc trẻ', 'son tung m tp|my tam|ha anh tuan|noo phuoc thinh|toc tien|dong nhi|bich phuong|vu cat tuong|hoang thuy linh|duc phuc|hoa minzy|j97|phan manh quynh|trinh thang binh|phuong ly|tang duy tan|blackpink|taylor swift|ed sheeran|adele|bruno mars', 'soobin|erik|min|amee|jack|orange|big ?bang|bts'],
+], coChu = ds => new RegExp(`\\b(?:${ds.filter(Boolean).join('|')})\\b`);
+const CASI_O = CASI.map(([n, a, b]) => [n, coChu([a, b])]), CASI_TEN = CASI.filter(([, a]) => a).map(([n, a]) => [n, coChu([a])]);
+const tim = (bang, t) => t && bang.find(([, r]) => r.test(t))?.[0] || '';
+// ca: ca sĩ hoặc tên kênh, dia: album; chỉ có khi ứng dụng phát nhạc cho biết. Chữ trong tên bài được tin trước (ca sĩ bolero cũng có bản remix)
+function theLoai(ten, ca = '', dia = '') {
+  const [t, c, d] = [ten, ca, dia].map(khongDau), day = t.length <= 100 ? t : '';
+  return tim(LOAI, t) || tim(LOAI, d) || tim(LOAI, c) || tim(CASI_O, c) || tim(CASI_TEN, day);
+}
 // giuTay: bài mà người nghe tự bấm thể loại khác, giữ tới khi sang bài mới. tuDat: thể loại hiện tại do ứng dụng chọn
-let baiNay = '', baiCho = '', baiLuc = 0, giuTay = '', tuDat = '';
+let baiNay = '', baiThem = [], ytDa = '', baiCho = '', baiLuc = 0, giuTay = '', tuDat = '';
 function tayChon() { giuTay = baiNay; tuDat = ''; }
-function baiMoi(ten) {
-  if (ten === baiNay) return; baiNay = ten; giuTay = ''; datTheoTen();
+function baiMoi(ten, them = []) {
+  if (ten === baiNay && (!them.join('') || them.join('|') === baiThem.join('|'))) return;
+  if (ten !== baiNay) giuTay = ''; baiNay = ten; baiThem = them; datTheoTen();
 }
 function datTheoTen() {
   if (!S.theoTen || !baiNay || giuTay === baiNay || !S.preset || S.preset === 'Nguyên bản' || tt || ca || thu || measuring) return tenNote();
   // không nhận ra: bài sau thường cùng loại nên giữ; riêng kiểu quá riêng (phim, nói chuyện, nhạc sàn) mà do ứng dụng tự chọn thì về Tự động
-  const n = theLoai(baiNay) || (tuDat && tuDat === S.preset && /^(Xem phim|Phim|Nói|DJ|EDM|Rap|Rock)/.test(tuDat) ? 'Tự động' : '');
+  const n = theLoai(baiNay, ...baiThem) || (tuDat && tuDat === S.preset && /^(Xem phim|Phim|Nói|DJ|EDM|Rap|Rock)/.test(tuDat) ? 'Tự động' : '');
   if (n && n !== S.preset) { tuDat = n; pick(n); } else tenNote();
 }
-function ngheTen(ten) { // tên trang YouTube đổi vài lần lúc đang tải: đứng yên 1 giây mới tính
+const TENAPP = [[/loaxin|webview/i, 'YouTube'], [/spotify/i, 'Spotify'], [/zing/i, 'Zing MP3'], [/edge/i, 'Edge'], [/coccoc/i, 'Cốc Cốc'], [/chrome/i, 'Chrome'], [/firefox|308046B0AF4A39CB/i, 'Firefox'], [/zunemusic|zunevideo|media ?player/i, 'Media Player'], [/nhaccuatui|nct/i, 'NhacCuaTui'], [/tiktok/i, 'TikTok'], [/vlc/i, 'VLC']];
+function ngheTen(ten, them = []) { // tên trang YouTube đổi vài lần lúc đang tải: đứng yên 1 giây mới tính
   if (/^(trang chủ|home|shorts|kênh đăng ký|subscriptions|thư viện|library|bạn|you|video đã xem|history)?$/i.test(ten)) return;
-  if (ten !== baiCho) { baiCho = ten; baiLuc = Date.now(); } else if (ten !== baiNay && Date.now() - baiLuc > 1000) baiMoi(ten);
+  const ma = [ten, ...them].join('|'); if (ma !== baiCho) { baiCho = ma; baiLuc = Date.now(); } else if (Date.now() - baiLuc > 1000) { if (ten === nat?.yt?.bai) ytDa = ten; baiMoi(ten, them); }
 }
 function tenNote() {
   $('tenNote').textContent = !S.theoTen || !baiNay ? '' : !S.preset ? 'Bạn đang chỉnh tay nên ứng dụng không tự đổi thể loại. Bấm một thể loại bất kỳ để dùng lại.' : !tuDat || tuDat !== S.preset ? '' :
-    tuDat === 'Tự động' ? 'Tên bài không cho biết thể loại nên dùng kiểu Tự động.' : theLoai(baiNay) === tuDat ? `Nhận ra từ tên bài: ${tuDat}. Chưa đúng thì bấm thể loại khác, ứng dụng giữ lựa chọn đó cho bài này.` : `Tên bài không cho biết thể loại nên giữ kiểu của bài trước: ${tuDat}.`;
+    tuDat === 'Tự động' ? 'Tên bài không cho biết thể loại nên dùng kiểu Tự động.' : theLoai(baiNay, ...baiThem) === tuDat ? `Nhận ra từ ${theLoai(baiNay) === tuDat ? 'tên bài' : 'ca sĩ, kênh nhạc'}: ${tuDat}. Chưa đúng thì bấm thể loại khác, ứng dụng giữ lựa chọn đó cho bài này.` : `Tên bài không cho biết thể loại nên giữ kiểu của bài trước: ${tuDat}.`;
 }
 $('theoTen').onclick = () => { S.theoTen = S.theoTen ? 0 : 1; giuTay = ''; show(); if (S.theoTen) datTheoTen(); };
 
@@ -1162,12 +1181,14 @@ if (NAT) {
     follow(nat.dev); const v = nat.vol; $('volNote').hidden = AND || !(v >= 0 && v < .6) || S.mode === 'small'; // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
     if (v < .6) $('volNote').textContent = `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`;
     if (!AND) xemYT(nat.yt);
-    if (nat.yt?.bai && !cap && (AND || audio.paused)) ngheTen(nat.yt.bai);
+    if (!cap && (AND || audio.paused)) { // Windows cho biết tên bài đang phát ở mọi ứng dụng; không có thì lấy tên trang YouTube, chỉ khi nó vừa đổi
+      if (nat.bai) ngheTen(nat.bai.ten, [nat.bai.ca || '', nat.bai.dia || '']); else if (nat.yt?.bai && nat.yt.bai !== ytDa) ngheTen(nat.yt.bai);
+    }
     if (AND) { $('nenBox').hidden = !!nat.nen; $('hinhMo').hidden = !!nat.hinh; }
     const coYT = nat.yt && !nat.yt.loi; $('ytDong').hidden = !coYT; $('ytMo').textContent = coYT ? AND || nat.yt.trong ? 'Xem to' : 'Đưa YouTube lên trước' : 'Mở YouTube';
     if (!audio.paused) return;
-    const bai = on && apps && nat.yt?.bai;
-    if (bai) { $('title').textContent = bai; $('time').textContent = 'YouTube, đang xử lý'; return; }
+    const nb = nat.bai, bai = on && apps && (nb ? nb.ten + (nb.ca && !nb.ten.includes(nb.ca) ? ' – ' + nb.ca : '') : nat.yt?.bai);
+    if (bai) { const app = nb ? TENAPP.find(([r]) => r.test(nb.app || ''))?.[1] : 'YouTube'; $('title').textContent = bai; $('time').textContent = (app ? app + ', đ' : 'Đ') + 'ang xử lý'; return; }
     if (AND) { $('title').textContent = !on ? 'Đang chờ ứng dụng nhạc' : bypass || phang(params()) ? 'Đang để tiếng gốc' : 'Đang chỉnh âm toàn máy'; $('time').textContent = apps ? 'Đang phát' : 'Hãy mở nhạc ở bất kỳ đâu'; return; }
     $('title').textContent = on ? 'Đang xử lý mọi âm thanh trên máy' : x ? 'Chưa xử lý được toàn máy' : 'Đang chuẩn bị…';
     $('time').textContent = on ? (apps ? `${apps} ứng dụng đang phát` : 'Hãy mở nhạc ở bất kỳ đâu') : '';

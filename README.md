@@ -79,13 +79,24 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.23: tự chọn thể loại cho nhạc ở ứng dụng khác
+
+**Trên Windows:** Loa Xịn đọc tên bài đang phát ở Chrome, Edge, Cốc Cốc, Spotify, Zing MP3... rồi tự chọn thể loại, giống khi nghe YouTube bên trong. Tên bài và tên ứng dụng hiện ngay trên màn hình.
+
+- Tên bài lấy từ bảng điều khiển nhạc có sẵn của Windows (Windows 10 bản 1809 trở lên), chính là tên hiện ra khi bấm phím âm lượng. Ứng dụng nào không hiện tên ở đó thì nhạc vẫn được xử lý, chỉ là không tự chọn thể loại.
+- Chỉ đọc tên bài đang phát, không điều khiển ứng dụng khác, không lưu lại và không gửi ra ngoài.
+- Nhiều nơi cùng phát thì lấy ứng dụng Windows đang coi là chính.
+
+**Nhận thêm theo ca sĩ, tên kênh và album**, vì nhiều bài không ghi thể loại trong tên: Như Quỳnh → Bolero, Đen Vâu → Rap, Sơn Tùng M-TP → Nhạc trẻ. Chữ trong tên bài được tin trước, nên “Duyên Phận Remix” của Như Quỳnh vẫn là EDM / Remix. Danh sách ca sĩ còn ngắn. Phần này có ở cả Windows và Android.
+
+Trên Android, tự chọn thể loại chỉ có khi xem YouTube hoặc phát file trong Loa Xịn.
+
 ## Bản 2.22: tự chọn thể loại theo tên bài, rõ chi tiết hơn
 
 **Tự chọn thể loại:** khi nghe YouTube trong Loa Xịn hoặc mở file nhạc, ứng dụng đọc tên bài (“Bolero”, “Vinahouse”, “cải lương”, “phim hành động”...) rồi tự bấm thể loại hợp với bài đó.
 
 - Chỉ dựa vào chữ trong tên, không đoán bằng âm thanh. Tên không nói gì thì giữ kiểu của bài trước; sau phim, tin tức, nhạc sàn thì về **Tự động**.
 - Bạn bấm thể loại khác thì ứng dụng giữ cho bài đang nghe. Bạn đang kéo tay thì ứng dụng không tự đổi. Bấm **Tự chọn thể loại** để tắt hẳn.
-- Nhạc phát từ ứng dụng khác vẫn được xử lý, nhưng chưa tự chọn thể loại vì Loa Xịn không biết tên bài.
 
 **Chi tiết:** nâng tiếng nhỏ nằm giữa các nhịp (hơi thở, tiếng ngân, tiếng gảy đàn), chỗ to giữ nguyên. Đo trên 7 bài nhạc thật: phần chi tiết nhỏ to thêm khoảng 1 dB; bass, giọng và đỉnh gần như không đổi. Kéo thanh **Chi tiết** nếu muốn nhiều hoặc ít hơn. Trên Android, phần này chỉ có khi phát file trong Loa Xịn.
 
