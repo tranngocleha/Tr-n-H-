@@ -131,7 +131,7 @@ body.drop .amp{outline:4px dashed var(--amber)}
   </section>
 
   <section class="block" id="ytBox">
-    <div class="row"><h2 style="margin-right:auto">Nghe nhạc trên YouTube</h2><button class="btn" id="ytDong" hidden>Đóng YouTube</button><button class="btn" id="ytMo">Mở YouTube</button></div>
+    <div class="row"><h2 style="margin-right:auto">Nghe nhạc trên YouTube</h2><button class="btn" id="ytDong" hidden>Đóng YouTube</button><button class="btn" id="ytApp" hidden>Mở app YouTube</button><button class="btn" id="ytMo">Mở YouTube</button></div>
     <form id="yt"><input id="ytQ" type="search" autocomplete="off" maxlength="300" aria-label="Tìm trên YouTube" placeholder="Tên bài, ca sĩ, hoặc dán đường dẫn YouTube"><button class="btn do">Tìm và nghe</button></form>
     <div id="ytMau"><span>Mở nhanh, tự chỉnh âm luôn:</span></div>
     <p class="hint" id="ytNote" role="status"></p>
@@ -1024,7 +1024,7 @@ for (const [k, t] of Object.entries(HINH)) { const b = document.createElement('b
 
 /* ---- YouTube: mở bằng cửa sổ riêng nằm ngoài giao diện, nhờ vậy tiếng của nó đi qua bộ xử lý như mọi ứng dụng khác ---- */
 const YT = [['Nhạc cách mạng'], ['Dân ca'], ['Bolero', 'Bolero / nhạc vàng'], ['Cải lương', 'Cải lương / vọng cổ'], ['Nhạc trẻ'], ['Vinahouse', 'DJ / Vinahouse'], ['EDM', 'EDM / Remix'], ['Rap Việt', 'Rap / Hip-hop']];
-const ytNote = t => $('ytNote').textContent = t || (AND ? 'YouTube mở bằng ứng dụng YouTube, tiếng tự được chỉnh. Tắt màn hình thì YouTube tự dừng nếu bạn không có Premium, đó là quy định của YouTube.' : NAT ? 'YouTube mở ở cửa sổ riêng, tiếng tự được xử lý. Muốn nghe danh sách của bạn thì đăng nhập ngay trong cửa sổ đó, chỉ cần một lần.' : 'YouTube mở ở thẻ mới. Mở xong, quay lại đây bấm “Lấy tiếng từ tab trình duyệt” rồi chọn thẻ YouTube.');
+const ytNote = t => $('ytNote').textContent = t || (AND ? 'YouTube mở ngay trong Loa Xịn, tiếng tự được chỉnh. Đang xem, bấm “Chỉnh âm” để vừa xem vừa chỉnh. Muốn dùng tài khoản của bạn thì bấm “Mở app YouTube”, vì Google không cho đăng nhập trong ứng dụng khác.' : NAT ? 'YouTube mở ở cửa sổ riêng, tiếng tự được xử lý. Muốn nghe danh sách của bạn thì đăng nhập ngay trong cửa sổ đó, chỉ cần một lần.' : 'YouTube mở ở thẻ mới. Mở xong, quay lại đây bấm “Lấy tiếng từ tab trình duyệt” rồi chọn thẻ YouTube.');
 function ytLink(q) { // luôn ra một trang của YouTube
   const m = /^(?:https?:\/\/)?(?:(?:www\.|m\.)?youtube\.com|(music)\.youtube\.com|(?:www\.)?(youtu\.be))\/(\S*)$/i.exec(q);
   if (m?.[2]) return 'https://www.youtube.com/watch?v=' + m[3].replace('?', '&'); if (m) return `https://${m[1] ? 'music' : 'www'}.youtube.com/${m[3]}`;
@@ -1038,8 +1038,9 @@ async function moYT(q) {
   try { const r = await fetch('youtube', { method: 'POST', body: JSON.stringify({ q }) }); if (!r.ok) throw Error(await r.text()); setTimeout(ytNote, 4000); } catch (e) { ytNote('Không mở được YouTube: ' + e.message); }
 }
 $('yt').onsubmit = e => { e.preventDefault(); if ($('ytQ').value.trim()) moYT($('ytQ').value); else $('ytQ').focus(); };
-$('ytMo').onclick = () => moYT('');
-$('ytDong').onclick = () => fetch('youtube', { method: 'POST', body: '{"dong":true}' }).catch(() => { });
+$('ytMo').onclick = () => AND && nat?.yt ? LoaAnd.hienYT() : moYT('');
+$('ytApp').onclick = () => { audio.pause(); LoaAnd.dongYT(); LoaAnd.moNgoai(ytLink($('ytQ').value.trim())); };
+$('ytDong').onclick = () => AND ? LoaAnd.dongYT() : fetch('youtube', { method: 'POST', body: '{"dong":true}' }).catch(() => { });
 for (const [t, p = t] of YT) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = () => { if (tt) ttEnd(); pick(p); moYT(t); }; $('ytMau').append(b); }
 ytNote();
 
@@ -1059,7 +1060,7 @@ if (NAT) {
     follow(nat.dev); const v = nat.vol; $('volNote').hidden = AND || !(v >= 0 && v < .6) || S.mode === 'small'; // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
     if (v < .6) $('volNote').textContent = `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`;
     if (AND) { $('nenBox').hidden = !!nat.nen; $('hinhMo').hidden = !!nat.hinh; }
-    $('ytDong').hidden = !nat.yt; $('ytMo').textContent = nat.yt ? 'Đưa YouTube lên trước' : 'Mở YouTube';
+    $('ytDong').hidden = !nat.yt; $('ytMo').textContent = nat.yt ? AND ? 'Xem to' : 'Đưa YouTube lên trước' : 'Mở YouTube';
     if (!audio.paused) return;
     const bai = on && apps && nat.yt?.bai;
     if (bai) { $('title').textContent = bai; $('time').textContent = 'YouTube, đang xử lý'; return; }
@@ -1074,7 +1075,7 @@ if (NAT) {
   }
   if (AND) {
     document.body.classList.add('and'); document.querySelector('#modes [data-m=small]').textContent = 'Loa điện thoại / loa nhỏ';
-    $('hinhMo').onclick = () => LoaAnd.choHinh(); $('nenMo').onclick = () => LoaAnd.choNen();
+    $('ytApp').hidden = false; $('hinhMo').onclick = () => LoaAnd.choHinh(); $('nenMo').onclick = () => LoaAnd.choNen();
   }
 }
 show(); if (AND) LoaAnd.san();

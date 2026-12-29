@@ -130,6 +130,8 @@ final class Trang {
         khung.setBaseContext(dv);
     }
 
+    private static boolean laYT(String link) { return link.startsWith("https://www.youtube.com/") || link.startsWith("https://music.youtube.com/"); }
+
     void gui(String json) { if (san) web.evaluateJavascript("nhan(" + json + ")", null); }
 
     void lenh(String js) { if (san) web.evaluateJavascript(js, null); }
@@ -150,7 +152,19 @@ final class Trang {
 
         @JavascriptInterface
         public void mo(String link) {
-            if (!link.startsWith("https://www.youtube.com/") && !link.startsWith("https://music.youtube.com/")) return;
+            if (laYT(link)) chinh.post(() -> { if (ManHinh.dangMo != null) ManHinh.dangMo.xemYT(link); });
+        }
+
+        @JavascriptInterface
+        public void hienYT() { chinh.post(() -> { ManHinh m = ManHinh.dangMo; if (m != null && m.yt != null) m.yt.chia(false); }); }
+
+        @JavascriptInterface
+        public void dongYT() { chinh.post(() -> { if (ManHinh.dangMo != null) ManHinh.dangMo.dongYT(); }); }
+
+        /** Mở bằng ứng dụng YouTube của máy, nơi người dùng đã đăng nhập. */
+        @JavascriptInterface
+        public void moNgoai(String link) {
+            if (!laYT(link)) return;
             chinh.post(() -> {
                 Context c = ManHinh.dangMo != null ? ManHinh.dangMo : dv;
                 try {

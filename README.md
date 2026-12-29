@@ -50,16 +50,16 @@ Mở Loa Xịn một lần là nhạc từ YouTube, Spotify, Zalo, TikTok... tr�
 **Có gì**
 - Mọi nút thể loại, Khuếch đại, Siêu bass, Sub, Bass, Giọng, Treble, EQ 10 dải, chế độ phim (thoại rõ, cảnh mạnh).
 - Tự nhận loa điện thoại, tai nghe dây, Bluetooth, và nhớ mức riêng cho từng thiết bị.
-- Mở YouTube ngay từ ứng dụng, đúng thể loại đã chọn.
+- Xem YouTube ngay trong ứng dụng (từ bản 2.19). Bấm **Chỉnh âm** để chia đôi màn hình: YouTube một nửa, các nút chỉnh một nửa. Google không cho đăng nhập trong khung này; muốn dùng tài khoản của bạn thì bấm **Mở app YouTube**.
 - Mở file nhạc trong Loa Xịn thì có đủ mọi hiệu ứng như bản máy tính.
 
 **Giới hạn**
 - Android không cho ứng dụng thường lấy tiếng của ứng dụng khác ra xử lý, nên Loa Xịn dùng bộ chỉnh âm có sẵn trong máy. Độ rộng, vòm rạp, không gian phòng, lực trống, bass ảo và tự cân theo từng bài chỉ có khi phát file trong Loa Xịn.
 - Một số máy không cho gắn vào đầu ra chung; khi đó ứng dụng báo và chỉ chỉnh được những ứng dụng nhạc có hỗ trợ. Cuộc gọi và một số game không đi qua bộ chỉnh âm.
 - Nếu máy đang bật Dolby Atmos hoặc bộ chỉnh âm khác, nên tắt một trong hai.
-- YouTube tự dừng khi tắt màn hình nếu không có Premium.
+- YouTube tự dừng khi tắt màn hình hoặc rời ứng dụng; muốn nghe YouTube ở nền thì cần app YouTube và gói Premium.
 
-Ứng dụng không xin quyền Internet. Quyền micro chỉ hỏi khi bấm **Cho hình chạy theo nhạc** (Android bắt buộc quyền này để đọc phổ âm) hoặc đo loa bằng micro.
+Quyền Internet chỉ dùng cho khung xem YouTube; phần chỉnh âm không gửi gì ra ngoài. Quyền micro chỉ hỏi khi bấm **Cho hình chạy theo nhạc** (Android bắt buộc quyền này để đọc phổ âm) hoặc đo loa bằng micro.
 
 Tự đóng gói lại: `sh android/build.sh` (xem đầu file). Khóa ký không nằm trong kho mã.
 

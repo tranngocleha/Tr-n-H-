@@ -8,7 +8,7 @@ T="$ANDROID_HOME/build-tools/35.0.0"; J="$ANDROID_HOME/platforms/android-35/andr
 mkdir -p "$O/assets" "$O/gen" "$O/cls" "$O/dex" ../dist
 cp ../index.html "$O/assets/"
 "$T/aapt2" compile --dir res -o "$O/res.zip"
-"$T/aapt2" link -o "$O/a.apk" -I "$J" --manifest AndroidManifest.xml --java "$O/gen" -A "$O/assets" --min-sdk-version 28 --target-sdk-version 34 --version-code 218 --version-name 2.18 "$O/res.zip"
+"$T/aapt2" link -o "$O/a.apk" -I "$J" --manifest AndroidManifest.xml --java "$O/gen" -A "$O/assets" --min-sdk-version 28 --target-sdk-version 34 --version-code 219 --version-name 2.19 "$O/res.zip"
 javac -Xlint:all,-serial,-deprecation,-options -source 17 -target 17 -encoding UTF-8 -classpath "$J" -d "$O/cls" $(find java "$O/gen" -name '*.java')
 "$T/d8" --release --min-api 28 --lib "$J" --output "$O/dex" $(find "$O/cls" -name '*.class')
 (cd "$O/dex" && zip -q ../a.apk classes.dex)

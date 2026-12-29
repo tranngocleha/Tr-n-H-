@@ -223,6 +223,7 @@ public final class DichVu extends Service {
             JSONObject o = new JSONObject().put("st", st).put("dev", Loa.dangPhat(am)).put("m", new JSONObject().put("l", 0).put("r", 0).put("g", 1))
                     .put("vol", am.getStreamVolume(AudioManager.STREAM_MUSIC) / (double) Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)))
                     .put("hinh", hinh != null).put("nen", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()));
+            if (ManHinh.dangMo != null && ManHinh.dangMo.yt != null) o.put("yt", new JSONObject().put("bai", ManHinh.dangMo.yt.bai()));
             if (hinh != null) o.put("b", nhac ? pho() : null);
             trang.gui(o.toString());
         } catch (JSONException e) {

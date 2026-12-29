@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,13 +14,16 @@ import android.os.Handler;
 import android.provider.Settings;
 import android.webkit.ValueCallback;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import java.util.function.Consumer;
 
 /** Cửa sổ ứng dụng: chỉ là chỗ hiện bảng điều khiển mà dịch vụ đang giữ. */
 public final class ManHinh extends Activity {
     static ManHinh dangMo;
-    private FrameLayout cho;
+    FrameLayout goc, cho; // goc: cả cửa sổ; cho: chỗ của bảng điều khiển
+    LinearLayout doc;
+    KhungYT yt;
     private boolean thay;
     private ValueCallback<Uri[]> doiFile;
     private Consumer<Boolean> doiMicro;
@@ -29,7 +33,12 @@ public final class ManHinh extends Activity {
         super.onCreate(b);
         dangMo = this;
         cho = new FrameLayout(this);
-        setContentView(cho);
+        doc = new LinearLayout(this);
+        doc.setOrientation(LinearLayout.VERTICAL);
+        doc.addView(cho, new LinearLayout.LayoutParams(-1, 0, 1));
+        goc = new FrameLayout(this);
+        goc.addView(doc);
+        setContentView(goc);
         startForegroundService(new Intent(this, DichVu.class));
         if (Build.VERSION.SDK_INT >= 33 && b == null && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -46,14 +55,15 @@ public final class ManHinh extends Activity {
     }
 
     @Override
-    protected void onStart() { super.onStart(); thay = true; if (DichVu.may != null) DichVu.may.nhinThay(true); }
+    protected void onStart() { super.onStart(); thay = true; if (yt != null) yt.hien(true); if (DichVu.may != null) DichVu.may.nhinThay(true); }
 
     @Override
-    protected void onStop() { thay = false; if (DichVu.may != null) DichVu.may.nhinThay(false); super.onStop(); }
+    protected void onStop() { thay = false; if (yt != null) yt.hien(false); if (DichVu.may != null) DichVu.may.nhinThay(false); super.onStop(); }
 
     @Override
     protected void onDestroy() {
         if (doiFile != null) doiFile.onReceiveValue(null);
+        if (yt != null) { yt.huy(); yt = null; }
         if (DichVu.may != null && DichVu.may.trang != null) DichVu.may.trang.go(cho);
         if (dangMo == this) dangMo = null;
         super.onDestroy();
@@ -61,7 +71,28 @@ public final class ManHinh extends Activity {
 
     @Override
     @SuppressWarnings("deprecation")
-    public void onBackPressed() { moveTaskToBack(true); } // quay lại là về màn hình chính, nhạc vẫn được chỉnh
+    public void onBackPressed() { if (yt != null) yt.lui(); else moveTaskToBack(true); } // quay lại là về màn hình chính, nhạc vẫn được chỉnh
+
+    @Override
+    public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        if (yt != null) yt.xoay(c); else { doc.setOrientation(LinearLayout.VERTICAL); cho.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1)); }
+    }
+
+    void xemYT(String link) {
+        if (yt == null) yt = new KhungYT(this);
+        yt.mo(link);
+        if (DichVu.may != null) DichVu.may.guiTrangThai();
+    }
+
+    void dongYT() {
+        if (yt == null) return;
+        yt.huy();
+        yt = null;
+        doc.setOrientation(LinearLayout.VERTICAL);
+        cho.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
+        if (DichVu.may != null) DichVu.may.guiTrangThai();
+    }
 
     void chonFile(ValueCallback<Uri[]> cb) {
         if (doiFile != null) doiFile.onReceiveValue(null);
