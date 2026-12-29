@@ -104,3 +104,24 @@ public class MovedMachineTests
         Assert.Equal("B", updated.Names["10.0.0.1"]);
     }
 }
+
+public class RemovedMachineTests
+{
+    private static DiscoveredAgent Agent(string name, string address) => new(name, address, 47800);
+
+    [Fact]
+    public void RemovedMachinesStayHiddenAfterSaving()
+    {
+        DiscoveredAgent[] all = [Agent("PC", "10.0.0.1"), Agent("Tab", "10.0.0.2"), Agent("Tab", "10.0.0.3")];
+        var network = Network.Create([], ["10.0.0.1"]).Remove([all[0], all[1]], all);
+        var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), "units.json");
+        network.Save(path);
+        var saved = Network.Load(path);
+
+        Assert.Empty(saved.Machines);
+        Assert.True(saved.IsIgnored(Agent("pc", "10.0.0.9")));
+        Assert.True(saved.IsIgnored(all[1]));
+        Assert.False(saved.IsIgnored(all[2])); // Tablet trùng tên không bị ẩn theo.
+        Directory.Delete(Path.GetDirectoryName(path)!, true);
+    }
+}

@@ -15,7 +15,7 @@ public final class InstallGate {
     public static final long WINDOW_MS = 10 * 60_000;
     public static final int MAX_TEXT = 200;
 
-    private boolean locked;
+    private boolean locked = true; // Mặc định khóa; chỉ bảng điều khiển mở được.
     private String installed;
     private JSONObject request;
     private long openUntil;
@@ -23,7 +23,8 @@ public final class InstallGate {
     public InstallGate(String saved) {
         try {
             JSONObject json = new JSONObject(saved);
-            locked = json.optBoolean("Locked");
+            // Chỉ lần mở khóa của quản trị viên mới được giữ; trạng thái bản cũ lưu cũng thành khóa.
+            locked = !json.optBoolean("Unlocked");
             installed = json.isNull("Installed") ? null : json.optString("Installed", null);
             request = json.optJSONObject("Request");
         } catch (JSONException e) {
@@ -106,7 +107,7 @@ public final class InstallGate {
     /** Cùng dạng với InstallState của .NET. */
     public synchronized String toJson() {
         try {
-            return new JSONObject().put("Locked", locked)
+            return new JSONObject().put("Locked", locked).put("Unlocked", !locked)
                     .put("Installed", installed == null ? JSONObject.NULL : installed)
                     .put("Request", request == null ? JSONObject.NULL : request)
                     .toString();

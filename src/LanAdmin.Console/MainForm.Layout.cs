@@ -74,6 +74,11 @@ internal sealed partial class MainForm
 
         _machines.Changed += _screens.Sync;
         _machines.ShowMoves += ShowMoves;
+        _machines.RemoveRequested += () =>
+        {
+            try { RemoveMachines(Selected()); }
+            catch (InvalidOperationException e) { _status.Text = e.Message; }
+        };
         _machines.HighlightChanged += async () =>
         {
             if (_processes.Visible) await _processes.ReloadAsync();

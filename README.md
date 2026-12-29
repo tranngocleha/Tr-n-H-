@@ -119,7 +119,7 @@ Agent tablet (Device Owner) tự cấp quyền, bật Vị trí và ghi vị tr�
 
 ## Duyệt cài ứng dụng (tablet)
 
-Tab **Cài ứng dụng**: tick tablet, bấm **Khóa cài đặt**. Người dùng mở LanAdmin Agent, bấm **Xin cài ứng dụng**; bảng điều khiển đang mở trong cùng mạng sẽ kêu và hiện số yêu cầu. **Duyệt** cho cài một ứng dụng từ CH Play trong 10 phút; **Từ chối** thì không. File APK ngoài luôn bị cấm khi đang khóa. Khi khóa, cập nhật ứng dụng và lệnh `adb install` cũng có thể bị chặn, nên hãy **Mở khóa** trước khi cập nhật agent.
+Tablet **mặc định khóa cài đặt** từ khi agent chạy; chỉ bảng điều khiển mở được (tab **Cài ứng dụng**, **Mở khóa**). Người dùng mở LanAdmin Agent, bấm **Xin cài ứng dụng**; bảng điều khiển đang mở trong cùng mạng sẽ kêu và hiện số yêu cầu. **Duyệt** cho cài một ứng dụng từ CH Play trong 10 phút; **Từ chối** thì không. File APK ngoài luôn bị cấm khi đang khóa. Khi khóa, cập nhật ứng dụng và lệnh `adb install` cũng có thể bị chặn, nên hãy **Mở khóa** trước khi cập nhật agent.
 
 ## Cảnh báo gửi file và ứng dụng chỉ cho chat (Windows)
 
@@ -142,6 +142,10 @@ Bảng điều khiển nhớ hostname của máy đã thêm (khi máy trả lờ
 ## Điều khiển cửa sổ chạy quyền Administrator (Windows)
 
 Bản **Cài cố định** tự chạy lúc đăng nhập với quyền cao nhất của người dùng, nên người thuộc nhóm Administrators thì điều khiển được cả cửa sổ chạy quyền Administrator. Máy đã cài bản cũ phải cài đè: chạy file exe mới với lệnh `LanAdmin.Agent.exe --install` (bấm đúp không thôi thì không cài đè). Tài khoản thường, màn hình khóa và hộp thoại UAC vẫn không điều khiển được. Lưu ý: ai biết mật khẩu agent thì có thể thao tác với quyền Administrator trên máy đó, nên đặt mật khẩu dài.
+
+## Xóa máy khỏi giám sát
+
+Tick máy rồi bấm **Xóa máy đã tick** (hoặc **Menu** trên ảnh máy). Máy không hiện lại khi quét; khôi phục trong mục **Đơn vị** bằng cách xóa dòng ở ô "Máy đã xóa". Đây chỉ là ẩn trên bảng điều khiển này: muốn dừng hẳn thì gỡ agent trên máy (Windows: biểu tượng khiên, **Gỡ agent**; tablet: mở LanAdmin Agent, **Gỡ quản lý**).
 
 ## Bảo mật
 
