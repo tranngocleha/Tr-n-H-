@@ -135,6 +135,10 @@ VPN phải cho đi UDP 47801, TCP 47800 và 47802 (cả hai chiều trả lời)
 
 Tab **Quét IP / AD**. **Quét IP**: nhập dải (ví dụ `192.168.1.0/24`, tối đa 1024 địa chỉ) để thấy máy nào phản hồi và máy nào đã có agent. **Lấy máy từ AD**: đọc danh sách máy tính (tên, hệ điều hành, OU) từ Domain Controller rồi kiểm tra từng máy. Bảng điều khiển chạy trên máy đã vào domain thì để trống cả ba ô; nếu không thì nhập địa chỉ DC, tài khoản (`TENDOMAIN\ten`) và mật khẩu; tài khoản domain thường là đủ, không cần Domain Admin. Mật khẩu không được lưu. Tick máy rồi bấm **Thêm máy đã tick vào danh sách**. Máy chưa có agent vẫn phải cài agent mới điều khiển được.
 
+## Máy đổi IP
+
+Bảng điều khiển nhớ hostname của máy đã thêm (khi máy trả lời lần đầu). Nếu cùng hostname trả lời ở IP khác (cùng mạng, trong dải của đơn vị, hoặc tìm được qua DNS) thì dưới danh sách máy hiện **máy đổi IP - bấm để xem** để bạn xác nhận cập nhật. Máy trùng tên thì không gợi ý. Máy ở ngoài các dải và không có trong DNS thì không tìm lại được.
+
 ## Bảo mật
 
 - Bảng điều khiển chỉ lưu khóa suy ra từ mật khẩu (`%LOCALAPPDATA%\LanAdmin\console.json`), sai 5 lần thì tự đóng. Quên mật khẩu thì xóa file này rồi đặt lại; làm vậy không cho thêm quyền gì trên agent vì agent vẫn đòi đúng mật khẩu.

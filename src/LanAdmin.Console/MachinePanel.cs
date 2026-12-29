@@ -14,6 +14,8 @@ internal sealed class MachinePanel : Panel
     private readonly Label _count = new() { Dock = DockStyle.Bottom, Height = 26, ForeColor = Theme.Muted, TextAlign = ContentAlignment.MiddleLeft };
     private readonly ComboBox _unit = new() { Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList, Visible = false };
     private Network _network = Network.Empty;
+    private readonly Button _moved = new() { Dock = DockStyle.Bottom, Height = 34, Visible = false, FlatStyle = FlatStyle.Flat, ForeColor = Theme.Text, BackColor = Theme.AccentSoft };
+    public event Action? ShowMoves;
     private const string AllUnits = "Tất cả đơn vị";
     private const string OtherUnit = "Mạng nội bộ / khác";
     private readonly HashSet<string> _checked = [];
@@ -58,6 +60,8 @@ internal sealed class MachinePanel : Panel
         Controls.Add(_unit);
         Controls.Add(top);
         Controls.Add(_count);
+        Controls.Add(_moved);
+        _moved.Click += (_, _) => ShowMoves?.Invoke();
         _unit.SelectedIndexChanged += (_, _) => { if (!_filling) Fill(); };
     }
 
@@ -70,6 +74,18 @@ internal sealed class MachinePanel : Panel
             foreach (ListViewItem item in _list.Items) item.Checked = check;
         };
         return button;
+    }
+
+    public void SetMoves(int count)
+    {
+        _moved.Text = $"{count} máy đổi IP - bấm để xem";
+        _moved.Visible = count > 0;
+    }
+
+    /// <summary>Máy đổi địa chỉ vẫn giữ dấu tick.</summary>
+    public void Retick(string old, string now)
+    {
+        if (_checked.Remove(old)) _checked.Add(now);
     }
 
     /// <summary>Đổi danh sách đơn vị: hiện ô lọc và chia nhóm khi có đơn vị.</summary>

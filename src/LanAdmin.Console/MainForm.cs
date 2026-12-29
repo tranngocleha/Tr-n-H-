@@ -13,6 +13,10 @@ internal sealed partial class MainForm : Form
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LanAdmin", "units.json");
     private Network _network = Network.Load(NetworkPath);
     private IPAddress[]? _direct;
+    private IPAddress[] _resolved = []; // Địa chỉ DNS của các máy đã lưu đang vắng.
+    private Move[] _moves = [];
+    private readonly HashSet<Move> _ignored = [];
+    private int _scans;
 
     /// <summary>Chạy một thao tác và báo lỗi ở dòng trạng thái.</summary>
     private async void Run(Func<Task> action)
@@ -35,11 +39,11 @@ internal sealed partial class MainForm : Form
         form.AcceptButton = ok;
         if (form.ShowDialog(this) != DialogResult.OK || box.Text.Trim().Length == 0) return;
         var address = box.Text.Trim();
-        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, address]));
+        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, address], _network.Names));
     }
 
     private void AddMachines(string[] addresses) =>
-        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, .. addresses]));
+        SaveNetwork(Network.Create(_network.Units, [.. _network.Machines, .. addresses], _network.Names));
 
     private void EditUnits()
     {
@@ -48,11 +52,18 @@ internal sealed partial class MainForm : Form
 
     private void SaveNetwork(Network network)
     {
-        try { network.Save(NetworkPath); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _status.Text = $"Không lưu được: {e.Message}"; }
-        foreach (var removed in _network.Machines.Except(network.Machines)) _list.Remove(removed);
+        var removedMachines = _network.Machines.Except(network.Machines).ToList();
+        Store(network);
+        foreach (var removed in removedMachines) _list.Remove(removed);
         UseNetwork(network);
         _ = ScanAsync(report: false);
+    }
+
+    private void Store(Network network)
+    {
+        _network = network;
+        try { network.Save(NetworkPath); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _status.Text = $"Không lưu được: {e.Message}"; }
     }
 
     private void UseNetwork(Network network)
@@ -71,10 +82,11 @@ internal sealed partial class MainForm : Form
         try
         {
             if (report) _status.Text = "Đang tìm...";
-            var found = await Discovery.ScanAsync(TimeSpan.FromSeconds(2), direct: _direct);
+            var found = await Discovery.ScanAsync(TimeSpan.FromSeconds(2), direct: [.. _direct ?? [], .. _resolved]);
             if (IsDisposed) return;
-            _list.Update(found, DateTime.UtcNow);
+            foreach (var (old, now) in _list.Update(found, DateTime.UtcNow)) _machines.Retick(old, now);
             ShowMachines();
+            TrackNames(found);
             NotifyInstallRequests(found);
             NotifyFileAlerts(found);
             if (report) _status.Text = $"Tìm thấy {found.Count} máy.";
@@ -84,6 +96,45 @@ internal sealed partial class MainForm : Form
     }
 
     private void ShowMachines() => _machines.Update(_list.All);
+
+    /// <summary>Nhớ hostname của máy đã lưu, gợi ý khi máy đổi IP.</summary>
+    private void TrackNames(IReadOnlyList<DiscoveredAgent> found)
+    {
+        if (_network.Learn(found) is { } learned) Store(learned);
+        _moves = [.. _network.Moves(found).Where(m => !_ignored.Contains(m))];
+        _machines.SetMoves(_moves.Length);
+        // Máy vắng có thể ở mạng khác: hỏi DNS địa chỉ mới, khoảng 30 giây một lần.
+        if (_scans++ % 6 == 0) _ = ResolveAsync(_network.Missing(found));
+    }
+
+    private async Task ResolveAsync(string[] names)
+    {
+        var results = await Task.WhenAll(names.Select(async name =>
+        {
+            try { return await Dns.GetHostAddressesAsync(name).WaitAsync(TimeSpan.FromSeconds(3)); }
+            catch (Exception e) when (e is System.Net.Sockets.SocketException or TimeoutException or ArgumentException) { return []; }
+        }));
+        _resolved = [.. results.SelectMany(r => r)
+            .Where(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !IPAddress.IsLoopback(a)).Distinct()];
+    }
+
+    private void ShowMoves()
+    {
+        var moves = _moves;
+        if (moves.Length == 0) return;
+        var lines = string.Join(Environment.NewLine, moves.Select(m => $"{m.Name}: {m.Old} đổi sang {m.New}"));
+        var answer = MessageBox.Show(this, $"{lines}{Environment.NewLine}{Environment.NewLine}Cập nhật địa chỉ mới? Kết nối vẫn phải đúng mật khẩu agent.",
+            "Máy đổi IP", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        _moves = [];
+        _machines.SetMoves(0);
+        if (answer != DialogResult.Yes)
+        {
+            foreach (var move in moves) _ignored.Add(move); // Không hỏi lại trong phiên này.
+            return;
+        }
+        foreach (var move in moves) _machines.Retick(move.Old, move.New);
+        SaveNetwork(_network.Apply(moves));
+    }
 
     /// <summary>Báo khi một máy có cảnh báo gửi file mới hơn lần trước.</summary>
     private void NotifyFileAlerts(IReadOnlyList<DiscoveredAgent> found)
