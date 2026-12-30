@@ -69,6 +69,8 @@ func coef(t string, f, g, q, fs float64) coefs {
 	case "HSC":
 		b0, b1, b2 = A*(A+1+(A-1)*c+s), -2*A*(A-1+(A+1)*c), A*(A+1+(A-1)*c-s)
 		a0, a1, a2 = A+1-(A-1)*c+s, 2*(A-1-(A+1)*c), A+1-(A-1)*c-s
+	case "BPQ": // đỉnh 0 dB
+		b0, b1, b2, a0, a1, a2 = al, 0, -al, 1+al, -2*c, 1-al
 	case "LPQ":
 		b0, b1, b2, a0, a1, a2 = (1-c)/2, 1-c, (1-c)/2, 1+al, -2*c, 1-al
 	default:
@@ -195,9 +197,18 @@ type Engine struct {
 	lenv, atk, rls, lk float64
 	xo                 [2][2][4]biquad
 	ct                 [2]struct {
-		q    [2][2]biquad
-		e, s float64
-	} // chi tiết nhỏ, hai dải
+		q             [2][2]biquad
+		e, s, f, w, h float64
+	} // chi tiết nhỏ và tiếng vừa bật ra, hai dải
+	eo [2]struct {
+		q [2]biquad
+		e float64
+	} // hai dải ngoài chỉ để nghe
+	em [5]struct {
+		q          [2]biquad
+		e, g, x, y float64
+	} // êm tai: ghìm dải nào vọt lên khỏi các dải quanh nó
+	eS, eM           float64
 	hold, bg, bk, br float64
 	hd               float64
 	hn               int
@@ -227,6 +238,12 @@ func New(fs float64) *Engine {
 		for j, f := range [2][2]float64{{600, 2500}, {2500, 9000}} {
 			e.ct[j].q[i] = [2]biquad{b("HPQ", f[0], .707), b("LPQ", f[1], .707)}
 		}
+	}
+	for j, f := range [2]float64{1350, 9500} {
+		e.eo[j].q = [2]biquad{b("BPQ", f, 2.2), b("BPQ", f, 2.2)}
+	}
+	for j, f := range [5]float64{1900, 2600, 3500, 4700, 6400} {
+		e.em[j].q = [2]biquad{b("BPQ", f, 2.2), b("BPQ", f, 2.2)}
 	}
 	e.sbp = [3]biquad{b("HPQ", 50, .707), b("LPQ", 110, .707), b("LPQ", 110, .707)}
 	e.slp = [3]biquad{b("LPQ", 62, .707), b("LPQ", 62, .707), b("HPQ", 22, .707)}
@@ -592,8 +609,60 @@ func (e *Engine) Process(L, R []float64) {
 		l -= el * ec
 		r -= er * ec
 
+		// êm tai: chỗ nhỏ thì để yên, khỏi mất chi tiết
+		for j := range e.eo {
+			c := &e.eo[j]
+			x, y := c.q[0].run(l), c.q[1].run(r)
+			if n := x*x + y*y; n > c.e {
+				c.e += (n - c.e) * e.atk
+			} else {
+				c.e += (n - c.e) * e.k50
+			}
+		}
+		sum, top := 0., 0.
+		for j := range e.em {
+			c := &e.em[j]
+			c.x, c.y = c.q[0].run(l), c.q[1].run(r)
+			n := c.x*c.x + c.y*c.y
+			if n > c.e {
+				c.e += (n - c.e) * e.atk
+			} else {
+				c.e += (n - c.e) * e.k50
+			}
+			sum += c.e
+			top = math.Max(top, c.e)
+		}
+		e.eS += (sum - e.eS) * e.k1500
+		if 2*me > e.eM {
+			e.eM += (2*me - e.eM) * e.atk
+		} else {
+			e.eM += (2*me - e.eM) * e.k50
+		}
+		don := math.Max(0, math.Min(1, (.7-top/(e.eM+1e-9))/.3)) // một dải chiếm gần hết là nốt sáo, nốt đàn đơn: không ghìm
+		to := v(soft) * (1 - .8*phim*(1-e.tg)) * math.Min(1, sum/(e.eS+1e-8))
+		for j := range e.em {
+			c := &e.em[j]
+			ngoai, g := 0., 0.
+			if j == 0 {
+				ngoai = e.eo[0].e
+			} else if j == 4 {
+				ngoai = e.eo[1].e
+			}
+			o := (sum-c.e+ngoai)*.29 + 1e-7
+			if v(soft) != 0 && c.e > o {
+				g = math.Min(.5, (1-o/c.e)*don)
+			}
+			if g > c.g {
+				c.g += (g - c.g) * e.atk
+			} else {
+				c.g += (g - c.g) * e.k50
+			}
+			l, r = l-c.x*c.g*to, r-c.y*c.g*to
+		}
+
 		// chi tiết: chỗ nào nhỏ hơn mức trung bình của chính bài đó thì nâng lên, chỗ to giữ nguyên
-		tiet := v(Tiet)
+		// cùng hai dải đó: tiếng trống, tiếng gảy vừa bật ra thì nhấn thêm vài phần nghìn giây đầu
+		tiet, pu := v(Tiet), math.Max(0, v(Punch))*(1-phim)
 		for j := range e.ct {
 			c := &e.ct[j]
 			x, y := c.q[0][1].run(c.q[0][0].run(l)), c.q[1][1].run(c.q[1][0].run(r))
@@ -608,7 +677,23 @@ func (e *Engine) Process(L, R []float64) {
 			if tiet != 0 && c.s > 1e-8 {
 				d = 10 * math.Log10(c.s/(c.e+1e-12))
 			}
-			g := tiet * math.Max(0, math.Min(1, (d+3)/8)) * math.Max(0, math.Min(1, (30-d)/10))
+			if n > c.f {
+				c.f += (n - c.f) * e.k1
+			} else {
+				c.f += (n - c.f) * e.k20
+			}
+			if n > c.w {
+				c.w += (n - c.w) * e.k30
+			} else {
+				c.w += (n - c.w) * e.k50
+			}
+			h := pu * math.Min(1.2, math.Max(0, c.f/(c.w+1e-7)-1.9)*.6) * math.Min(1, c.f/(c.s+1e-8))
+			if h > c.h {
+				c.h += (h - c.h) * e.k1
+			} else {
+				c.h += (h - c.h) * e.k20
+			}
+			g := tiet*math.Max(0, math.Min(1, (d+3)/8))*math.Max(0, math.Min(1, (30-d)/10)) + c.h
 			l, r = l+x*g, r+y*g
 		}
 
@@ -691,7 +776,7 @@ func (e *Engine) Process(L, R []float64) {
 		} else {
 			e.bg += (bt - e.bg) * e.br
 		}
-		a = math.Max(math.Abs(l+bl), math.Abs(r+br))
+		a = math.Max(math.Abs(l*phim+bl), math.Abs(r*phim+br))
 		if a > e.pf {
 			e.pf += (a - e.pf) * e.k1
 		} else {

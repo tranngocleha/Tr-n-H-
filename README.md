@@ -79,6 +79,13 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.24: trống, đàn bật hơn mà không gắt tai
+
+- **Bật hơn:** tiếng trống snare, chũm chọe, tiếng gảy đàn được nhấn vài phần nghìn giây đầu. Trước đây thanh **Lực trống** chỉ tác động tới trống trầm khi tiếng nằm giữa hai loa, mà đa số bài là vậy.
+- **Êm tai:** âm nào trong khoảng 2–6,5 kHz vọt lên khỏi các âm quanh nó (gây chói, mệt tai) thì được ghìm lại đúng lúc đó, chỉ ở đoạn to. Nốt sáo, nốt đàn đứng một mình thì để yên. Tự làm, không có thanh chỉnh.
+- Đo trên 7 bài nhạc thật, so với 2.23: độ bật tăng khoảng 0,4–0,7 dB, phần gắt giảm khoảng 0,6 dB mà độ sáng không đổi, giọng rõ thêm 0,3–0,5 dB, bass gần như không đổi.
+- Trên Android, hai phần này chỉ có khi phát file trong Loa Xịn.
+
 ## Bản 2.23: tự chọn thể loại cho nhạc ở ứng dụng khác
 
 **Trên Windows:** Loa Xịn đọc tên bài đang phát ở Chrome, Edge, Cốc Cốc, Spotify, Zing MP3... rồi tự chọn thể loại, giống khi nghe YouTube bên trong. Tên bài và tên ứng dụng hiện ngay trên màn hình.
