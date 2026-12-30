@@ -27,6 +27,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
+import android.view.KeyEvent;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -132,6 +133,37 @@ public final class DichVu extends Service {
         capNhatThongBao();
         guiTrangThai();
     }
+
+    /** Ba nút điều khiển nhạc và hẹn giờ: gửi phím nhạc như tai nghe Bluetooth vẫn gửi, ứng dụng nào đang phát thì nhận. */
+    void nhac(String viec) {
+        int phim;
+        switch (viec) {
+            case "phat": phim = KeyEvent.KEYCODE_MEDIA_PLAY; break;
+            case "dung": case "het": phim = KeyEvent.KEYCODE_MEDIA_PAUSE; break;
+            case "tiep": phim = KeyEvent.KEYCODE_MEDIA_NEXT; break;
+            case "lui": phim = KeyEvent.KEYCODE_MEDIA_PREVIOUS; break;
+            default: return;
+        }
+        boolean yt = ManHinh.dangMo != null && ManHinh.dangMo.yt != null;
+        if (yt && (phim == KeyEvent.KEYCODE_MEDIA_PLAY || phim == KeyEvent.KEYCODE_MEDIA_PAUSE)) ManHinh.dangMo.yt.phat(phim == KeyEvent.KEYCODE_MEDIA_PLAY);
+        if (!yt || viec.equals("het")) for (int k : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) am.dispatchMediaKeyEvent(new KeyEvent(k, phim));
+        chinh.postDelayed(this::guiTrangThai, 400);
+    }
+
+    /** Khi tắt màn hình, đồng hồ của trang chạy rất thưa nên dịch vụ nhắc trang mỗi giây cho tới lúc hết giờ. */
+    void hen(boolean co) {
+        chinh.removeCallbacks(nhacGio);
+        if (co) chinh.post(nhacGio);
+    }
+
+    private final Runnable nhacGio = new Runnable() {
+        @Override
+        public void run() {
+            guiTrangThai(); // để trang biết nhạc đã dừng chưa
+            if (trang != null) trang.lenh("henNhip()");
+            chinh.postDelayed(this, 1000);
+        }
+    };
 
     /** Lúc thử loa cần yên lặng: nhờ ứng dụng đang phát tạm dừng, xong thì trả lại. */
     private void imLang(boolean co) {

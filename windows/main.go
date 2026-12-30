@@ -231,7 +231,7 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.24, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.25, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}
@@ -253,6 +253,7 @@ func machine() {
 	mux.HandleFunc("GET "+root+"events", srv.events)
 	mux.HandleFunc("POST "+root+"bye", func(http.ResponseWriter, *http.Request) { srv.mu.Lock(); srv.bye = true; srv.mu.Unlock() })
 	mux.HandleFunc("POST "+root+"youtube", tube.handle)
+	mux.HandleFunc("POST "+root+"nhac", srv.ten.nhac)
 	go http.Serve(ln, mux)
 	go tube.watch()
 	go srv.ten.canh()

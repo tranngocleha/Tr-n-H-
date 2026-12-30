@@ -211,6 +211,8 @@ type Engine struct {
 	eS, eM           float64
 	hold, bg, bk, br float64
 	hd               float64
+	dh, sh, mh       float64 // tầng giữ bass chậm; mh: đỉnh của phần không phải bass
+	k120, k1400      float64
 	hn               int
 	eb               [2][2]biquad
 	eenv, menv, eg   float64
@@ -281,6 +283,7 @@ func New(fs float64) *Engine {
 	e.fk, e.rk = 1-math.Exp(-2*math.Pi*700/fs), 1-math.Exp(-2*math.Pi*4500/fs)
 	e.atk, e.rls, e.lk, e.bk, e.br, e.ak, e.ar = k(.004), k(.08), k(.15), k(.0015), k(.15), k(.3), k(12)
 	e.hd = math.Exp(-1 / (fs * .12))
+	e.k120, e.k1400 = k(.12), k(1.4)
 	e.k1, e.k20, e.k30, e.k50 = k(.001), k(.02), k(.03), k(.05)
 	e.lim = newLimiter(fs, math.Pow(10, -1./20))
 	e.dry = [2]*delay{newDelay(float64(e.lim.n)), newDelay(float64(e.lim.n))}
@@ -762,14 +765,28 @@ func (e *Engine) Process(L, R []float64) {
 		by := 1 - 2*math.Min(.15, math.Max(0, e.gs-.03))*(1-phim)*(1-v(smallAmt)*(1-bs))
 		bl, br = bl*by, br*by
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
+		// tầng chậm: hạ cả tiếng bass ngân lẫn trống như nhau, nên cú trống vẫn đấm
+		bh, bt := (.68-.08*v(smallAmt)+.1*mega)*(1-(.32-.14*mega)*(1-v(smallAmt))), 1.
+		e.dh = math.Max(a, e.dh*e.hd)
+		if e.dh > e.sh {
+			e.sh += (e.dh - e.sh) * e.k120
+		} else {
+			e.sh += (e.dh - e.sh) * e.k1400
+		}
+		if e.sh > 1.45*bh {
+			g := 1 - (1-math.Pow(1.45*bh/e.sh, .85*p[hug]))*(1-phim)
+			bl, br, a = bl*g, br*g, a*g
+		}
 		if a >= e.hold {
 			e.hold, e.hn = a, 0
 		} else if e.hn++; float64(e.hn) > e.fs*.03 {
 			e.hold *= e.hd
 		}
-		bh, bt := (.68-.08*v(smallAmt)+.1*mega)*(1-(.32-.14*mega)*(1-v(smallAmt))), 1.
-		if e.hold > bh {
-			bt = math.Pow(bh/e.hold, .85*p[hug])
+		// giọng, đàn đang chiếm bao nhiêu; còn trống bao nhiêu thì cú trống trầm được dùng, không lấn sang làm giọng phập phồng
+		e.mh = math.Max(math.Max(math.Abs(l), math.Abs(r))*lg, e.mh*e.hd)
+		bq := bh + math.Max(0, math.Min(.7*bh, .96-e.mh-bh))*(1-phim)
+		if e.hold > bq {
+			bt = math.Pow(bq/e.hold, .85*p[hug])
 		}
 		if bt < e.bg {
 			e.bg += (bt - e.bg) * e.bk

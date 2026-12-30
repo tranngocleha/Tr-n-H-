@@ -79,6 +79,14 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.25: điều khiển nhạc, hẹn giờ tắt, nhớ thể loại, nghe nhỏ vẫn đầy
+
+- **Nút lùi bài, tạm dừng, bài sau** điều khiển luôn nhạc đang phát ở Chrome, Spotify, YouTube... Loa Xịn chỉ ra lệnh khi bạn bấm hoặc khi tới giờ hẹn. Ứng dụng nào không hiện tên bài khi bấm phím âm lượng của Windows thì không điều khiển được. Trên Android, xem YouTube bên trong Loa Xịn thì chỉ có nút tạm dừng và phát.
+- **Hẹn giờ tắt** (15 đến 90 phút): nhạc nhỏ dần trong 20 giây cuối, dừng hẳn, rồi âm lượng trở lại như cũ. Ứng dụng không nhận lệnh dừng thì Loa Xịn tắt tiếng và hiện nút **Nghe tiếp**. Đóng Loa Xịn thì hẹn giờ mất.
+- **Nhớ thể loại bạn chọn:** bấm một thể loại khi bài đang phát thì lần sau gặp bài đó ứng dụng tự chọn lại. Bài mới của ca sĩ mà ứng dụng chưa biết cũng theo lựa chọn gần nhất của bạn. Danh sách (150 bài gần nhất) chỉ lưu trong máy. Trong Android, phần này chỉ dùng được với YouTube bên trong và file mở trong Loa Xịn, vì Android không cho đọc tên bài của ứng dụng khác.
+- **Nghe nhỏ vẫn đầy:** vặn nhỏ thì tai nghe thiếu trầm và cao, nên ứng dụng tự thêm lại một phần, theo thanh âm lượng của máy. Để to thì không thêm gì. Có nút tắt.
+- **Trống trầm đấm hơn trên tai nghe và loa lớn:** trước đây bộ giữ bass ép mạnh ngay lúc trống đánh. Nay cú trống được dùng phần âm lượng mà giọng, đàn chưa dùng tới. Đo trên 7 bài nhạc thật bằng tai nghe: độ đập của trống trầm từ kém bản gốc 0,6 dB còn kém 0,3 dB, bass thêm 0,2 dB, giọng ít phập phồng theo trống hơn. Mức tăng này nhẹ. Loa laptop gần như không đổi, phim giữ nguyên như bản 2.24.
+
 ## Bản 2.24: trống, đàn bật hơn mà không gắt tai
 
 - **Bật hơn:** tiếng trống snare, chũm chọe, tiếng gảy đàn được nhấn vài phần nghìn giây đầu. Trước đây thanh **Lực trống** chỉ tác động tới trống trầm khi tiếng nằm giữa hai loa, mà đa số bài là vậy.
@@ -91,7 +99,7 @@ Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350
 **Trên Windows:** Loa Xịn đọc tên bài đang phát ở Chrome, Edge, Cốc Cốc, Spotify, Zing MP3... rồi tự chọn thể loại, giống khi nghe YouTube bên trong. Tên bài và tên ứng dụng hiện ngay trên màn hình.
 
 - Tên bài lấy từ bảng điều khiển nhạc có sẵn của Windows (Windows 10 bản 1809 trở lên), chính là tên hiện ra khi bấm phím âm lượng. Ứng dụng nào không hiện tên ở đó thì nhạc vẫn được xử lý, chỉ là không tự chọn thể loại.
-- Chỉ đọc tên bài đang phát, không điều khiển ứng dụng khác, không lưu lại và không gửi ra ngoài.
+- Không gửi tên bài ra ngoài. Từ bản 2.25 có thêm nút điều khiển, xem mục trên.
 - Nhiều nơi cùng phát thì lấy ứng dụng Windows đang coi là chính.
 
 **Nhận thêm theo ca sĩ, tên kênh và album**, vì nhiều bài không ghi thể loại trong tên: Như Quỳnh → Bolero, Đen Vâu → Rap, Sơn Tùng M-TP → Nhạc trẻ. Chữ trong tên bài được tin trước, nên “Duyên Phận Remix” của Như Quỳnh vẫn là EDM / Remix. Danh sách ca sĩ còn ngắn. Phần này có ở cả Windows và Android.

@@ -107,6 +107,9 @@ final class KhungYT {
 
     void mo(String link) { web.loadUrl(link); }
 
+    /** Phát hoặc tạm dừng video đang xem. */
+    void phat(boolean co) { web.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v." + (co ? "play" : "pause") + "())", null); }
+
     /** Màn hình đôi: YouTube một nửa, bảng chỉnh một nửa. */
     void chia(boolean co) {
         chia = co;

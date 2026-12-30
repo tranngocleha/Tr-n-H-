@@ -54,7 +54,7 @@ h2{font-size:15px;font-weight:600;margin:0}
 .seg button+button{border-left:1px solid #8c959b}
 .seg button:focus-visible{outline-offset:-3px}
 #presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}#presets .btn{min-height:48px;padding:8px 6px}
-#about{font-size:16px;color:var(--ink);margin-top:12px}#autoNote{margin-top:2px;min-height:1.45em}#canBox{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}#devNote .btn{margin-left:10px}#filmBox{margin-top:14px;padding:14px;border:1px solid var(--ink);border-radius:8px}#filmBox h3{margin:0 0 10px}#kinds{margin-bottom:14px}#ca,#thuBox{margin-top:12px;padding:14px;border:1px solid var(--ink);border-radius:8px}#ca p,#thuBox p{margin:0}#ca .row,#thuBox .row{margin-top:10px}#thuHet{min-height:52px;flex:1 1 200px}#volNote{font-size:16px;margin:8px 0 0}#ca [data-c]{min-height:48px;flex:1 1 90px}#devNote{font-size:16px;margin:12px 0 0}#devNote:empty{display:none}#fix{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#fix .btn{min-height:48px;flex:1 1 130px}#fixNote{font-size:16px;margin:12px 0 0}#fixNote .btn{margin-left:10px}#taste{margin-left:auto}#tt{margin-top:12px;padding:14px;border:1px solid var(--ink);border-radius:8px}#tt .row{margin-top:10px}#tt p{margin:0}#ttDone{margin-top:8px}#ttDone:empty{display:none}#ttDone button{margin-left:8px}
+#about{font-size:16px;color:var(--ink);margin-top:12px}#autoNote{margin-top:2px;min-height:1.45em}#canBox{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}#devNote .btn{margin-left:10px}#filmBox{margin-top:14px;padding:14px;border:1px solid var(--ink);border-radius:8px}#filmBox h3{margin:0 0 10px}#kinds{margin-bottom:14px}#ca,#thuBox{margin-top:12px;padding:14px;border:1px solid var(--ink);border-radius:8px}#ca p,#thuBox p{margin:0}#ca .row,#thuBox .row{margin-top:10px}#thuHet{min-height:52px;flex:1 1 200px}#volNote{font-size:16px;margin:8px 0 0}#ca [data-c]{min-height:48px;flex:1 1 90px}#devNote{font-size:16px;margin:12px 0 0}#devNote:empty{display:none}#fix{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#fix .btn{min-height:48px;flex:1 1 130px}#fixNote{font-size:16px;margin:12px 0 0}#fixNote .btn{margin-left:10px}#taste{margin-left:auto}#henBox{padding-bottom:18px}#tt{margin-top:12px;padding:14px;border:1px solid var(--ink);border-radius:8px}#tt .row{margin-top:10px}#tt p{margin:0}#ttDone{margin-top:8px}#ttDone:empty{display:none}#ttDone button{margin-left:8px}
 .hint{color:var(--ink-2);font-size:14px;margin:8px 0 0;max-width:75ch}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:4px 44px;margin-top:16px;align-items:start}
 .ctl h3{font-size:14px;font-weight:600;color:var(--ink-2);margin:0 0 4px}
@@ -133,8 +133,10 @@ body.drop .amp{outline:4px dashed var(--amber)}
     <button class="btn" id="next" aria-label="Bài sau">⏭</button>
     <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Tua">
     <span id="spacer" hidden style="flex:1"></span>
+    <button class="btn" id="hen" aria-expanded="false" aria-controls="henBox">Hẹn giờ tắt</button>
     <button class="btn" id="bypass" aria-pressed="false">Nghe tiếng gốc</button>
   </div>
+  <div class="row" id="henBox" role="group" aria-label="Hẹn giờ tắt nhạc" hidden></div>
 
   <section class="block" id="nenBox" hidden>
     <div class="row"><h2 style="margin-right:auto">Để chạy ngầm không bị tắt</h2><button class="btn" id="nenMo">Cho phép chạy ngầm</button></div>
@@ -149,7 +151,7 @@ body.drop .amp{outline:4px dashed var(--amber)}
   </section>
 
   <section class="block">
-    <div class="row"><h2>Bạn đang nghe gì?</h2><button class="btn" id="taste">Chỉnh theo tai bạn</button><button class="btn" id="theoTen"></button><button class="btn" id="auto"></button></div>
+    <div class="row"><h2>Bạn đang nghe gì?</h2><button class="btn" id="taste">Chỉnh theo tai bạn</button><button class="btn" id="theoTen"></button><button class="btn" id="auto"></button><button class="btn" id="day"></button></div>
     <div id="tt" hidden>
       <p><b id="ttQ"></b> <span id="ttHint"></span></p>
       <div class="row"><button class="btn" data-t="0">Nghe mẫu 1</button><button class="btn" data-t="1">Nghe mẫu 2</button></div>
@@ -320,6 +322,7 @@ class LoaXin {
     // giữ bass trong khuôn: tách dải trầm (LR4), nén riêng để giọng không bị kéo xuống theo
     const X = f => [0, 1].map(() => [B('LPQ', f, .7071), B('LPQ', f, .7071), B('HPQ', f, .7071), B('HPQ', f, .7071)]);
     this.xo = { big: X(140), small: X(260) }; this.hold = 0; this.hd = Math.exp(-1 / (fs * .12)); this.bg = 1; this.bk = 1 - Math.exp(-1 / (fs * .0015)); this.br = 1 - Math.exp(-1 / (fs * .15));
+    this.dh = 0; this.sh = 0; this.mh = 0; [this.k120, this.k1400] = [.12, 1.4].map(s => 1 - Math.exp(-1 / (fs * s))); // tầng chậm: hạ cả tiếng bass ngân lẫn trống như nhau, nên cú trống vẫn đấm
     // dịu âm "x, s"
     this.es = [B('HPQ', 5200, .6), B('LPQ', 9500, .6)]; this.eb = [0, 1].map(() => [B('HPQ', 5200, .6), B('LPQ', 9500, .6)]); this.eenv = 0; this.menv = 0; this.eg = 1;
     // làm mới dải cao: sinh họa âm bậc 2 từ dải 3,5–7,5 kHz cho bản thu thiếu dải sáng
@@ -471,8 +474,12 @@ class LoaXin {
       { const g = this.rf > 1e-6 ? Math.max(0, Math.min(1, (this.rf / (this.rs + 1e-9) - 5) / 5)) : 0; this.rg2 += (g - this.rg2) * (g > this.rg2 ? this.k5 : this.k200); const b = 1 + .6 * v('rung') * this.rg2; bl *= b; br *= b; }
       { const b = 1 - 2 * Math.min(.15, Math.max(0, this.gs - .03)) * (1 - phim) * (1 - v('small') * (1 - bs)); bl *= b; br *= b; } // trầm nhường chỗ trước, giọng giữ nguyên
       a = Math.max(Math.abs(bl), Math.abs(br)) * lg;
+      const bh = (.68 - .08 * v('small') + .1 * mega) * (1 - (.32 - .14 * mega) * (1 - v('small')));
+      this.dh = Math.max(a, this.dh * this.hd); this.sh += (this.dh - this.sh) * (this.dh > this.sh ? this.k120 : this.k1400);
+      { const g = this.sh > 1.45 * bh ? 1 - (1 - Math.pow(1.45 * bh / this.sh, .85 * p.hug)) * (1 - phim) : 1; bl *= g; br *= g; a *= g; }
       if (a >= this.hold) { this.hold = a; this.hn = 0; } else if (++this.hn > this.fs * .03) this.hold *= this.hd; // giữ đỉnh qua nửa chu kỳ bass
-      const bh = (.68 - .08 * v('small') + .1 * mega) * (1 - (.32 - .14 * mega) * (1 - v('small'))), bt = this.hold > bh ? Math.pow(bh / this.hold, .85 * p.hug) : 1; this.bg += (bt - this.bg) * (bt < this.bg ? this.bk : this.br);
+      this.mh = Math.max(Math.max(Math.abs(l), Math.abs(r)) * lg, this.mh * this.hd); // giọng, đàn đang chiếm bao nhiêu; còn trống bao nhiêu thì cú trống trầm được dùng, không lấn sang làm giọng phập phồng
+      const bq = bh + Math.max(0, Math.min(.7 * bh, .96 - this.mh - bh)) * (1 - phim), bt = this.hold > bq ? Math.pow(bq / this.hold, .85 * p.hug) : 1; this.bg += (bt - this.bg) * (bt < this.bg ? this.bk : this.br);
       a = Math.max(Math.abs(l * phim + bl), Math.abs(r * phim + br)); this.pf += (a - this.pf) * (a > this.pf ? this.k1 : this.k50); this.ps += (a - this.ps) * (a > this.ps ? this.k30 : this.k50);
       const pt = 1 + v('punch') * Math.min(.6, Math.max(0, this.pf / (this.ps + 1e-6) - 1.3) * .5); this.pg += (pt - this.pg) * (pt > this.pg ? this.k1 : this.k20); const og = lg * this.pg;
       // lực đánh chỉ nhấn tiếng trống ở dải trầm; giọng không giật theo (phim thì cả cảnh cùng bật lên)
@@ -576,9 +583,9 @@ const MODES = {
 // loa nhỏ: vốn nhỏ tiếng nên to thêm; Siêu bass dừng ở 35% vì loa quá nhỏ, đẩy nữa là rè
 const theoLoa = (m, n) => { const p = { ...TONE, ...PRESETS[n][0] }; return m === 'small' && n !== 'Nguyên bản' ? { amp: p.amp + 50, mega: Math.min(p.mega, 35) } : {}; };
 const VER = 37; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
-let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {}, hinh: 'loa', theoTen: 1 };
+let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {}, hinh: 'loa', theoTen: 1, day: 1, nho: {}, nhoCa: {} };
 // bản cũ: giữ thiết bị, âm lượng và những gì đã chỉnh tay; thể loại thì lấy mức mới
-try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, hinh: o.hinh || 'loa', theoTen: o.theoTen ?? 1, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0, tiet: 0 }), ...o, ver: VER }; } } catch { }
+try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, hinh: o.hinh || 'loa', theoTen: o.theoTen ?? 1, day: o.day ?? 1, nho: o.nho || {}, nhoCa: o.nhoCa || {}, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0, tiet: 0 }), ...o, ver: VER }; } } catch { }
 let dev = null, measuring = false, micNote = '', ca = null, thu = null, tt = null, bypass = false, ctx, node, tap, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
 
 /* ---- thông số gửi xuống bộ xử lý ---- */
@@ -593,7 +600,14 @@ const FIX = {
   khac: ['Khác tiếng gốc ít quá', [['amp', .4, 1, 5], ['mega', .06, 0, 1], ['width', .12, 0, 1], ['treble', .6, -12, 12], ['punch', .1, 0, 1], ['tiet', .08, 0, 1]], 'đậm hơn'],
 };
 const noi = () => dev ? key() : S.mode;
-let trial = null, trialVol = 1, hush = false;
+let trial = null, trialVol = 1, hush = false, henVol = 1, nhoK = 0;
+// vặn càng nhỏ, tai càng hụt tiếng trầm và tiếng cao (đường đồng độ to ISO 226): bù lại một phần. 0 = đang để to, 1 = rất nhỏ
+function vanNho() {
+  if (!S.day || !S.preset && !S.auto || /^(Nguyên bản|Nói chuyện|Phim xem khuya)/.test(S.preset)) return 0;
+  const v = NAT && nat?.vol > 0 ? nat.vol : 1, db = -34 * Math.log10(v) - 40 * Math.log10(Math.max(.01, S.vol / 100)); // thanh âm lượng 50% là khoảng −10 dB
+  return Math.max(0, Math.min(1, (db - 9) / 24));
+}
+function xemNho() { const k = vanNho(); if (Math.abs(k - nhoK) > .04 || !k !== !nhoK) { nhoK = k; return true; } }
 const GRID = Array.from({ length: 160 }, (_, i) => 20 * Math.pow(1000, i / 159));
 function params() {
   const p = { mode: S.mode, bypass };
@@ -605,8 +619,9 @@ function params() {
   }
   if (S.preset !== 'Nguyên bản') (S.bu[noi()]?.v || []).forEach((v, i) => p['eq' + i] = Math.max(-12, Math.min(12, p['eq' + i] + v))); // bù chỗ loa hoặc tai nghe này phát lệch
   if (S.preset !== 'Nguyên bản' && !trial) for (const [k, n] of Object.entries(S.sua[noi()] || {})) for (const [d, v, lo, hi] of FIX[k]?.[1] || []) p[d] = Math.max(lo, Math.min(hi, p[d] + v * n)); // các nút sửa nhanh, nhớ riêng cho từng loa
+  p.sub += 4 * nhoK; p.bass += 3 * nhoK; p.treble += 2 * nhoK;
   p.cut = S.cut[noi()] || (S.mode === 'small' && dev?.low) || 0; // chưa thử loa thì theo loại máy
-  p.vol = hush ? 0 : p.vol ** 2 * trialVol; return p;
+  p.vol = hush ? 0 : p.vol ** 2 * trialVol * henVol; return p;
 }
 function curve(p, fs = ctx ? ctx.sampleRate : 48000) {
   const c = [...toneStages(p), ...(S.mode === 'small' ? smallHP(p) : [])].map(s => coef(...s, fs));
@@ -614,6 +629,7 @@ function curve(p, fs = ctx ? ctx.sampleRate : 48000) {
 }
 let line = [];
 function push() {
+  xemNho();
   const p = params(); line = curve(p);
   p.pre = db2lin(-.5 * Math.max(0, ...line)); // chừa chỗ cho phần tăng, limiter lo phần còn lại
   if (node) node.port.postMessage(p);
@@ -644,7 +660,7 @@ let andHen = 0, andCu = 0;
 function guiAnd(p) { // kéo thanh thì gửi tối đa 8 lần mỗi giây, luôn gửi giá trị cuối
   clearTimeout(andHen); andHen = setTimeout(() => {
     andCu = performance.now(); const tuPhat = !audio.paused; // file phát trong ứng dụng đã qua bộ xử lý đầy đủ, không chỉnh hai lần
-    LoaAnd.dat(JSON.stringify({ s: S, g: { ...goi(p), bat: !(tuPhat || hush || bypass || phang(p)), tam: tuPhat || hush || !!trial, im: hush, goc: bypass, ten: S.preset || 'Chỉnh tay' } }));
+    LoaAnd.dat(JSON.stringify({ s: S, g: { ...goi(p), bat: !(tuPhat || hush || bypass || phang(p)), tam: tuPhat || hush || !!trial || henVol < 1, im: hush, goc: bypass, ten: S.preset || 'Chỉnh tay' } }));
   }, Math.max(0, 120 - (performance.now() - andCu)));
 }
 function say(t) { $('msg').textContent = t || ''; $('msg').hidden = !t; }
@@ -678,12 +694,22 @@ async function go(i) {
   if (!list[i]) return; stopCapture(); say(); cur = i; if (!list[i].demo) baiMoi(list[i].name.replace(/\.\w{2,4}$/, '')); audio.src = list[i].url; $('title').textContent = list[i].name; drawList();
   try { await start(); await ctx.resume(); await audio.play(); } catch (e) { if (e.name === 'NotSupportedError') say(`Trình duyệt không đọc được “${list[i].name}”.`); }
 }
+/* ---- ba nút lùi, phát, tiếp: có file nhạc thì điều khiển file, không thì điều khiển ứng dụng đang phát nhạc trên máy ---- */
+let ngoai = false, dangPhat = false, vuaDung = false, nutCu = '';
+const nhac = v => { if (AND) LoaAnd.nhac(v); else fetch('nhac', { method: 'POST', body: v }).catch(() => { }); };
+function nutNhac() { // gọi mỗi khi có trạng thái mới
+  const b = nat?.bai, apps = nat?.st.apps > 0;
+  if (AND) { dangPhat = apps && audio.paused; if (dangPhat) vuaDung = false; ngoai = audio.paused && (apps || vuaDung && !list.length); }
+  else { dangPhat = !!b && !b.dung; ngoai = audio.paused && !!b && (dangPhat || !list.length); }
+  const moi = [ngoai, dangPhat, !!nat?.yt].join(); if (moi !== nutCu) { nutCu = moi; natLayout(); }
+}
 async function toggle() {
+  if (ngoai) { vuaDung = dangPhat; nhac(dangPhat ? 'dung' : 'phat'); return; }
   if (cap) return stopCapture();
   if (cur < 0) return $('file').click();
   if (audio.paused) { try { await start(); await ctx.resume(); await audio.play(); } catch { } } else audio.pause();
 }
-const label = () => $('play').textContent = cap ? 'Dừng lấy tiếng' : audio.paused ? 'Phát' : 'Tạm dừng';
+const label = () => $('play').textContent = cap ? 'Dừng lấy tiếng' : (ngoai ? !dangPhat : audio.paused) ? 'Phát' : 'Tạm dừng';
 audio.onplay = audio.onpause = () => { label(); if (!audio.paused && list[cur]) $('title').textContent = list[cur].name; if (AND) push(); };
 audio.onended = () => cur + 1 < list.length && go(cur + 1);
 const mmss = s => isFinite(s) ? `${s / 60 | 0}:${String(s % 60 | 0).padStart(2, '0')}` : '–';
@@ -693,7 +719,34 @@ let seeking = false;
 $('seek').oninput = e => { seeking = true; if (audio.duration) $('time').textContent = `${mmss(e.target.value / 1000 * audio.duration)} / ${mmss(audio.duration)}`; };
 $('seek').onchange = e => { seeking = false; if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; };
 $('open').onclick = () => $('file').click(); $('file').onchange = e => { add(e.target.files); e.target.value = ''; };
-$('play').onclick = toggle; $('prev').onclick = () => audio.currentTime > 4 ? audio.currentTime = 0 : go(cur - 1); $('next').onclick = () => go(cur + 1);
+$('play').onclick = toggle; $('prev').onclick = () => ngoai ? nhac('lui') : audio.currentTime > 4 ? audio.currentTime = 0 : go(cur - 1); $('next').onclick = () => ngoai ? nhac('tiep') : go(cur + 1);
+
+/* ---- hẹn giờ tắt nhạc: nhỏ dần trong 20 giây cuối, tạm dừng nhạc rồi trả lại âm lượng ---- */
+let hen = 0, henCho = 0;
+function henNhip() { // chạy mỗi giây, và mỗi khi bộ máy gửi trạng thái (lúc cửa sổ bị thu nhỏ, đồng hồ của trang chạy rất thưa)
+  if (hen) {
+    const con = hen - Date.now(), v = Math.max(0, Math.min(1, con / 20000));
+    if (con <= 0) { hen = 0; henCho = Date.now(); henVol = 0; push(); if (cap) stopCapture(); audio.pause(); if (NAT) nhac('het'); }
+    else if (Math.abs(v - henVol) > .04) { henVol = v; push(); }
+  } else if (henCho && Date.now() - henCho > 1500) {
+    if (!NAT || !nat?.st.apps) { henXong('Đã tắt nhạc theo giờ hẹn.'); }
+    else if (Date.now() - henCho > 9000 && !$('henMo')) { // ứng dụng không nhận lệnh dừng: giữ im lặng, chờ người nghe
+      say('Hết giờ hẹn nên Loa Xịn đã tắt tiếng. '); const b = document.createElement('button'); b.className = 'btn'; b.id = 'henMo'; b.textContent = 'Nghe tiếp'; b.onclick = () => henXong(''); $('msg').append(b);
+    }
+  }
+  henVe();
+}
+function henXong(t) { hen = henCho = 0; if (AND) LoaAnd.hen(false); henVol = 1; push(); say(t); henVe(); }
+function henVe() {
+  const m = Math.ceil((hen - Date.now()) / 60000), t = hen ? `Tắt nhạc sau ${m} phút` : 'Hẹn giờ tắt'; if ($('hen').textContent !== t) $('hen').textContent = t;
+  $('hen').setAttribute('aria-pressed', !!hen); if ($('henThoi')) $('henThoi').hidden = !hen;
+}
+for (const m of [15, 30, 45, 60, 90, 0]) {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = m ? m + ' phút' : 'Thôi hẹn'; if (!m) b.id = 'henThoi';
+  b.onclick = () => { hen = m && Date.now() + m * 60000; henCho = 0; if (henVol < 1) { henVol = 1; push(); } if (AND) LoaAnd.hen(!!m); $('henBox').hidden = true; $('hen').setAttribute('aria-expanded', false); say(); henVe(); }; $('henBox').append(b);
+}
+$('hen').onclick = () => { const an = $('henBox').hidden = !$('henBox').hidden; $('hen').setAttribute('aria-expanded', !an); henVe(); };
+setInterval(henNhip, 1000); henVe();
 $('bypass').onclick = () => { bypass = !bypass; $('bypass').setAttribute('aria-pressed', bypass); $('bypass').textContent = bypass ? 'Đang nghe tiếng gốc' : 'Nghe tiếng gốc'; push(); };
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
@@ -752,6 +805,7 @@ function show() {
   $('filmBox').hidden = !(laPhim(S.preset) || !S.preset && (S.vom || S.thoai || S.rung)); // kéo tay thì bảng phim vẫn mở
   $('about').textContent = AND && !list.length && S.preset === 'Tự động' ? 'Dùng cho mọi loại nhạc: trầm dày, giọng rõ, sáng vừa phải.' : ABOUT[S.preset] || 'Bạn đang chỉnh tay. Bấm một thể loại để ứng dụng tự chỉnh lại.';
   $('theoTen').setAttribute('aria-pressed', !!S.theoTen); $('theoTen').textContent = `Tự chọn thể loại: ${S.theoTen ? 'Bật' : 'Tắt'}`; tenNote();
+  $('day').setAttribute('aria-pressed', !!S.day); $('day').textContent = `Nghe nhỏ vẫn đầy: ${S.day ? 'Bật' : 'Tắt'}`;
   $('auto').setAttribute('aria-pressed', !!S.auto); $('auto').textContent = `Tự cân theo từng bài: ${S.auto ? 'Bật' : 'Tắt'}`;
   const N = { bass: 'trầm', voice: 'giọng', treble: 'sáng', width: 'rộng', punch: 'lực trống' }, w = Object.entries(S.taste).filter(([, v]) => v).map(([k, v]) => `${N[k]} ${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString('vi')}${k === 'width' || k === 'punch' ? '%' : ' dB'}`);
   $('ttDone').textContent = tt ? 'Mở một bài bạn thuộc, nghe đoạn điệp khúc, bấm qua lại hai mẫu rồi chọn.' : w.length ? `Đang theo gu của bạn: ${w.join(', ')}. Áp dụng cho mọi thể loại.` : '';
@@ -841,6 +895,11 @@ function theLoai(ten, ca = '', dia = '') {
 // giuTay: bài mà người nghe tự bấm thể loại khác, giữ tới khi sang bài mới. tuDat: thể loại hiện tại do ứng dụng chọn
 let baiNay = '', baiThem = [], ytDa = '', baiCho = '', baiLuc = 0, giuTay = '', tuDat = '';
 function tayChon() { giuTay = baiNay; tuDat = ''; }
+// nhớ thể loại người nghe tự bấm: theo bài, và theo ca sĩ cho những bài mà tên không nói lên thể loại
+const khoaBai = t => { const k = khongDau(t).slice(0, 80); return k.length > 3 ? k : ''; };
+function ghiNho(o, k, n) { if (!k) return; delete o[k]; o[k] = n; for (const x of Object.keys(o).slice(0, -150)) delete o[x]; }
+function nhoBai(n) { if (!S.theoTen || !baiNay || n === 'Nguyên bản') return; ghiNho(S.nho, khoaBai(baiNay), n); ghiNho(S.nhoCa, khoaBai(baiThem[0] || ''), n); tenNote(); }
+const daNho = (o, t) => { const n = o[khoaBai(t || '')]; return PRESETS[n] ? n : ''; };
 function baiMoi(ten, them = []) {
   if (ten === baiNay && (!them.join('') || them.join('|') === baiThem.join('|'))) return;
   if (ten !== baiNay) giuTay = ''; baiNay = ten; baiThem = them; datTheoTen();
@@ -848,7 +907,7 @@ function baiMoi(ten, them = []) {
 function datTheoTen() {
   if (!S.theoTen || !baiNay || giuTay === baiNay || !S.preset || S.preset === 'Nguyên bản' || tt || ca || thu || measuring) return tenNote();
   // không nhận ra: bài sau thường cùng loại nên giữ; riêng kiểu quá riêng (phim, nói chuyện, nhạc sàn) mà do ứng dụng tự chọn thì về Tự động
-  const n = theLoai(baiNay, ...baiThem) || (tuDat && tuDat === S.preset && /^(Xem phim|Phim|Nói|DJ|EDM|Rap|Rock)/.test(tuDat) ? 'Tự động' : '');
+  const n = daNho(S.nho, baiNay) || theLoai(baiNay, ...baiThem) || daNho(S.nhoCa, baiThem[0]) || (tuDat && tuDat === S.preset && /^(Xem phim|Phim|Nói|DJ|EDM|Rap|Rock)/.test(tuDat) ? 'Tự động' : '');
   if (n && n !== S.preset) { tuDat = n; pick(n); } else tenNote();
 }
 const TENAPP = [[/loaxin|webview/i, 'YouTube'], [/spotify/i, 'Spotify'], [/zing/i, 'Zing MP3'], [/edge/i, 'Edge'], [/coccoc/i, 'Cốc Cốc'], [/chrome/i, 'Chrome'], [/firefox|308046B0AF4A39CB/i, 'Firefox'], [/zunemusic|zunevideo|media ?player/i, 'Media Player'], [/nhaccuatui|nct/i, 'NhacCuaTui'], [/tiktok/i, 'TikTok'], [/vlc/i, 'VLC']];
@@ -857,8 +916,9 @@ function ngheTen(ten, them = []) { // tên trang YouTube đổi vài lần lúc 
   const ma = [ten, ...them].join('|'); if (ma !== baiCho) { baiCho = ma; baiLuc = Date.now(); } else if (Date.now() - baiLuc > 1000) { if (ten === nat?.yt?.bai) ytDa = ten; baiMoi(ten, them); }
 }
 function tenNote() {
-  $('tenNote').textContent = !S.theoTen || !baiNay ? '' : !S.preset ? 'Bạn đang chỉnh tay nên ứng dụng không tự đổi thể loại. Bấm một thể loại bất kỳ để dùng lại.' : !tuDat || tuDat !== S.preset ? '' :
-    tuDat === 'Tự động' ? 'Tên bài không cho biết thể loại nên dùng kiểu Tự động.' : theLoai(baiNay, ...baiThem) === tuDat ? `Nhận ra từ ${theLoai(baiNay) === tuDat ? 'tên bài' : 'ca sĩ, kênh nhạc'}: ${tuDat}. Chưa đúng thì bấm thể loại khác, ứng dụng giữ lựa chọn đó cho bài này.` : `Tên bài không cho biết thể loại nên giữ kiểu của bài trước: ${tuDat}.`;
+  const cu = daNho(S.nho, baiNay), ca = daNho(S.nhoCa, baiThem[0]);
+  $('tenNote').textContent = !S.theoTen || !baiNay ? '' : S.preset && cu === S.preset ? giuTay === baiNay ? `Đã nhớ: lần sau gặp bài này, ứng dụng tự chọn ${cu}.` : `Lần trước bạn chọn ${cu} cho bài này nên ứng dụng dùng lại.` : !S.preset ? 'Bạn đang chỉnh tay nên ứng dụng không tự đổi thể loại. Bấm một thể loại bất kỳ để dùng lại.' : !tuDat || tuDat !== S.preset ? '' :
+    !theLoai(baiNay, ...baiThem) && ca === tuDat ? `Bạn từng chọn ${ca} cho ca sĩ này nên ứng dụng dùng lại.` : tuDat === 'Tự động' ? 'Tên bài không cho biết thể loại nên dùng kiểu Tự động.' : theLoai(baiNay, ...baiThem) === tuDat ? `Nhận ra từ ${theLoai(baiNay) === tuDat ? 'tên bài' : 'ca sĩ, kênh nhạc'}: ${tuDat}. Chưa đúng thì bấm thể loại khác, ứng dụng giữ lựa chọn đó cho bài này.` : `Tên bài không cho biết thể loại nên giữ kiểu của bài trước: ${tuDat}.`;
 }
 $('theoTen').onclick = () => { S.theoTen = S.theoTen ? 0 : 1; giuTay = ''; show(); if (S.theoTen) datTheoTen(); };
 
@@ -882,10 +942,11 @@ function ttEnd() { tt = null; trial = null; trialVol = 1; $('tt').hidden = true;
 $('taste').onclick = () => { if (measuring) return; if (ca) caEnd(); if (thu) thuEnd(); if (tt) return ttEnd(); if (S.preset === 'Nguyên bản') pick('Tự động'); if (bypass) $('bypass').click(); tt = { n: 0, t: {} }; $('tt').hidden = false; ask(); show(); };
 document.querySelectorAll('#tt [data-t]').forEach(b => b.onclick = () => hear(+b.dataset.t));
 $('ttPick').onclick = () => answer(tt.opt[tt.i]); $('ttSame').onclick = () => answer(); $('ttStop').onclick = ttEnd;
+$('day').onclick = () => { S.day = S.day ? 0 : 1; show(); };
 $('auto').onclick = () => { S.auto = S.auto ? 0 : 1; show(); };
 const laPhim = n => n === 'Xem phim' || n.startsWith('Phim ');
 for (const n in PRESETS) {
-  const add = (to, t) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.dataset.n = n; b.onclick = () => { tayChon(); pick(n); }; $(to).append(b); };
+  const add = (to, t) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.dataset.n = n; b.onclick = () => { tayChon(); pick(n); nhoBai(n); }; $(to).append(b); };
   if (!laPhim(n) || n === 'Xem phim') add('presets', n); if (laPhim(n)) add('kinds', n === 'Xem phim' ? 'Mọi phim' : n[5].toUpperCase() + n.slice(6));
 }
 function setMode(m) { S.mode = m; if (PRESETS[S.preset]) return pick(S.preset); Object.assign(S, MODES[m][0]); show(); }
@@ -1182,29 +1243,31 @@ for (const [t, p = t] of YT) { const b = document.createElement('button'); b.cla
 ytNote();
 
 /* ---- bản Windows: nhận trạng thái từ bộ máy ---- */
+let andTrong = null;
 function natLayout() {
   if (!NAT) return;
-  const empty = !list.length; for (const id of ['prev', 'play', 'next', 'seek']) $(id).hidden = empty; $('spacer').hidden = !empty;
-  if (AND) { $('auto').hidden = $('autoNote').hidden = empty; $('riengNote').hidden = !empty; for (const k of RIENG) ui[k].el.hidden = empty; if (ui.eq) show(); }
+  const empty = !list.length, chuyen = !ngoai || !(AND && nat.yt); $('play').hidden = empty && !ngoai; $('prev').hidden = $('next').hidden = empty && !ngoai || !chuyen; $('seek').hidden = empty || ngoai; $('spacer').hidden = !$('seek').hidden; label();
+  if (AND && andTrong !== empty) { andTrong = empty; $('auto').hidden = $('autoNote').hidden = empty; $('riengNote').hidden = !empty; for (const k of RIENG) ui[k].el.hidden = empty; if (ui.eq) show(); }
 }
 if (NAT) {
   for (const id of ['capture', 'apoBox']) $(id).hidden = true;
   $('open').textContent = 'Mở file nhạc'; $('open').classList.remove('main'); $('title').textContent = 'Đang chuẩn bị…'; natLayout();
-  let err = '', lost;
+  let err = '', lost, henLuc = 0;
   const nhan = d => {
     clearTimeout(lost); nat = d; const { on, apps, chung } = nat.st, x = AND && !chung ? on ? 'Máy này chỉ cho chỉnh riêng từng ứng dụng nhạc, nên một số ứng dụng như YouTube có thể không được chỉnh.' : 'Máy này không cho chỉnh âm chung cho mọi ứng dụng. Loa Xịn sẽ tự nhận từng ứng dụng nhạc khi bạn mở nhạc. File mở ngay trong Loa Xịn vẫn được xử lý đầy đủ.' : nat.st.err || '';
     if (x !== err) say(err = x);
-    follow(nat.dev); const v = nat.vol; $('volNote').hidden = AND || !(v >= 0 && v < .6) || S.mode === 'small'; // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
-    if (v < .6) $('volNote').textContent = `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`;
+    follow(nat.dev); if (xemNho()) push(); const v = nat.vol; $('volNote').hidden = nhoK < .1 && (AND || !(v >= 0 && v < .6) || S.mode === 'small'); // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
+    const vt = nhoK >= .1 ? `Đang vặn nhỏ nên ứng dụng tự thêm trầm và sáng cho nhạc vẫn đầy.` : `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`; if ($('volNote').textContent !== vt) $('volNote').textContent = vt;
     if (!AND) xemYT(nat.yt);
+    nutNhac(); if (Date.now() - henLuc > 500) { henLuc = Date.now(); henNhip(); }
     if (!cap && (AND || audio.paused)) { // Windows cho biết tên bài đang phát ở mọi ứng dụng; không có thì lấy tên trang YouTube, chỉ khi nó vừa đổi
-      if (nat.bai) ngheTen(nat.bai.ten, [nat.bai.ca || '', nat.bai.dia || '']); else if (nat.yt?.bai && nat.yt.bai !== ytDa) ngheTen(nat.yt.bai);
+      if (nat.bai && !nat.bai.dung) ngheTen(nat.bai.ten, [nat.bai.ca || '', nat.bai.dia || '']); else if (nat.yt?.bai && nat.yt.bai !== ytDa) ngheTen(nat.yt.bai);
     }
     if (AND) { $('nenBox').hidden = !!nat.nen; $('hinhMo').hidden = !!nat.hinh; }
     const coYT = nat.yt && !nat.yt.loi; $('ytDong').hidden = !coYT; $('ytMo').textContent = coYT ? AND || nat.yt.trong ? 'Xem to' : 'Đưa YouTube lên trước' : 'Mở YouTube';
     if (!audio.paused) return;
-    const nb = nat.bai, bai = on && apps && (nb ? nb.ten + (nb.ca && !nb.ten.includes(nb.ca) ? ' – ' + nb.ca : '') : nat.yt?.bai);
-    if (bai) { const app = nb ? TENAPP.find(([r]) => r.test(nb.app || ''))?.[1] : 'YouTube'; $('title').textContent = bai; $('time').textContent = (app ? app + ', đ' : 'Đ') + 'ang xử lý'; return; }
+    const nb = nat.bai, bai = on && (apps || nb?.dung) && (nb ? nb.ten + (nb.ca && !nb.ten.includes(nb.ca) ? ' – ' + nb.ca : '') : nat.yt?.bai);
+    if (bai) { const app = nb ? TENAPP.find(([r]) => r.test(nb.app || ''))?.[1] : 'YouTube'; $('title').textContent = bai; $('time').textContent = (app ? app + ', đ' : 'Đ') + (nb?.dung ? 'ang tạm dừng' : 'ang xử lý'); return; }
     if (AND) { $('title').textContent = !on ? 'Đang chờ ứng dụng nhạc' : bypass || phang(params()) ? 'Đang để tiếng gốc' : 'Đang chỉnh âm toàn máy'; $('time').textContent = apps ? 'Đang phát' : 'Hãy mở nhạc ở bất kỳ đâu'; return; }
     $('title').textContent = on ? 'Đang xử lý mọi âm thanh trên máy' : x ? 'Chưa xử lý được toàn máy' : 'Đang chuẩn bị…';
     $('time').textContent = on ? (apps ? `${apps} ứng dụng đang phát` : 'Hãy mở nhạc ở bất kỳ đâu') : '';

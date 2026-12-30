@@ -176,6 +176,12 @@ final class Trang {
         }
 
         @JavascriptInterface
+        public void nhac(String viec) { chinh.post(() -> dv.nhac(viec)); }
+
+        @JavascriptInterface
+        public void hen(boolean co) { chinh.post(() -> dv.hen(co)); }
+
+        @JavascriptInterface
         public void choHinh() { chinh.post(() -> { if (ManHinh.dangMo != null) ManHinh.dangMo.xinMicro(ok -> dv.guiTrangThai()); }); }
 
         @JavascriptInterface
