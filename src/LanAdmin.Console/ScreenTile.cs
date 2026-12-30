@@ -14,6 +14,7 @@ internal sealed class ScreenTile : Panel
     private readonly CancellationTokenSource _closed = new();
     private DiscoveredAgent _agent;
     private bool? _online;
+    private bool _needFrame; // Ảnh đã bị xóa: phải mở phiên mới để agent gửi lại đủ.
 
     public ScreenTile(DiscoveredAgent agent, ScreensPage page, SemaphoreSlim slots, Func<string> password,
         Action<DiscoveredAgent> open, Func<DiscoveredAgent, ContextMenuStrip> menu)
@@ -58,6 +59,7 @@ internal sealed class ScreenTile : Panel
         _picture.Image?.Dispose();
         _picture.Image = null;
         _state.Text = text;
+        _needFrame = true;
     }
 
     public async Task WatchAsync()
@@ -70,6 +72,11 @@ internal sealed class ScreenTile : Panel
             while (!ct.IsCancellationRequested)
             {
                 var delay = TimeSpan.FromSeconds(_page.Interval);
+                if (!_page.Paused && _online != false && !_page.InView(this))
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(1), ct); // Ô bị cuộn khuất: chưa cần chụp.
+                    continue;
+                }
                 if (_page.Paused || _online == false)
                 {
                     client?.Dispose(); // Không giữ phiên khi không xem, để máy kia tắt dải báo.
@@ -82,6 +89,12 @@ internal sealed class ScreenTile : Panel
                 {
                     var agent = _agent;
                     var password = _password();
+                    if (_needFrame)
+                    {
+                        client?.Dispose();
+                        client = null;
+                        _needFrame = false;
+                    }
                     // Task.Run: tạo khóa từ mật khẩu tốn CPU, không để treo giao diện.
                     client ??= await Task.Run(() => AgentClient.ConnectAsync(agent.Address, agent.Port, password, ct), ct);
                     var data = await client.SendAsync(Command.Screenshot, _page.ThumbnailWidth.ToString(), ct);

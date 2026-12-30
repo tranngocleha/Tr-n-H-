@@ -80,9 +80,17 @@ public final class AgentServer implements AutoCloseable {
                 plain.setSoTimeout(0);
                 session = remote.getHostAddress();
                 actions.sessionChanged(session, true);
+                byte[] lastScreen = null; // Băm ảnh đã gửi: màn hình không đổi thì không gửi lại.
                 while (!listener.isClosed()) {
                     Packet request = Packet.read(socket.getInputStream(), Packet.MAX_FRAME);
-                    Packet.write(socket.getOutputStream(), execute(request));
+                    Packet reply = execute(request);
+                    if (request.command == Command.SCREENSHOT) {
+                        byte[] hash = reply.command == Command.OK && reply.data != null
+                                ? MessageDigest.getInstance("SHA-256").digest(reply.data) : null;
+                        if (hash != null && MessageDigest.isEqual(hash, lastScreen)) reply = new Packet(Command.OK, null, null);
+                        lastScreen = hash;
+                    }
+                    Packet.write(socket.getOutputStream(), reply);
                 }
             }
         } catch (IOException | GeneralSecurityException e) {

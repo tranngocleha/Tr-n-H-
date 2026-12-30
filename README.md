@@ -147,6 +147,10 @@ Bản **Cài cố định** tự chạy lúc đăng nhập với quyền cao nh�
 
 Tick máy rồi bấm **Xóa máy đã tick** (hoặc **Menu** trên ảnh máy). Máy không hiện lại khi quét; khôi phục trong mục **Đơn vị** bằng cách xóa dòng ở ô "Máy đã xóa". Đây chỉ là ẩn trên bảng điều khiển này: muốn dừng hẳn thì gỡ agent trên máy (Windows: biểu tượng khiên, **Gỡ agent**; tablet: mở LanAdmin Agent, **Gỡ quản lý**).
 
+## Tiết kiệm băng thông khi xem màn hình
+
+Màn hình không đổi thì agent không gửi lại ảnh, và ô ảnh bị cuộn khuất không được chụp. Cần cập nhật cả agent và bảng điều khiển; bản cũ và mới vẫn dùng chung được.
+
 ## Bảo mật
 
 - Bảng điều khiển chỉ lưu khóa suy ra từ mật khẩu (`%LOCALAPPDATA%\LanAdmin\console.json`), sai 5 lần thì tự đóng. Quên mật khẩu thì xóa file này rồi đặt lại; làm vậy không cho thêm quyền gì trên agent vì agent vẫn đòi đúng mật khẩu.
