@@ -177,6 +177,7 @@ type Engine struct {
 	ra                 [3]*delay
 	vs                 [2]biquad
 	vd                 [2]*delay
+	mo                 float64 // bản thu này gần như chỉ có một kênh tới mức nào
 	va                 [2][2]*delay
 	tb                 [2][2]biquad
 	tpk                biquad
@@ -308,6 +309,9 @@ func (e *Engine) adapt(s [4]float64, N int) {
 		e.aT = 0
 	}
 	c, on, k := &e.AutoGain, e.p[Auto], dt/.8
+	if e.tm > 1e-6 {
+		e.mo += (math.Max(0, math.Min(1, (-14-10*math.Log10(e.ts/e.tm+1e-9))/8)) - e.mo) * dt / 3
+	}
 	if e.aT > 1 || on == 0 {
 		B := 10 * math.Log10(A[1]+1e-12)
 		for j, x := range [3]float64{A[0], A[2], A[3]} {
@@ -517,7 +521,7 @@ func (e *Engine) Process(L, R []float64) {
 		sd := e.shp.run((l-r)*.5) * v(Width)
 		l += sd
 		r -= sd
-		vs, vg := e.vs[1].run(e.vs[0].run(side0)), v(Vom)*(.4+.1*v(smallAmt))
+		vs := e.vs[1].run(e.vs[0].run(side0*v(Vom)*(.4+.1*v(smallAmt)) + mono*e.mo*math.Min(.48, 1.35*v(Width))))
 		for c := range e.vd {
 			y := e.vd[c].run(vs)
 			for _, A := range e.va[c] {
@@ -527,9 +531,9 @@ func (e *Engine) Process(L, R []float64) {
 				y = o + .5*u
 			}
 			if c == 0 {
-				l += y * vg
+				l += y
 			} else {
-				r -= y * vg
+				r -= y
 			}
 		}
 		// hai loa sát nhau: khử tiếng lọt sang tai bên kia

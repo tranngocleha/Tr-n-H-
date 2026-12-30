@@ -40,7 +40,7 @@ final class KhungYT {
         khung = new LinearLayout(m);
         khung.setOrientation(LinearLayout.VERTICAL);
         LinearLayout thanh = new LinearLayout(m);
-        thanh.setBackgroundColor(Color.rgb(0x30, 0x37, 0x3d));
+        thanh.setBackgroundColor(Color.rgb(0x18, 0x1b, 0x24));
         thanh.addView(nut("Quay lại", this::lui), o());
         chinh = nut("Chỉnh âm", () -> chia(!chia));
         thanh.addView(chinh, o());

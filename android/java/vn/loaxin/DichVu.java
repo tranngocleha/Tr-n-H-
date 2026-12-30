@@ -234,6 +234,7 @@ public final class DichVu extends Service {
         hien = co;
         chinh.removeCallbacks(nhip);
         if (co) chinh.post(nhip); else dungHinh();
+        if (trang != null) trang.lenh("eqNghi(" + !co + ")");
     }
 
     private final Runnable nhip = new Runnable() {
@@ -256,7 +257,7 @@ public final class DichVu extends Service {
                     .put("vol", am.getStreamVolume(AudioManager.STREAM_MUSIC) / (double) Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)))
                     .put("hinh", hinh != null).put("nen", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()));
             if (ManHinh.dangMo != null && ManHinh.dangMo.yt != null) o.put("yt", new JSONObject().put("bai", ManHinh.dangMo.yt.bai()));
-            if (hinh != null) o.put("b", nhac ? pho() : null);
+            if (hinh != null && nhac) pho(o);
             trang.gui(o.toString());
         } catch (JSONException e) {
             Log.w("LoaXin", "trạng thái", e);
@@ -282,18 +283,25 @@ public final class DichVu extends Service {
     }
 
     /** 80 dải từ 20 Hz tới 20 kHz, theo dB, cùng kiểu với bản Windows. */
-    private JSONArray pho() {
+    private void pho(JSONObject o) throws JSONException {
         int n = hinh.getCaptureSize();
         byte[] x = new byte[n];
-        if (hinh.getFft(x) != Visualizer.SUCCESS) return null;
+        if (hinh.getFft(x) != Visualizer.SUCCESS) return;
         double hz = hinh.getSamplingRate() / 1000. / n;
-        JSONArray a = new JSONArray();
+        JSONArray a = new JSONArray(), tb = new JSONArray(); // a: đỉnh từng dải, để vẽ; tb: năng lượng trung bình, để tự chỉnh Equalizer (Visualizer nghe tiếng trước khi chỉnh)
         for (int i = 0; i < 80; i++) {
             double tu = 20 * Math.pow(1000, i / 80.) / hz, toi = 20 * Math.pow(1000, (i + 1) / 80.) / hz, v = 0;
             int k0 = (int) Math.max(1, Math.round(tu));
-            for (int k = k0; k <= Math.max(k0, toi) && k < n / 2; k++) v = Math.max(v, Math.hypot(x[2 * k], x[2 * k + 1]));
+            double s = 0;
+            int dem = 0;
+            for (int k = k0; k <= Math.max(k0, toi) && k < n / 2; k++, dem++) {
+                double m = Math.hypot(x[2 * k], x[2 * k + 1]);
+                v = Math.max(v, m);
+                s += m * m;
+            }
+            tb.put((int) Math.round(10 * Math.log10(s / Math.max(1, dem) / 16384 + 1e-14)) - 12);
             a.put((int) (20 * Math.log10(v / 128 + 1e-4)) - 12);
         }
-        return a;
+        o.put("b", a).put("v", tb);
     }
 }

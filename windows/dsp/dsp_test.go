@@ -15,7 +15,7 @@ const d=new LoaXin(48000),out=[];let s=1;
 const P=JSON.parse(process.argv[1]);
 for(let b=0;b<1200;b++){ if(b%300===0)d.set(P[b/300]);
  const l=new Float64Array(128),r=new Float64Array(128),ol=new Float64Array(128),or=new Float64Array(128);
- for(let i=0;i<128;i++){const n=b*128+i;s=s*16807%2147483647;const z=s/2147483647*2-1;const a=n%24000<12000?.8:.1;l[i]=a*(Math.sin(n*.0065)*.6+Math.sin(n*.13)*.2+z*.2);r[i]=a*(Math.sin(n*.0065)*.6+Math.sin(n*.09)*.2-z*.1)}
+ for(let i=0;i<128;i++){const n=b*128+i;s=s*16807%2147483647;const z=s/2147483647*2-1;const a=n%24000<12000?.8:.1;l[i]=a*(Math.sin(n*.0065)*.6+Math.sin(n*.13)*.2+z*.2);r[i]=b>=600&&b<900?l[i]:a*(Math.sin(n*.0065)*.6+Math.sin(n*.09)*.2-z*.1)}
  d.process(l,r,ol,or);if(b%9===0)for(let i=0;i<128;i+=16)out.push(ol[i],or[i])}
 console.log(JSON.stringify(out))`
 
@@ -71,6 +71,9 @@ func TestGiongBanJS(t *testing.T) {
 			}
 			l[i] = a * (math.Sin(x*.0065)*.6 + math.Sin(x*.13)*.2 + z*.2)
 			r[i] = a * (math.Sin(x*.0065)*.6 + math.Sin(x*.09)*.2 - z*.1)
+			if b >= 600 && b < 900 { // đoạn này là bản thu một kênh
+				r[i] = l[i]
+			}
 		}
 		e.Process(l, r)
 		if b%9 == 0 {

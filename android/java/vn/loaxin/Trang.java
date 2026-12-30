@@ -48,7 +48,7 @@ final class Trang {
     private void tao(boolean trong) {
         san = false;
         web = new WebView(khung);
-        web.setBackgroundColor(Color.rgb(0x30, 0x37, 0x3d));
+        web.setBackgroundColor(Color.rgb(0x0f, 0x11, 0x17));
         web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -101,7 +101,7 @@ final class Trang {
                 return true;
             }
         });
-        if (trong) web.loadDataWithBaseURL(null, "<body style='font:18px sans-serif;padding:24px;background:#d3d7da'>Không hiện được giao diện. Hãy cập nhật Android System WebView trong CH Play rồi mở lại. Bộ chỉnh âm vẫn đang chạy với mức lần trước.", "text/html", "utf-8", null); else web.loadUrl(GOC);
+        if (trong) web.loadDataWithBaseURL(null, "<body style='font:18px sans-serif;padding:24px;background:#0f1117;color:#f2f1ee'>Không hiện được giao diện. Hãy cập nhật Android System WebView trong CH Play rồi mở lại. Bộ chỉnh âm vẫn đang chạy với mức lần trước.", "text/html", "utf-8", null); else web.loadUrl(GOC);
     }
 
     private byte[] trang() {

@@ -63,6 +63,7 @@ type engine struct {
 	dev    loa.Guess // thiết bị đang phát
 	vol    float64   // âm lượng Windows 0..1, -1 = không đọc được
 	spec   [specN]float64
+	vao    [specN]float64 // tiếng chưa xử lý, để tự chỉnh Equalizer
 	specI  int
 	rate   int
 	smooth [specN / 2]float64
@@ -298,7 +299,7 @@ func (e *engine) play(en, dev *w.Obj, gain, limit float64) error {
 func (e *engine) renderer(out *w.Stream, p *pipe.Pipe) func() error {
 	const N = 128
 	proc := dsp.New(float64(out.Rate))
-	var l, r [N]float64
+	var l, r, vao [N]float64
 	pos := N
 	goal := min(out.Buf, out.Rate/50+N) // giữ khoảng 20 ms chờ phát
 	return func() error {
@@ -320,6 +321,9 @@ func (e *engine) renderer(out *w.Stream, p *pipe.Pipe) func() error {
 					}
 					e.mu.Unlock()
 					p.Pull(l[:], r[:])
+					for j := range l {
+						vao[j] = (l[j] + r[j]) / 2
+					}
 					proc.Process(l[:], r[:])
 					e.mu.Lock()
 					m := &proc.M
@@ -328,6 +332,7 @@ func (e *engine) renderer(out *w.Stream, p *pipe.Pipe) func() error {
 					e.auto = proc.AutoGain
 					for j := range l {
 						e.spec[e.specI] = (l[j] + r[j]) / 2
+						e.vao[e.specI] = vao[j]
 						e.specI = (e.specI + 1) % specN
 					}
 					e.mu.Unlock()
@@ -572,17 +577,19 @@ func bringBack() {
 
 /* ---- phổ cho màn hình ---- */
 
-func (e *engine) snapshot() (st status, m dsp.Meter, auto [5]float64, bands []int) {
-	x := make([]complex128, specN)
+func (e *engine) snapshot() (st status, m dsp.Meter, auto [5]float64, bands, vao []int) {
+	x, y := make([]complex128, specN), make([]complex128, specN)
 	e.mu.Lock()
 	st, m, auto, e.meter = e.st, e.meter, e.auto, dsp.Meter{G: 1}
 	rate := float64(e.rate)
 	for i := range x {
 		z := 2 * math.Pi * float64(i) / specN
-		x[i] = complex(e.spec[(e.specI+i)%specN]*(.42-.5*math.Cos(z)+.08*math.Cos(2*z)), 0)
+		cua, j := .42-.5*math.Cos(z)+.08*math.Cos(2*z), (e.specI+i)%specN
+		x[i], y[i] = complex(e.spec[j]*cua, 0), complex(e.vao[j]*cua, 0)
 	}
 	e.mu.Unlock()
-	fft(x)
+	dsp.FFT(x)
+	dsp.FFT(y)
 	for i := range e.smooth {
 		e.smooth[i] = e.smooth[i]*.7 + cmplx.Abs(x[i])/specN*.3
 	}
@@ -601,30 +608,5 @@ func (e *engine) snapshot() (st status, m dsp.Meter, auto [5]float64, bands []in
 		}
 		bands[i] = int(20 * math.Log10(v+1e-10))
 	}
-	return
-}
-
-func fft(a []complex128) {
-	n := len(a)
-	for i, j := 1, 0; i < n; i++ {
-		b := n >> 1
-		for ; j&b != 0; b >>= 1 {
-			j ^= b
-		}
-		j ^= b
-		if i < j {
-			a[i], a[j] = a[j], a[i]
-		}
-	}
-	for s := 2; s <= n; s <<= 1 {
-		st := cmplx.Rect(1, -2*math.Pi/float64(s))
-		for i := 0; i < n; i += s {
-			t := complex(1, 0)
-			for k := 0; k < s/2; k++ {
-				u, v := a[i+k], a[i+k+s/2]*t
-				a[i+k], a[i+k+s/2] = u+v, u-v
-				t *= st
-			}
-		}
-	}
+	return st, m, auto, bands, dsp.PhoTB(y, rate, bandsN)
 }

@@ -5,110 +5,132 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Loa Xịn – bộ xử lý âm thanh</title>
 <style>
+@property --c1{syntax:'<color>';inherits:true;initial-value:#ff9d5c}
+@property --c2{syntax:'<color>';inherits:true;initial-value:#ffd9a0}
 :root{
-  --room:#30373d; --metal:#d3d7da; --metal-hi:#e9ecee; --metal-lo:#b4babf;
-  --ink:#1b2125; --ink-2:#4a545b; --mo:#a9a6a0; --amber:#ffb547;
-  color-scheme:light;
+  --room:#0f1117; --o:#181b24; --o2:#232834; --vien:#ffffff17; --rang:#0a0c11;
+  --ink:#f2f1ee; --ink-2:#a9afbd; --mo:#b3b1ac; --c1:#ff9d5c; --c2:#ffd9a0; --den:#14151a;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--room);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;padding:20px 16px 40px}
+body{margin:0;background:var(--room);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;padding:20px 16px 48px;transition:--c1 .7s,--c2 .7s}
 button,input,select{font:inherit;color:inherit}
-:focus-visible{outline:3px solid #0a84b5;outline-offset:2px}
-.amp{max-width:1080px;margin:auto;background:repeating-linear-gradient(90deg,#fff1 0 1px,#0000 1px 3px),linear-gradient(var(--metal-hi),var(--metal) 30%,var(--metal-lo));border-radius:10px;padding:20px;box-shadow:0 1px 0 #fff inset,0 18px 40px #0007}
-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-h1{font-size:24px;font-weight:600;letter-spacing:-.01em;margin:0;margin-right:auto}
-h2{font-size:15px;font-weight:600;margin:0}
-.btn{background:linear-gradient(#fff,#dfe3e5);border:1px solid #8c959b;border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer}
-.btn:hover{background:#fff}
-.btn.main,.btn[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.glass{background:radial-gradient(120% 130% at 50% 45%,#191a21,#0b0c10 62%);color:#f3efe8;border-radius:8px;padding:14px 16px;position:relative;height:400px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 0 0 1px #000,0 2px 14px #000c inset}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* ánh đèn sau lưng: sáng lên theo tiếng trầm, màu theo thể loại */
+#anh{position:fixed;inset:-12%;z-index:-1;pointer-events:none;opacity:.35;will-change:opacity,transform;background:radial-gradient(48% 42% at 18% 8%,var(--c1),#0000),radial-gradient(44% 46% at 88% 34%,var(--c2),#0000),radial-gradient(60% 34% at 45% 104%,var(--c1),#0000)}
+.amp{max-width:1080px;margin:auto}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0;margin-right:auto;display:flex;align-items:center;gap:12px}
+#logo{display:flex;align-items:center;gap:3px;height:30px}#logo i{width:5px;height:30px;border-radius:3px;background:linear-gradient(var(--c2),var(--c1));transform:scaleY(.3);will-change:transform}
+h2{font-size:19px;font-weight:650;letter-spacing:-.01em;margin:0}
+h3{color:var(--ink-2)}
+.btn{background:var(--o2);border:1px solid var(--vien);border-radius:12px;padding:8px 16px;min-height:42px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.btn:hover{background:#303747;border-color:#ffffff33}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.45;cursor:default}
+.btn.main,.btn[aria-pressed=true],.seg button[aria-pressed=true]{background:linear-gradient(100deg,var(--c1),var(--c2));color:var(--den);border-color:#0000;background-origin:border-box;font-weight:650}
+.btn.main:hover,.btn[aria-pressed=true]:hover{filter:brightness(1.08)}
+/* công tắc: chấm sáng khi đang bật */
+.tac.btn{display:inline-flex;align-items:center;gap:10px}.tac::before{content:"";width:10px;height:10px;border-radius:50%;background:#59606f;flex:none;transition:.2s}
+.tac.btn[aria-pressed=true]{background:var(--o2);color:var(--ink);border-color:var(--c1);font-weight:inherit}.tac[aria-pressed=true]::before{background:var(--c1);box-shadow:0 0 10px var(--c1)}
+.tac.btn[aria-pressed=true]:hover{background:#303747;filter:none}
+.glass{background:radial-gradient(120% 130% at 50% 45%,#191a21,#0b0c10 62%);color:#f3efe8;border-radius:22px;padding:18px 22px;position:relative;height:430px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 0 0 1px var(--vien),0 24px 60px #0009}
 .now{display:flex;gap:16px;align-items:baseline;justify-content:space-between}
-#title{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#title{font-size:24px;font-weight:650;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #time,.val,.num{font-variant-numeric:tabular-nums}
 #time{color:var(--mo);white-space:nowrap}
-#scope{position:absolute;inset:0;width:100%;height:100%;border-radius:8px}
+#scope{position:absolute;inset:0;width:100%;height:100%;border-radius:22px}
 .now,.duoi{position:relative;text-shadow:0 1px 6px #000}
-#cong{display:block;width:100%;height:120px;margin-top:12px}
 .duoi{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;font-size:13px;color:var(--mo)}
 #hinh{display:flex;gap:4px;margin-right:auto}
-#hinh button{border:0;background:none;color:var(--mo);border-radius:6px;padding:8px 12px;min-height:36px;cursor:pointer}
-#hinh button:hover{color:#fff}#hinh button[aria-pressed=true]{background:#ffffff1f;color:#fff}
-.glass :focus-visible{outline-color:#fff}
+#hinh button{border:0;background:none;color:var(--mo);border-radius:10px;padding:8px 14px;min-height:38px;cursor:pointer}
+#hinh button:hover{color:#fff}#hinh button[aria-pressed=true]{background:#ffffff24;color:#fff}
 .muc{display:grid;grid-template-columns:auto 110px;gap:4px 8px;align-items:center;line-height:1}
-.bar{height:4px;background:#ffffff1a;border-radius:2px;overflow:hidden}
-.bar i{display:block;height:100%;background:#f3efe8;transform:scaleX(0);transform-origin:left}
-.den{display:flex;align-items:center;gap:7px}.den i{width:9px;height:9px;border-radius:50%;background:var(--amber);opacity:.18}
-.transport{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 20px}
-.transport .btn{min-width:44px}
-#yt{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-#ytQ{flex:1 1 260px;min-width:0;min-height:44px;padding:8px 14px;border:1px solid #6d777e;border-radius:6px;background:#fff}
-#ytQ::placeholder{color:#5d676e}
-.btn.do{background:#c4161c;border-color:#8f0f14;color:#fff}.btn.do:hover{background:#a81217}
-#ytMau{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
-#seek{flex:1 1 200px;accent-color:var(--ink);min-width:120px;height:30px}
-.row{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
-.block{border-top:1px solid #8f989e;box-shadow:0 1px 0 #fff9 inset;padding:16px 0}
-.seg{display:flex;flex-wrap:wrap;border:1px solid #8c959b;border-radius:6px;overflow:hidden}
-.seg button{border:0;background:#eef0f1;padding:9px 14px;min-height:40px;cursor:pointer}
-.seg button+button{border-left:1px solid #8c959b}
-.seg button:focus-visible{outline-offset:-3px}
-#presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px}#presets .btn{min-height:48px;padding:8px 6px}
-#about{font-size:16px;color:var(--ink);margin-top:12px}#autoNote{margin-top:2px;min-height:1.45em}#canBox{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}#devNote .btn{margin-left:10px}#filmBox{margin-top:14px;padding:14px;border:1px solid var(--ink);border-radius:8px}#filmBox h3{margin:0 0 10px}#kinds{margin-bottom:14px}#ca,#thuBox{margin-top:12px;padding:14px;border:1px solid var(--ink);border-radius:8px}#ca p,#thuBox p{margin:0}#ca .row,#thuBox .row{margin-top:10px}#thuHet{min-height:52px;flex:1 1 200px}#volNote{font-size:16px;margin:8px 0 0}#ca [data-c]{min-height:48px;flex:1 1 90px}#devNote{font-size:16px;margin:12px 0 0}#devNote:empty{display:none}#fix{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#fix .btn{min-height:48px;flex:1 1 130px}#fixNote{font-size:16px;margin:12px 0 0}#fixNote .btn{margin-left:10px}#taste{margin-left:auto}#henBox{padding-bottom:18px}#tt{margin-top:12px;padding:14px;border:1px solid var(--ink);border-radius:8px}#tt .row{margin-top:10px}#tt p{margin:0}#ttDone{margin-top:8px}#ttDone:empty{display:none}#ttDone button{margin-left:8px}
+.bar{height:5px;background:#ffffff1a;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c2));transform:scaleX(0);transform-origin:left}
+.den{display:flex;align-items:center;gap:7px}.den i{width:9px;height:9px;border-radius:50%;background:#ffb547;opacity:.18}
+.transport{position:relative;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 20px}
+.transport .btn{min-width:48px;min-height:50px;border-radius:25px}#play{padding:0 30px;font-size:17px}
+#yt{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#ytQ{flex:1 1 260px;min-width:0;min-height:48px;padding:8px 18px;border:1px solid #5f6777;border-radius:14px;background:var(--rang);color:var(--ink)}
+#ytQ::placeholder{color:#a0a6b4}#yt .btn{min-height:48px}
+.btn.do{background:#d3222a;border-color:#0000;color:#fff;font-weight:650}.btn.do:hover{background:#e63a42}
+#ytMau{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}#ytMau .btn{border-radius:21px}
+#seek{flex:1 1 200px;accent-color:var(--c1);min-width:120px;height:30px}
+.row{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
+.block{background:color-mix(in srgb,var(--o) 88%,#0000);border:1px solid var(--vien);border-radius:22px;padding:20px 22px;margin-top:16px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--rang);border:1px solid var(--vien);border-radius:14px;padding:4px}
+.seg button{border:1px solid #0000;background:none;border-radius:10px;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button:hover{background:#ffffff14}
+/* ô thể loại: mỗi dòng nhạc một màu, ô đang chọn nhún theo nhạc */
+#presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;margin-top:16px}
+#presets .btn{--a:#8b93a5;--b:#c5cad6;position:relative;overflow:hidden;min-height:86px;padding:12px 14px;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:8px;text-align:left;font-weight:600;line-height:1.25;background:#262b37;background:linear-gradient(140deg,color-mix(in srgb,var(--a) 42%,#171a22),color-mix(in srgb,var(--b) 13%,#171a22) 78%);color:#fff}
+#presets svg{width:26px;height:26px;fill:none;stroke:var(--b);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#presets .btn:hover{border-color:var(--a);filter:brightness(1.18)}
+#presets .btn[aria-pressed=true]{background:linear-gradient(140deg,var(--a),var(--b)) border-box;color:var(--den);font-weight:700;box-shadow:0 8px 28px color-mix(in srgb,var(--a) 45%,#0000)}#presets .btn[aria-pressed=true] svg{stroke:var(--den)}
+#nhun{position:absolute;right:12px;top:12px;height:26px;display:flex;gap:3px;align-items:flex-end}#nhun i{width:5px;height:26px;border-radius:2px;background:var(--den);transform:scaleY(.15);transform-origin:bottom;will-change:transform}
+#about{font-size:16px;color:var(--ink);margin-top:14px}#autoNote{margin-top:2px;min-height:1.45em}#canBox{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}#devNote .btn{margin-left:10px}
+#filmBox,#ca,#thuBox,#tt{margin-top:14px;padding:16px;border:1px solid var(--c1);border-radius:16px;background:#0003}#filmBox h3{margin:0 0 10px;color:var(--ink)}#kinds{margin-bottom:14px}#ca p,#thuBox p,#tt p{margin:0}#ca .row,#thuBox .row,#tt .row{margin-top:10px}#thuHet{min-height:52px;flex:1 1 200px}#volNote{font-size:16px;margin:8px 0 0}#ca [data-c]{min-height:48px;flex:1 1 90px}#devNote{font-size:16px;margin:12px 0 0}#devNote:empty{display:none}
+#fix{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#fix .btn{min-height:50px;flex:1 1 130px}#fixNote{font-size:16px;margin:12px 0 0}#fixNote .btn{margin-left:10px}#taste{margin-left:auto}#henBox{padding-bottom:4px}#ttDone{margin-top:8px}#ttDone:empty{display:none}#ttDone button{margin-left:8px}
 .hint{color:var(--ink-2);font-size:14px;margin:8px 0 0;max-width:75ch}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:4px 44px;margin-top:16px;align-items:start}
-.ctl h3{font-size:14px;font-weight:600;color:var(--ink-2);margin:0 0 4px}
+.ctl h3{font-size:14px;font-weight:600;margin:0 0 4px}
 .sl{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:0 12px;margin-bottom:12px}
 .sl .top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline}
 .sl label{font-weight:600}
 .step{width:44px;height:44px;padding:0;font-size:22px;line-height:1;touch-action:manipulation;user-select:none}
-.boost{margin-top:0}.boost label{font-size:20px}.boost .val{font-size:20px}.boost .sl{margin-bottom:6px}
-.quick{grid-column:1/-1;display:flex;gap:8px;margin-top:4px}.quick .btn{flex:1;padding:8px 4px}
+.boost{margin-top:0}.boost label{font-size:21px}.boost .val{font-size:26px}.boost .sl{margin-bottom:6px}
+.quick{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}.quick .btn{flex:1;padding:8px 4px}
 .sl.off{opacity:.45}.sl.off *{cursor:not-allowed}
-.sl input,.eq input{appearance:none;-webkit-appearance:none;background:none;margin:0;cursor:pointer}
+.sl input,.eq input{appearance:none;-webkit-appearance:none;background:none;margin:0;cursor:grab}.sl input:active,.eq input:active{cursor:grabbing}
 .sl input{width:100%;height:44px;touch-action:pan-y}
-.sl input::-webkit-slider-runnable-track{height:12px;border-radius:6px;border:1px solid #6d777e;background:linear-gradient(90deg,#087aa8 calc(14px + var(--v)*(100% - 28px)),#f4f6f7 0)}
-.sl input::-moz-range-track{height:12px;border-radius:6px;border:1px solid #6d777e;background:linear-gradient(90deg,#087aa8 calc(14px + var(--v)*(100% - 28px)),#f4f6f7 0)}
-.sl input::-webkit-slider-thumb,.eq input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 1px 4px #0009}
-.sl input::-webkit-slider-thumb{margin-top:-9px}
-.sl input::-moz-range-thumb,.eq input::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 1px 4px #0009}
-.val{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
-.eq{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px;text-align:center}
-.eq input{writing-mode:vertical-lr;direction:rtl;height:220px;width:min(44px,100%);display:block;margin:4px auto;touch-action:none}
-.eq input::-webkit-slider-runnable-track{width:12px;border-radius:6px;border:1px solid #6d777e;background:linear-gradient(#0000 calc(50% - 1px),#1b2125 0 calc(50% + 1px),#0000 0),#f4f6f7}
-.eq input::-moz-range-track{width:12px;border-radius:6px;border:1px solid #6d777e;background:linear-gradient(#0000 calc(50% - 1px),#1b2125 0 calc(50% + 1px),#0000 0),#f4f6f7}
-.eq input::-webkit-slider-thumb{margin-left:-9px}
-.eq span{font-size:13px;display:block}
+.sl input::-webkit-slider-runnable-track{height:14px;border-radius:7px;box-shadow:0 0 0 1px #ffffff26;background:linear-gradient(90deg,var(--c1),var(--c2)) 0/calc(14px + var(--v)*(100% - 28px)) 100% no-repeat,var(--rang)}
+.sl input::-moz-range-track{height:14px;border-radius:7px;box-shadow:0 0 0 1px #ffffff26;background:linear-gradient(90deg,var(--c1),var(--c2)) 0/calc(14px + var(--v)*(100% - 28px)) 100% no-repeat,var(--rang)}
+.sl input::-webkit-slider-thumb,.eq input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:7px solid #fff;background-clip:padding-box;box-shadow:0 0 0 5px color-mix(in srgb,var(--c1) 34%,#0000),0 2px 6px #000b,inset 0 0 0 9px var(--den)}
+.sl input::-webkit-slider-thumb{margin-top:-7px}
+.sl input::-moz-range-thumb,.eq input::-moz-range-thumb{box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--den);border:7px solid #fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--c1) 34%,#0000),0 2px 6px #000b}
+.val{font-size:16px;font-weight:650}
+/* Equalizer: phổ nhạc chạy phía sau, thanh kéo phía trước */
+#eqHop{position:relative;margin-top:14px;border-radius:16px;background:var(--rang);border:1px solid var(--vien);padding:120px 8px 12px;overflow:hidden}
+#cong{position:absolute;inset:0;width:100%;height:100%}
+.eq{position:relative;display:grid;grid-template-columns:repeat(10,1fr);gap:4px;text-align:center}
+.eq input{writing-mode:vertical-lr;direction:rtl;height:230px;width:min(44px,100%);display:block;margin:4px auto;touch-action:none}
+.eq input::-webkit-slider-runnable-track{width:14px;border-radius:7px;box-shadow:0 0 0 1px #ffffff38;background:linear-gradient(to top,#0000 min(50%,var(--y)),var(--c1) 0 max(50%,var(--y)),#0000 0),linear-gradient(#0000 calc(50% - 1px),#fff9 0 calc(50% + 1px),#0000 0),#0a0c11cc}
+.eq input::-moz-range-track{width:14px;border-radius:7px;box-shadow:0 0 0 1px #ffffff38;background:linear-gradient(to top,#0000 min(50%,var(--y)),var(--c1) 0 max(50%,var(--y)),#0000 0),linear-gradient(#0000 calc(50% - 1px),#fff9 0 calc(50% + 1px),#0000 0),#0a0c11cc}
+.eq input::-webkit-slider-thumb{margin-left:-7px}
+.eq span{font-size:13px;display:block;text-shadow:0 1px 4px #000}.eq .num{font-size:15px;font-weight:650}.eq small{display:block;font-size:12px;color:var(--ink-2);line-height:1.25;text-shadow:0 1px 4px #000}
+#eqTu{min-height:46px;padding:8px 20px}#eqNote{font-size:16px;color:var(--ink);min-height:1.5em}#flat{margin-left:auto}
 #list{list-style:none;margin:12px 0 0;padding:0;max-height:260px;overflow:auto}
-#list button{width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:5px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#list button:hover{background:#fff8}
-#list button[aria-current=true]{background:var(--ink);color:#fff}
-#msg{background:#fff3d6;border:1px solid #a56a00;border-radius:6px;padding:10px 14px;margin:0 0 14px}
-body.drop .amp{outline:4px dashed var(--amber)}
+#list button{width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list button:hover{background:#ffffff14}
+#list button[aria-current=true]{background:linear-gradient(100deg,var(--c1),var(--c2));color:var(--den);font-weight:650}
+#msg{background:#3a2c10;border:1px solid #d99a2b;color:#ffe9c2;border-radius:14px;padding:12px 16px;margin:0 0 14px}
+body.drop .amp{outline:4px dashed var(--c1);outline-offset:8px;border-radius:22px}
 @media(max-width:640px){#presets{grid-template-columns:1fr 1fr}#taste,#canBox{margin-left:0}
-  body{padding:0}.amp{border-radius:0;padding:14px}
+  body{padding:14px 10px 32px}.block{padding:16px 14px;border-radius:18px}
   .ctl{grid-template-columns:1fr}
-  .eq{gap:0}.eq span{font-size:12px}#hinh{width:100%}.glass{height:350px}#hinh button{padding:8px 9px}
+  .eq{gap:0}.eq span{font-size:12px}.eq .num{font-size:13px}.eq small{display:none}#eqHop{padding:110px 2px 10px}#hinh{width:100%}.glass{height:350px;padding:14px 16px}#title{font-size:20px}#hinh button{padding:8px 9px}#eqBox .row{gap:8px}#eqTu{padding:8px 12px}#flat{padding:8px 10px}
 }
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .and #hinhMo{background:#ffffff1c;border-color:#ffffff40;color:#fff}
 .and .muc,.and .den{display:none}
 .xem{--cot:430px;padding:0 0 0 calc(100% - var(--cot))}.xem.to{--cot:0px}.xem.to .amp{visibility:hidden}
-#ytKhung{position:fixed;inset:0 var(--cot) 0 0;display:flex;flex-direction:column;background:#0b0c10}
-#ytThanh{display:flex;gap:8px;align-items:center;padding:8px;background:var(--room)}#ytThanh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3efe8;padding:0 6px}
-#ytBao{text-align:center;max-width:420px;padding:16px}#ytBao p{margin:0 0 12px;line-height:1.5}#ytLy{color:#d8d4cc}#ytBao .btn{color:var(--ink,#1d2226)}
+#ytKhung{position:fixed;inset:0 var(--cot) 0 0;z-index:2;display:flex;flex-direction:column;background:#0b0c10}
+#ytThanh{display:flex;gap:8px;align-items:center;padding:8px;background:var(--o)}#ytThanh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3efe8;padding:0 6px}
+#ytBao{text-align:center;max-width:420px;padding:16px}#ytBao p{margin:0 0 12px;line-height:1.5}#ytLy{color:#d8d4cc}
 #ytCho{flex:1;min-height:0;display:grid;place-items:center;color:#a9a6a0}
-.xem .amp{border-radius:0;padding:14px;min-height:100vh}.xem .ctl{grid-template-columns:1fr}.xem .eq{gap:0}.xem .eq span{font-size:12px}.xem #presets{grid-template-columns:1fr 1fr}.xem .glass{height:230px}.xem #hinh{width:100%}.xem #hinh button{padding:8px 9px}.xem #canBox{margin-left:0}
+.xem .amp{padding:14px;min-height:100vh}.xem .block{padding:16px 14px}.xem .ctl{grid-template-columns:1fr}.xem .eq{gap:0}.xem .eq span{font-size:12px}.xem .eq small{display:none}.xem #eqHop{padding-left:2px;padding-right:2px}.xem #presets{grid-template-columns:1fr 1fr}.xem .glass{height:240px;padding:14px 16px}.xem #title{font-size:20px}.xem #hinh{width:auto}.xem #hinh button{padding:8px 9px}.xem .muc{display:none}.xem #canBox,.xem #taste{margin-left:0}
 @media(max-width:940px){.xem,.xem.to{--cot:0px;padding:56vh 0 0}#ytKhung{bottom:auto;height:56vh}.xem.to #ytKhung{height:100vh}}
 </style>
 </head>
 <body>
+<div id="anh"></div>
 <section id="ytKhung" aria-label="YouTube" hidden>
   <div id="ytThanh"><button class="btn" id="ytLui">Quay lại</button><span id="ytTen"></span><button class="btn" id="ytTo">Xem to</button><button class="btn" id="ytTat">Đóng</button></div>
   <div id="ytCho"><div id="ytBao"><p id="ytTin" role="status">Đang mở YouTube…</p><p id="ytLy" hidden></p><div id="ytNut" hidden><button class="btn" id="ytThu">Thử lại</button> <button class="btn" id="ytRa">Mở cửa sổ riêng</button></div></div></div>
 </section>
 <main class="amp">
   <header>
-    <h1>Loa Xịn</h1>
+    <h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn</h1>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
@@ -151,7 +173,7 @@ body.drop .amp{outline:4px dashed var(--amber)}
   </section>
 
   <section class="block">
-    <div class="row"><h2>Bạn đang nghe gì?</h2><button class="btn" id="taste">Chỉnh theo tai bạn</button><button class="btn" id="theoTen"></button><button class="btn" id="auto"></button><button class="btn" id="day"></button></div>
+    <div class="row"><h2>Bạn đang nghe gì?</h2><button class="btn" id="taste">Chỉnh theo tai bạn</button><button class="btn tac" id="theoTen"></button><button class="btn tac" id="auto"></button><button class="btn tac" id="day"></button></div>
     <div id="tt" hidden>
       <p><b id="ttQ"></b> <span id="ttHint"></span></p>
       <div class="row"><button class="btn" data-t="0">Nghe mẫu 1</button><button class="btn" data-t="1">Nghe mẫu 2</button></div>
@@ -167,6 +189,12 @@ body.drop .amp{outline:4px dashed var(--amber)}
     </div>
     <p class="hint" id="tenNote" role="status"></p>
     <p class="hint" id="autoNote"></p>
+  </section>
+
+  <section class="block" id="eqBox">
+    <div class="row"><h2>Equalizer</h2><button class="btn" id="eqTu"></button><button class="btn" id="flat">Đưa về 0</button></div>
+    <p class="hint" id="eqNote" role="status"></p>
+    <div id="eqHop"><canvas id="cong" role="img" aria-label="Đường cong chỉnh âm hiện tại và phổ của nhạc đang phát"></canvas><div class="eq" id="eq"></div></div>
   </section>
 
   <section class="block">
@@ -201,12 +229,6 @@ body.drop .amp{outline:4px dashed var(--amber)}
     <h2>Chỉnh tay (không bắt buộc)</h2>
     <div class="ctl"><div id="main"><h3>Chỉnh chính</h3></div><div id="fx"><h3>Hiệu ứng</h3></div></div>
     <p class="hint" id="riengNote" hidden>Độ rộng, vòm rạp, không gian phòng, lực trống và bass ảo chỉ có khi phát file nhạc ngay trong Loa Xịn. Android không cho làm các hiệu ứng này trên tiếng của ứng dụng khác.</p>
-  </section>
-
-  <section class="block">
-    <div class="row"><h2>Equalizer 10 dải</h2><button class="btn" id="flat">Đưa về 0</button></div>
-    <canvas id="cong" role="img" aria-label="Đường cong chỉnh âm hiện tại"></canvas>
-    <div class="eq" id="eq"></div>
   </section>
 
   <section class="block" id="listBox" hidden>
@@ -314,7 +336,7 @@ class LoaXin {
     this.vs = [B('HPQ', 220, .707), B('LPQ', 7000, .707)]; this.vd = [.0113, .0167].map(s => new Delay(s * fs)); this.va = [[.0031, .0071], [.0043, .0089]].map(x => x.map(s => new Delay(s * fs)));
     this.xd = new Delay(fs * .000108); this.xf = 0; this.xh = B('HPQ', 260, .707); this.xw = 1 - Math.exp(-2 * Math.PI * 4500 / fs); // hai loa sát nhau: khử tiếng lọt sang tai bên kia
     this.gs = 0; /* limiter đang phải ghìm bao nhiêu */ this.mf = 0; this.ms = 0; this.mg = 1; this.k150 = 1 - Math.exp(-1 / (fs * .15)); this.k6000 = 1 - Math.exp(-1 / (fs * 6)); // cú va đập ở dải giữa, cao
-    this.tb = [0, 1].map(() => [B('HPQ', 300, .707), B('LPQ', 3400, .707)]); this.tpk = new Biquad(coef('PK', 2000, 5, .6, fs)); this.tm = 0; this.ts = 0; this.tg = 0;
+    this.tb = [0, 1].map(() => [B('HPQ', 300, .707), B('LPQ', 3400, .707)]); this.tpk = new Biquad(coef('PK', 2000, 5, .6, fs)); this.tm = 0; this.ts = 0; this.tg = 0; this.mo = 0; // mo: bản thu này gần như chỉ có một kênh tới mức nào
     this.rf = 0; this.rs = 0; this.rg2 = 0; [this.k5, this.k200, this.k300, this.k1500] = [.005, .2, .3, 1.5].map(s => 1 - Math.exp(-1 / (fs * s)));
     this.fd = [new Delay(fs * .00028), new Delay(fs * .00028)]; this.flp = [0, 0]; this.fk = 1 - Math.exp(-2 * Math.PI * 700 / fs);
     this.rhp = B('HPQ', 220, .7); this.rd = ROOM.map(s => new Delay(s * fs)); this.rg = ROOM.map(s => Math.pow(10, -3 * s / .9) / Math.sqrt(8)); this.rl = Array(8).fill(0); this.rm = Array(8).fill(0); this.ra = [.0048, .0073, .0113].map(s => new Delay(s * fs)); this.rk = 1 - Math.exp(-2 * Math.PI * 4500 / fs);
@@ -354,6 +376,7 @@ class LoaXin {
       for (let j = 0; j < 4; j++) A[j] += (e[j] / N - A[j]) * k;
     } else if ((this.aS += dt) > 1.2) this.aT = 0; // im lặng: coi như sang bài mới
     const t = this.t, c = this.ac, on = this.p.auto, s = dt / .8;
+    if (this.tm > 1e-6) this.mo += (Math.max(0, Math.min(1, (-14 - 10 * Math.log10(this.ts / this.tm + 1e-9)) / 8)) - this.mo) * dt / 3;
     if (this.aT > 1 || on === 0) {
       const B = 10 * Math.log10(A[1] + 1e-12), off = [t.tl, t.tp, t.ta];
       for (let j = 0; j < 3; j++) {
@@ -408,8 +431,8 @@ class LoaXin {
       l += (hl - l) * sm + b; r += (hr - r) * sm + b;
 
       const sd = this.shp.run((l - r) * .5) * v('width'); l += sd; r -= sd; // chỉ mở rộng phía trên bass
-      { const s = this.vs[1].run(this.vs[0].run(side0)), g = v('vom') * (.4 + .1 * v('small')); // thoại ở giữa thì side0 = 0 nên không bị vang
-        for (let c = 0; c < 2; c++) { let y = this.vd[c].run(s); for (const A of this.va[c]) { const o = A.peek(), u = y - .5 * o; A.push(u); y = o + .5 * u; } if (c) r -= y * g; else l += y * g; }
+      { const s = this.vs[1].run(this.vs[0].run(side0 * v('vom') * (.4 + .1 * v('small')) + mono * this.mo * Math.min(.48, 1.35 * v('width')))); // thoại ở giữa thì side0 = 0 nên không bị vang; bản thu một kênh thì không có hai bên để mở rộng, nên tỏa nhẹ từ chính nó
+        for (let c = 0; c < 2; c++) { let y = this.vd[c].run(s); for (const A of this.va[c]) { const o = A.peek(), u = y - .5 * o; A.push(u); y = o + .5 * u; } if (c) r -= y; else l += y; }
         const u = this.xd.peek() * (Math.max(.68 * v('vom'), .6 * v('width')) * v('gan')); this.xf += (u - this.xf) * this.xw; this.xd.push(this.xh.run(side0) + this.xf); l += 2 * this.xf; r -= 2 * this.xf; }
 
       const air = v('air') + xa, phim = v('phim');
@@ -583,10 +606,10 @@ const MODES = {
 // loa nhỏ: vốn nhỏ tiếng nên to thêm; Siêu bass dừng ở 35% vì loa quá nhỏ, đẩy nữa là rè
 const theoLoa = (m, n) => { const p = { ...TONE, ...PRESETS[n][0] }; return m === 'small' && n !== 'Nguyên bản' ? { amp: p.amp + 50, mega: Math.min(p.mega, 35) } : {}; };
 const VER = 37; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
-let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {}, hinh: 'loa', theoTen: 1, day: 1, nho: {}, nhoCa: {} };
+let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {}, hinh: 'loa', theoTen: 1, day: 1, eqTu: 1, nho: {}, nhoCa: {} };
 // bản cũ: giữ thiết bị, âm lượng và những gì đã chỉnh tay; thể loại thì lấy mức mới
-try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, hinh: o.hinh || 'loa', theoTen: o.theoTen ?? 1, day: o.day ?? 1, nho: o.nho || {}, nhoCa: o.nhoCa || {}, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0, tiet: 0 }), ...o, ver: VER }; } } catch { }
-let dev = null, measuring = false, micNote = '', ca = null, thu = null, tt = null, bypass = false, ctx, node, tap, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
+try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, hinh: o.hinh || 'loa', theoTen: o.theoTen ?? 1, day: o.day ?? 1, eqTu: o.eqTu ?? 1, nho: o.nho || {}, nhoCa: o.nhoCa || {}, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0, tiet: 0 }), ...o, ver: VER }; } } catch { }
+let dev = null, measuring = false, micNote = '', ca = null, thu = null, tt = null, bypass = false, ctx, node, tap, tapV, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
 
 /* ---- thông số gửi xuống bộ xử lý ---- */
 // nút sửa nhanh: mỗi lần bấm cộng thêm một nấc [thông số, mức cộng, thấp nhất, cao nhất]
@@ -612,7 +635,7 @@ const GRID = Array.from({ length: 160 }, (_, i) => 20 * Math.pow(1000, i / 159))
 function params() {
   const p = { mode: S.mode, bypass };
   for (const [k, , , u] of KNOBS) p[k] = u === '%' ? S[k] / 100 : S[k];
-  for (const k of ['auto', 'tl', 'tp', 'ta', 'phim']) p[k] = S[k] || 0; S.eq.forEach((v, i) => p['eq' + i] = v);
+  for (const k of ['auto', 'tl', 'tp', 'ta', 'phim']) p[k] = S[k] || 0; S.eq.forEach((v, i) => p['eq' + i] = Math.max(-12, Math.min(12, v + (coTuEQ() ? eqT.g[i] : 0))));
   if (S.preset !== 'Nguyên bản') { // gu của người nghe cộng vào mọi thể loại
     const t = trial || S.taste, a = k => t[k] || 0, c = v => Math.max(0, Math.min(1, v));
     p.sub += a('bass'); p.bass += .6 * a('bass'); p.voice += a('voice'); p.treble += a('treble'); p.width = c(p.width + a('width') / 100); p.punch = c(p.punch + a('punch') / 100);
@@ -628,6 +651,52 @@ function curve(p, fs = ctx ? ctx.sampleRate : 48000) {
   return GRID.map(f => c.reduce((a, k) => a + magDb(k, f, fs), 0));
 }
 let line = [];
+/* ---- tự chỉnh Equalizer: nghe phổ trung bình của bài, so với cán cân của nhạc thu tốt rồi bù một phần ở từng dải ---- */
+const EQ_CHUAN = [-14, 0, 2.5, 1, .8, .3, -.6, -2, -3.5, -6], // độ lệch so với đường dốc 5 dB mỗi quãng tám (Pestana và cộng sự, 2013), vuốt xuống ở hai đầu
+  EQ_THEM = [1.5, 3, 3, 2.5, 2, 1.8, 1.5, 1.8, 2.5, 3], EQ_BOT = [.8, .8, .8, 1.2, 1.5, 2, 2.5, 2.5, 2, 2], // trầm và phần dày tiếng thì bớt rất ít, để tiếng không mỏng
+  EQ_TEN = ['rung sâu', 'sub', 'bass', 'độ dày', 'thân tiếng', 'giọng', 'độ rõ', 'độ nét', 'độ sáng', 'độ thoáng'];
+// o: mức dB của 10 dải; t: độ lệch riêng của thể loại; ac: phần bộ xử lý đã tự cân; tu: dải thấp nhất loa phát được
+function tinhEQ(o, t, ac, tu) {
+  const x = o.map((v, i) => v + 5 * (i - 5)), m = (x[4] + x[5] + x[6]) / 3, rieng = [t.tl, t.tl, t.tl, t.tl / 2, 0, 0, t.tp, t.tp, t.ta, t.ta], ak = autoStages(ac).map(s => coef(...s, 48000));
+  return x.map((v, i) => {
+    if (i < tu) return 0;
+    const thieu = EQ_CHUAN[i] + (rieng[i] || 0) - (v - m); let g = Math.sign(thieu) * Math.max(0, Math.abs(thieu) - 2) * .5;
+    if (thieu > 0) g *= Math.max(0, Math.min(1, (20 - thieu) / 6)); // thiếu quá nhiều: bản thu không có dải đó, tăng chỉ thêm tiếng ồn
+    g = Math.max(-EQ_BOT[i], Math.min(EQ_THEM[i], g));
+    const da = ak.reduce((a, k) => a + magDb(k, EQ_F[i], 48000), 0); return g * da > 0 ? Math.sign(g) * Math.max(0, Math.abs(g) - Math.abs(da)) : g;
+  });
+}
+const eqT = { n: 0, im: 0, p: Array(10).fill(0), g: Array(10).fill(0), gui: Array(10).fill(0), luc: 0, at: 0, keo: false };
+const coTuEQ = () => S.eqTu && S.preset !== 'Nguyên bản';
+// 80 dải từ 20 Hz tới 20 kHz của tiếng chưa xử lý, dB
+function phoVao() {
+  if (NAT && audio.paused && !cap) return nat?.v || null;
+  if (!tapV || ctx.state !== 'running') return null;
+  const b = phoVao.b ||= new Float32Array(tapV.frequencyBinCount), hz = ctx.sampleRate / tapV.fftSize; tapV.getFloatFrequencyData(b);
+  return Array.from({ length: 80 }, (_, i) => { let s = 0, n = 0; const a = Math.max(1, Math.round(20 * 1000 ** (i / 80) / hz)), z = Math.max(a, 20 * 1000 ** ((i + 1) / 80) / hz); for (let j = a; j <= z && j < b.length; j++, n++) s += 10 ** (b[j] / 10); return 10 * Math.log10(s / Math.max(1, n) + 1e-14); });
+}
+function ngheEQ(at = performance.now()) {
+  const dt = Math.min(1, (at - eqT.at) / 1000); if (dt < .045) return; eqT.at = at; if (trial) return; // đang so hai mẫu thì đứng yên
+  const v = coTuEQ() && !hush && phoVao(); let dich = null;
+  if (v) {
+    const o = Array.from({ length: 10 }, (_, i) => v.slice(8 * i, 8 * i + 8).reduce((a, x) => a + 10 ** (x / 10), 0) / 8);
+    if (10 * Math.log10(o[3] + o[4] + o[5] + 1e-14) < -88) { if ((eqT.im += dt) > 1.2) eqT.n = 0; return; } // im lặng: coi như sắp sang bài mới
+    eqT.im = 0; eqT.n = Math.min(20, eqT.n + dt); const k = dt / eqT.n; o.forEach((x, i) => eqT.p[i] += (x - eqT.p[i]) * Math.min(1, k));
+    if (eqT.n > 1.5) dich = tinhEQ(eqT.p.map(x => 10 * Math.log10(x + 1e-14)), S, ((NAT && audio.paused ? nat?.m?.a : now.a) || [0, 0, 0, 0]), AND && audio.paused ? S.mode === 'small' ? 3 : 2 : S.mode === 'small' ? 2 : 0);
+  } else if (!coTuEQ() || eqT.nghi) dich = Array(10).fill(0);
+  if (!dich || eqT.keo) return;
+  dich.forEach((x, i) => eqT.g[i] += (x - eqT.g[i]) * (1 - Math.exp(-dt / .7)));
+  if (at - eqT.luc > 250 && eqT.g.some((x, i) => Math.abs(x - eqT.gui[i]) > .12)) { eqT.luc = at; eqT.gui = [...eqT.g]; push(); }
+  if (at - (eqT.ve || 0) > 60) { eqT.ve = at; veEQ(); }
+}
+const eqNghi = co => { eqT.nghi = co; if (co) eqT.n = 0; }; // Android ở nền không nghe được nhạc: đưa phần tự chỉnh về 0, khỏi chỉnh bài này theo bài trước
+setInterval(ngheEQ, 100);
+function veEQ() {
+  const tu = coTuEQ(); S.eq.forEach((v, i) => { const x = Math.max(-12, Math.min(12, v + (tu ? eqT.g[i] : 0))), u = ui.eq[i], t = (x > .04 ? '+' : x < -.04 ? '−' : '') + Math.abs(+x.toFixed(1)).toLocaleString('vi'); if (u.t === t) return; u.t = t; u.inp.value = x; u.num.textContent = t; u.inp.style.setProperty('--y', `calc(14px + ${((x + 12) / 24).toFixed(4)} * (100% - 28px))`); });
+  const w = eqT.g.map((x, i) => [x, EQ_TEN[i]]).filter(([x]) => Math.abs(x) >= .7).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 3).map(([x, n]) => `${x > 0 ? 'thêm' : 'bớt'} ${n} ${Math.abs(x).toFixed(1).replace('.', ',')} dB`), ch = AND && audio.paused && nat && !nat.hinh;
+  const t = S.preset === 'Nguyên bản' ? 'Kiểu Nguyên bản không chỉnh gì.' : !S.eqTu ? 'Bấm “Tự chỉnh” để ứng dụng nghe bài đang phát rồi tự kéo các thanh cho cân.' : ch ? 'Để nghe được nhạc của ứng dụng khác, bấm “Cho hình chạy theo nhạc” ở màn hình phía trên.' : eqT.n < 1.5 && !w.length ? 'Đang chờ nghe nhạc để tự chỉnh.' : w.length ? `Bài này: ${w.join(', ')}.` : 'Bài này đã cân, chỉ cần chỉnh rất ít.';
+  if ($('eqNote').textContent !== t) $('eqNote').textContent = t;
+}
 function push() {
   xemNho();
   const p = params(); line = curve(p);
@@ -674,8 +743,9 @@ function start() {
     await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent($('dsp').textContent));
     node = new AudioWorkletNode(ctx, 'loa-xin', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
     node.port.onmessage = e => now = e.data;
+    tapV = ctx.createAnalyser(); tapV.fftSize = 8192; tapV.smoothingTimeConstant = 0; tapV.connect(node);
     tap = ctx.createAnalyser(); tap.fftSize = 8192; tap.smoothingTimeConstant = .75;
-    elSrc = ctx.createMediaElementSource(audio); elSrc.connect(node); node.connect(tap); tap.connect(ctx.destination);
+    elSrc = ctx.createMediaElementSource(audio); elSrc.connect(tapV); node.connect(tap); tap.connect(ctx.destination);
     push(); requestAnimationFrame(draw);
   })().catch(e => { ready = null; ctx?.close(); ctx = null; say('Không khởi động được âm thanh: ' + e.message); throw e; });
 }
@@ -767,7 +837,7 @@ $('capture').onclick = async () => {
   if (!a) return quit('Tab chưa được chia sẻ âm thanh. Thử lại và bật “Chia sẻ cả âm thanh của thẻ”.');
   try { await start(); await ctx.resume(); } catch { return quit($('msg').textContent); }
   stopCapture(); audio.pause(); say();
-  const src = ctx.createMediaStreamSource(new MediaStream([a])); src.connect(node); cap = { src, stream };
+  const src = ctx.createMediaStreamSource(new MediaStream([a])); src.connect(tapV); cap = { src, stream };
   stream.getTracks().forEach(t => t.onended = () => cap?.stream === stream && stopCapture());
   $('title').textContent = 'Đang xử lý tiếng từ tab trình duyệt'; $('time').textContent = ''; label(); drawList();
 };
@@ -799,9 +869,11 @@ const ui = {};
 function show() {
   for (const [k, , max, u, , min = 0, quick] of KNOBS) { const { el, inp, val } = ui[k]; inp.value = S[k]; el.style.setProperty('--v', (S[k] - min) / (max - min)); quick?.forEach(([, v], i) => el.querySelectorAll('.quick button')[i].setAttribute('aria-pressed', v === S[k])); val.textContent = u === 'dB' ? `${S[k] > 0 ? '+' : ''}${(+S[k]).toLocaleString('vi')} dB` : `${Math.round(S[k])}%`; inp.setAttribute('aria-valuetext', val.textContent); }
   const off = S.mode !== 'phone'; ui.feed.el.classList.toggle('off', off); ui.feed.el.querySelectorAll('input,button').forEach(x => x.disabled = off);
-  S.eq.forEach((v, i) => { ui.eq[i].inp.value = v; ui.eq[i].num.textContent = (v > 0 ? '+' : '') + (+v).toLocaleString('vi'); });
+  $('eqTu').setAttribute('aria-pressed', !!coTuEQ()); $('eqTu').textContent = coTuEQ() ? 'Đang tự chỉnh' : 'Tự chỉnh'; veEQ();
+  { const [a, b] = mauNay(), d = document.body.style; d.setProperty('--c1', a); d.setProperty('--c2', b); }
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === (dev && !S.tay[key()] ? 'auto' : S.mode))); $('modeHint').textContent = AND && AND_HINT[S.mode] || MODES[S.mode][1]; devNote();
   document.querySelectorAll('#presets button, #kinds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === S.preset || b.dataset.n === 'Xem phim' && b.parentNode.id === 'presets' && laPhim(S.preset)));
+  { const b = document.querySelector('#presets [aria-pressed=true]'); if (b) { if (nhun.parentNode !== b) b.append(nhun); } else nhun.remove(); }
   $('filmBox').hidden = !(laPhim(S.preset) || !S.preset && (S.vom || S.thoai || S.rung)); // kéo tay thì bảng phim vẫn mở
   $('about').textContent = AND && !list.length && S.preset === 'Tự động' ? 'Dùng cho mọi loại nhạc: trầm dày, giọng rõ, sáng vừa phải.' : ABOUT[S.preset] || 'Bạn đang chỉnh tay. Bấm một thể loại để ứng dụng tự chỉnh lại.';
   $('theoTen').setAttribute('aria-pressed', !!S.theoTen); $('theoTen').textContent = `Tự chọn thể loại: ${S.theoTen ? 'Bật' : 'Tắt'}`; tenNote();
@@ -832,10 +904,11 @@ function hold(b, f) {
   b.onclick = e => { if (!e.detail) f(); }; // bàn phím
 }
 ui.eq = EQ_F.map((f, i) => {
-  const d = document.createElement('div'), n = f < 1000 ? f : f / 1000 + 'k'; d.innerHTML = `<span class="num"></span><input type="range" min="-12" max="12" step="0.5" aria-label="${f} Hz"><span>${n}</span>`; $('eq').append(d);
-  const inp = d.children[1]; inp.oninput = () => { S.eq[i] = +inp.value; S.preset = ''; show(); }; inp.ondblclick = () => { S.eq[i] = 0; S.preset = ''; show(); }; return { inp, num: d.firstChild };
+  const d = document.createElement('div'), n = f < 1000 ? f : f / 1000 + 'k'; d.innerHTML = `<span class="num"></span><input type="range" min="-12" max="12" step="0.1" aria-label="${f} Hz, ${EQ_TEN[i]}"><span>${n}</span><small>${EQ_TEN[i]}</small>`; $('eq').append(d);
+  const inp = d.children[1]; inp.oninput = () => { eqT.keo = true; clearTimeout(eqT.tha); eqT.tha = setTimeout(() => eqT.keo = false, 1500); S.eq[i] = Math.max(-12, Math.min(12, Math.round((inp.value - (coTuEQ() ? eqT.g[i] : 0)) * 2) / 2)); if (S.preset === 'Nguyên bản') S.eqTu = 0; S.preset = ''; show(); }; inp.ondblclick = () => { S.eq[i] = 0; S.preset = ''; show(); }; return { inp, num: d.firstChild };
 });
-$('flat').onclick = () => { S.eq = [...F]; S.preset = ''; show(); };
+$('flat').onclick = () => { S.eq = [...F]; S.eqTu = 0; eqT.g.fill(0); eqT.gui.fill(0); if (S.preset && PRESETS[S.preset][1].some(v => v)) S.preset = ''; show(); };
+$('eqTu').onclick = () => { S.eqTu = S.eqTu ? 0 : 1; if (S.preset === 'Nguyên bản') { S.eqTu = 1; pick('Tự động'); } eqT.n = 0; eqT.keo = false; eqT.g.fill(0); eqT.gui.fill(0); show(); };
 // chọn thể loại: đặt lại mọi thông số, hợp với thiết bị đang dùng
 for (const [k, [name]] of Object.entries(FIX)) {
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = name; b.dataset.k = k; $('fix').append(b);
@@ -902,7 +975,7 @@ function nhoBai(n) { if (!S.theoTen || !baiNay || n === 'Nguyên bản') return;
 const daNho = (o, t) => { const n = o[khoaBai(t || '')]; return PRESETS[n] ? n : ''; };
 function baiMoi(ten, them = []) {
   if (ten === baiNay && (!them.join('') || them.join('|') === baiThem.join('|'))) return;
-  if (ten !== baiNay) giuTay = ''; baiNay = ten; baiThem = them; datTheoTen();
+  if (ten !== baiNay) { giuTay = ''; eqT.n = 0; } baiNay = ten; baiThem = them; datTheoTen();
 }
 function datTheoTen() {
   if (!S.theoTen || !baiNay || giuTay === baiNay || !S.preset || S.preset === 'Nguyên bản' || tt || ca || thu || measuring) return tenNote();
@@ -967,7 +1040,7 @@ function devNote() {
   const bu = S.bu[noi()], tai = S.mode === 'phone'; $('mic').hidden = !!dev && dev.sure && dev.mode === 'phone';
   const cut = S.cut[noi()]; $('thu').hidden = tai; $('thu').classList.toggle('main', !tai && !cut); $('can').classList.toggle('main', !bu && tai);
   if (S.mode === 'small') $('devNote').append(cut ? (micNote ? '' : ` Bass được dồn vào dải loa phát được, từ ${cut} Hz.`) : ' Bấm “Thử loa có bass không” (10 giây) để dồn bass vào đúng dải loa này phát được.');
-  $('devNote').append(bu ? ` Đã cân tiếng riêng cho ${tai ? 'tai nghe' : 'loa'} này (${bu.by}).` : ` Chưa cân tiếng cho ${tai ? 'tai nghe' : 'loa'} này${tai ? ', bấm nút đen để cân một lần' : ''}.`);
+  $('devNote').append(bu ? ` Đã cân tiếng riêng cho ${tai ? 'tai nghe' : 'loa'} này (${bu.by}).` : ` Chưa cân tiếng cho ${tai ? 'tai nghe' : 'loa'} này${tai ? ', bấm nút sáng màu để cân một lần' : ''}.`);
   if (bu) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Bỏ cân'; b.onclick = () => { delete S.bu[noi()]; show(); }; $('devNote').append(b); }
 }
 document.querySelectorAll('#modes button').forEach(b => b.onclick = () => {
@@ -1093,6 +1166,7 @@ const MAU = { // hai màu: phần trầm, phần cao
   '': ['#ff9d5c', '#ffd9a0'], 'Nhạc cách mạng': ['#ff5a47', '#ffd166'], 'Dân ca': ['#4fc48a', '#e6e07a'], 'Bolero / nhạc vàng': ['#f0a03c', '#ffe2a8'], 'Cải lương / vọng cổ': ['#e8618c', '#ffd08a'], 'Nhạc trẻ': ['#ff7a9c', '#8fd3ff'],
   'DJ / Vinahouse': ['#ff3d81', '#4de1ff'], 'EDM / Remix': ['#5b7cff', '#5ff0d0'], 'Rap / Hip-hop': ['#ff7a2f', '#ffe14d'], 'Rock': ['#ff4b3a', '#ffb199'], 'Acoustic': ['#d9a066', '#bfe3b4'], 'Cổ điển / không lời': ['#8fb0ff', '#f3e3c0'], 'Nghe khuya': ['#6f7fd6', '#b9c4ff'], phim: ['#3fa7ff', '#ffb15e'],
 };
+const mauNay = () => MAU[S.preset] || (laPhim(S.preset) ? MAU.phim : MAU['']);
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), it = matchMedia('(prefers-reduced-motion: reduce)');
 let raf, bins, mv = { l: 0, r: 0, g: 0 }, mau = MAU[''].map(rgb), pho = Array(NB).fill(0), dinh = Array(NB).fill(0), vet = [], top_ = .6, bassTB = 0, day = 0, luc = 0, vetAt = 0;
 const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`, tron = t => { const c = mau[0].map((v, i) => v + (mau[1][i] - v) * t), tb = (c[0] + c[1] + c[2]) / 3; return c.map(v => Math.max(0, Math.min(255, tb + (v - tb) * 1.3))); }; // pha hai màu, giữ cho khỏi xám
@@ -1155,31 +1229,50 @@ const VE = {
 // đường cong chỉnh âm, vẽ ngay trên bảng Equalizer
 const cvE = $('cong'), gE = cvE.getContext('2d');
 function khung(c, x) { const w = c.clientWidth, h = c.clientHeight, dp = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * dp) || c.height !== Math.round(h * dp)) { c.width = Math.round(w * dp); c.height = Math.round(h * dp); } x.setTransform(dp, 0, 0, dp, 0, 0); x.clearRect(0, 0, w, h); return [w, h]; }
+let congCu = '', congDb = [];
 function veCong(ac) {
-  const [w, h] = khung(cvE, gE), H = h, X = f => (Math.log2(f / 31.25) + .5) / 10 * w, Y = d => H / 2 - d / 24 * H / 2, fs = ctx ? ctx.sampleRate : 48000, ak = autoStages(ac).map(s => coef(...s, fs));
-  gE.fillStyle = '#1b212522'; for (const f of EQ_F) gE.fillRect(X(f), 0, 1, H); // mỗi vạch thẳng với một thanh kéo bên dưới
-  gE.fillStyle = '#1b212555'; gE.fillRect(0, Y(0), w, 1); gE.strokeStyle = '#087aa8'; gE.lineWidth = 2.5; gE.beginPath();
-  GRID.forEach((f, i) => gE.lineTo(X(f), Math.max(2, Math.min(H - 1, Y(bypass ? 0 : line[i] + ak.reduce((a, k) => a + magDb(k, f, fs), 0)))))); gE.stroke();
+  const [w, h] = khung(cvE, gE), le = parseFloat(getComputedStyle($('eqHop')).paddingLeft), T = 104, X = f => le + (Math.log2(f / 31.25) + .5) / 10 * (w - 2 * le), Y = d => T / 2 + 6 - d / 24 * T / 2;
+  const khoa = [bypass, ...ac.map(v => v.toFixed(1)), ...line.map(v => v.toFixed(1))].join(); if (khoa !== congCu) { congCu = khoa; const fs = ctx ? ctx.sampleRate : 48000, ak = autoStages(ac).map(s => coef(...s, fs)); congDb = GRID.map((f, i) => bypass ? 0 : line[i] + ak.reduce((a, k) => a + magDb(k, f, fs), 0)); }
+  // phổ của nhạc đang phát, dâng lên từ đáy
+  const day0 = h, cao = h - T - 26, P = i => [X(32 * 500 ** ((i + .5) / NB)), day0 - 4 - pho[i] * cao]; let gr = gE.createLinearGradient(0, h - cao, 0, h); gr.addColorStop(0, css(mau[1], .5)); gr.addColorStop(1, css(mau[0], .1));
+  gE.fillStyle = gr; for (let i = 0; i < NB; i++) { const x0 = X(32 * 500 ** (i / NB)), x1 = X(32 * 500 ** ((i + 1) / NB)), y = P(i)[1]; gE.beginPath(); gE.roundRect(x0 + 1, y, Math.max(1, x1 - x0 - 2), h - y + 6, 4); gE.fill(); }
+  gE.fillStyle = '#ffffff40'; gE.fillRect(0, Y(0), w, 1); gE.fillStyle = '#ffffff14'; for (const f of EQ_F) gE.fillRect(X(f), 8, 1, T);
+  const pt = GRID.map((f, i) => [X(f), Math.max(4, Math.min(T + 8, Y(congDb[i])))]); gr = gE.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, css(mau[0])); gr.addColorStop(1, css(mau[1]));
+  gE.beginPath(); pt.forEach(q => gE.lineTo(...q)); gE.lineTo(pt.at(-1)[0], Y(0)); gE.lineTo(pt[0][0], Y(0)); gE.globalAlpha = .22; gE.fillStyle = gr; gE.fill(); gE.globalAlpha = 1;
+  gE.beginPath(); pt.forEach(q => gE.lineTo(...q)); gE.strokeStyle = gr; gE.lineWidth = 3; gE.lineJoin = 'round'; gE.stroke();
 }
 // nói cho người nghe biết ứng dụng đang tự bù gì cho bài này
 let noteAt = 0;
 function autoNote(a) {
-  if (performance.now() - noteAt < 500) return; noteAt = performance.now(); veCong(a);
+  if (performance.now() - noteAt < 500) return; noteAt = performance.now();
   const say = (v, up, down) => Math.abs(v) >= .75 ? `${v > 0 ? up : down} ${Math.abs(v).toFixed(0)} dB` : '', w = [say(a[0], 'thêm trầm', 'bớt trầm'), say(a[1], 'thêm độ rõ', 'bớt gắt'), say(a[2], 'thêm sáng', 'bớt chói'), say(a[3], 'to thêm', '')].filter(Boolean);
   const t = !S.auto ? '' : bypass ? 'Đang nghe tiếng gốc.' : w.length ? `Đang tự cân bài này: ${w.join(', ')}.` : 'Tự cân đang bật, sẽ bù khi bài hát thiếu hoặc thừa âm nào.';
   if ($('autoNote').textContent !== t) $('autoNote').textContent = t;
 }
-let veAt = 0;
+let veAt = 0, nhay, eqThay = false; const nhun = document.createElement('span'); nhun.id = 'nhun'; nhun.innerHTML = '<i></i><i></i><i></i>';
+const ICON = { // nét vẽ 24×24
+  'Tự động': 'M12 3v4M12 17v4M3 12h4M17 12h4M12 8.5 13 11l2.5 1L13 13l-1 2.5L11 13l-2.5-1L11 11z', 'Nhạc cách mạng': 'm12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.9 6.4 20l1.3-6.2L3 9.5l6.3-.7z',
+  'Dân ca': 'M12 20c-5 0-8-3-9-7 3 0 5 .8 6.500 2.500C9 11 10 7 12 4c2 3 3 7 2.500 11.500C16 13.800 18 13 21 13c-1 4-4 7-9 7z', 'Bolero / nhạc vàng': 'M12 20s-8-4.800-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.200 12 20 12 20z',
+  'Cải lương / vọng cổ': 'M12 20 3 9a13 13 0 0 1 18 0zM12 20 8 6.500M12 20l4-13.500M12 20V5.500', 'Nhạc trẻ': 'M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6',
+  'DJ / Vinahouse': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 6.500a5.500 5.500 0 0 1 5.500 5.500', 'EDM / Remix': 'M13 3 5 13.500h6L10 21l9-11h-6.500z', 'Rap / Hip-hop': 'M4 16v-4a8 8 0 0 1 16 0v4M4 14h3v6H5.500A1.500 1.500 0 0 1 4 18.500zM20 14h-3v6h1.500a1.500 1.500 0 0 0 1.500-1.500z',
+  'Rock': 'M6 5c4-1.500 8-1.500 12 0 1.500 5-1.500 11-6 15C7.500 16 4.500 10 6 5zM12 8v5M12 16v.1', 'Acoustic': 'm20 4-7.500 7.500M18 3l3 3M13.500 10.500c2 2 .5 4-1 4.500s-1.500 2-2.500 3.500-3.500 2-5.500 0-1.500-4 0-5.500S8 12 8.500 10.500s2.500-2.500 5 0zM8.500 15.500v.1', 'Cổ điển / không lời': 'M4 5h16v14H4zM8 5v14M12 5v14M16 5v14M8 5v8M12 5v8',
+  'Xem phim': 'M4 9h16v11H4zM4 9l1-4 15-1 .5 3.500zM9 4.700l2 3.800M14.500 4.300l2 3.800', 'Nói chuyện / tin tức': 'M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12h5', 'Nghe khuya': 'M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z', 'Nguyên bản': 'M3 12h3l2.500-6 4 12 3-8 1.500 2h4',
+};
+for (const b of $('presets').children) { const n = b.dataset.n, m = n === 'Xem phim' ? MAU.phim : MAU[n] || (n === 'Tự động' ? MAU[''] : 0); if (m) { b.style.setProperty('--a', m[0]); b.style.setProperty('--b', m[1]); } const t = b.textContent; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n] || ''}"/></svg><span>${t}</span>`; }
+new IntersectionObserver(e => eqThay = e.at(-1).isIntersecting).observe($('eqHop'));
 function draw(at = performance.now()) {
   cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
   const dt = Math.min(.1, Math.max(.001, (at - veAt) / 1000)); veAt = at; const [w, h] = khung(cv, g), k = 1 - Math.exp(-dt / .4);
-  const mm = MAU[S.preset] || (laPhim(S.preset) ? MAU.phim : MAU['']); mm.map(rgb).forEach((c, i) => { mau[i] = mau[i].map((v, j) => v + (c[j] - v) * k); });
+  mauNay().map(rgb).forEach((c, i) => { mau[i] = mau[i].map((v, j) => v + (c[j] - v) * k); });
   docPho(dt); if (at - vetAt > 32) { vetAt = at; vet.unshift([...pho]); vet.length = Math.min(vet.length, 44); }
   VE[S.hinh in VE ? S.hinh : 'loa'](w, h, at / 1000);
   const live = NAT && audio.paused, meter = live ? nat?.m ? nat.m : { l: 0, r: 0, g: 1 } : now, lin = v => v > 1e-3 ? Math.max(0, 1 + 20 * Math.log10(v) / 48) : 0;
   mv.l = Math.max(lin(meter.l), mv.l - dt); mv.r = Math.max(lin(meter.r), mv.r - dt); mv.g = Math.max(Math.min(1, -20 * Math.log10(meter.g) / 12), mv.g - dt * 1.2);
   $('mL').style.transform = `scaleX(${mv.l})`; $('mR').style.transform = `scaleX(${mv.r})`; $('mG').style.opacity = .18 + .82 * Math.min(1, mv.g * 3);
-  autoNote((live ? nat?.m?.a : now.a) || [0, 0, 0, 0]);
+  $('anh').style.opacity = (.2 + .42 * day).toFixed(3); $('anh').style.transform = `scale(${(1 + .07 * day).toFixed(4)})`;
+  nhay ||= [...$('logo').children].map((e, i) => [e, [2, 8, 16, 26, 36][i], .24]).concat([...nhun.children].map((e, i) => [e, [3, 14, 28][i], .12]));
+  for (const [e, i, d] of nhay) e.style.transform = `scaleY(${(d + (1 - d) * Math.max(pho[i], pho[i + 1], pho[i + 2])).toFixed(3)})`;
+  const ac = (live ? nat?.m?.a : now.a) || [0, 0, 0, 0]; autoNote(ac); if (eqThay) veCong(ac);
 }
 for (const [k, t] of Object.entries(HINH)) { const b = document.createElement('button'); b.textContent = t; b.dataset.h = k; b.onclick = () => { S.hinh = k; show(); }; $('hinh').append(b); }
 
@@ -1259,7 +1352,7 @@ if (NAT) {
     follow(nat.dev); if (xemNho()) push(); const v = nat.vol; $('volNote').hidden = nhoK < .1 && (AND || !(v >= 0 && v < .6) || S.mode === 'small'); // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
     const vt = nhoK >= .1 ? `Đang vặn nhỏ nên ứng dụng tự thêm trầm và sáng cho nhạc vẫn đầy.` : `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`; if ($('volNote').textContent !== vt) $('volNote').textContent = vt;
     if (!AND) xemYT(nat.yt);
-    nutNhac(); if (Date.now() - henLuc > 500) { henLuc = Date.now(); henNhip(); }
+    nutNhac(); ngheEQ(); if (Date.now() - henLuc > 500) { henLuc = Date.now(); henNhip(); }
     if (!cap && (AND || audio.paused)) { // Windows cho biết tên bài đang phát ở mọi ứng dụng; không có thì lấy tên trang YouTube, chỉ khi nó vừa đổi
       if (nat.bai && !nat.bai.dung) ngheTen(nat.bai.ten, [nat.bai.ca || '', nat.bai.dia || '']); else if (nat.yt?.bai && nat.yt.bai !== ytDa) ngheTen(nat.yt.bai);
     }

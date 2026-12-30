@@ -79,6 +79,13 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.26: Equalizer tự chỉnh, giao diện mới, bản thu cũ nghe có không gian
+
+- **Nút Tự chỉnh ở Equalizer (bật sẵn):** ứng dụng nghe bài đang phát, so 10 dải âm với cán cân của nhạc thu tốt rồi tự kéo các thanh, mỗi bài một kiểu. Dòng chữ bên trên cho biết đang thêm bớt gì. Mỗi dải chỉ tăng tối đa 1,5 đến 3 dB và bớt tối đa 0,8 đến 2,5 dB; dải trầm bớt rất ít để tiếng không mỏng. Bạn vẫn kéo tay được, ứng dụng giữ phần bạn chỉnh. **Đưa về 0** là tắt hẳn.
+- Trên Android, để tự chỉnh nhạc của ứng dụng khác cần bấm **Cho hình chạy theo nhạc** (quyền micro mà Android bắt buộc). Phần này chỉ chạy khi Loa Xịn đang mở trên màn hình; ra nền thì các thanh tự về mức của thể loại, vì lúc đó Android không cho nghe.
+- **Giao diện mới:** nền tối, màu đổi theo thể loại, ánh đèn và ô thể loại nhún theo tiếng trống, phổ nhạc chạy ngay sau các thanh Equalizer. Máy đặt chế độ giảm chuyển động thì hình chuyển động nhẹ lại.
+- **Bản thu một kênh** (nhiều bài cách mạng, bolero, cải lương cũ) trước đây nghe dồn vào giữa. Nay phần đàn và độ ngân được tỏa nhẹ ra hai bên, giọng vẫn ở giữa, theo thanh **Độ rộng**. Nhạc thu hai kênh thì không đổi.
+
 ## Bản 2.25: điều khiển nhạc, hẹn giờ tắt, nhớ thể loại, nghe nhỏ vẫn đầy
 
 - **Nút lùi bài, tạm dừng, bài sau** điều khiển luôn nhạc đang phát ở Chrome, Spotify, YouTube... Loa Xịn chỉ ra lệnh khi bạn bấm hoặc khi tới giờ hẹn. Ứng dụng nào không hiện tên bài khi bấm phím âm lượng của Windows thì không điều khiển được. Trên Android, xem YouTube bên trong Loa Xịn thì chỉ có nút tạm dừng và phát.
