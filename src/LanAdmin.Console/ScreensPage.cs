@@ -50,6 +50,9 @@ internal sealed class ScreensPage : Panel
     public int Interval => int.Parse((string)_interval.SelectedItem!);
     public bool Paused => _pause.Checked || !Visible || FindForm()?.WindowState == FormWindowState.Minimized;
 
+    /// <summary>Ô có đang nằm trong phần nhìn thấy của lưới không.</summary>
+    public bool InView(Control tile) => _grid.ClientRectangle.IntersectsWith(tile.Bounds);
+
     /// <summary>Thêm, bớt ô theo danh sách máy hiện tại.</summary>
     public void Sync()
     {

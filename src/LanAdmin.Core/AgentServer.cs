@@ -112,6 +112,7 @@ public sealed class AgentServer : IDisposable
     {
         string? session = null;
         var held = new HeldInputs();
+        byte[]? lastScreen = null;
         using var files = new FileReceiver(_actions.ReceiveFolder);
         try
         {
@@ -132,7 +133,9 @@ public sealed class AgentServer : IDisposable
             while (!_stop.IsCancellationRequested)
             {
                 var request = await Wire.ReadAsync(tls, ct: _stop.Token);
-                await Wire.WriteAsync(tls, Execute(request, held, files), _stop.Token);
+                var reply = Execute(request, held, files);
+                if (request.Command == Command.Screenshot) reply = SkipUnchanged(reply, ref lastScreen);
+                await Wire.WriteAsync(tls, reply, _stop.Token);
             }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or AuthenticationException
@@ -150,6 +153,22 @@ public sealed class AgentServer : IDisposable
             }
             _slots.Release();
         }
+    }
+
+    /// <summary>
+    /// Màn hình không đổi so với lần gửi trước trong phiên này thì trả Ok không kèm dữ liệu, đỡ tốn đường truyền.
+    /// </summary>
+    private static Packet SkipUnchanged(Packet reply, ref byte[]? last)
+    {
+        if (reply is not { Command: Command.Ok, Data: { } image })
+        {
+            last = null; // Lỗi: bảng điều khiển đã xóa ảnh, lần sau phải gửi đủ.
+            return reply;
+        }
+        var hash = SHA256.HashData(image);
+        if (last != null && hash.AsSpan().SequenceEqual(last)) return new Packet(Command.Ok);
+        last = hash;
+        return reply;
     }
 
     private async Task<bool> AuthenticateAsync(Stream stream, IPAddress remote, CancellationToken ct)

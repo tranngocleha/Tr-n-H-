@@ -47,6 +47,7 @@ public class AgentTests
         {
             Assert.Equal(new byte[] { 1, 2, 3 }, await client.SendAsync(Command.Screenshot));
             Assert.Equal(AgentServer.MaxImageWidth, actions.Width);
+            Assert.Null(await client.SendAsync(Command.Screenshot)); // Ảnh không đổi thì không gửi lại.
             await client.SendAsync(Command.Screenshot, "640");
             Assert.Equal(640, actions.Width);
             await client.SendAsync(Command.Lock);
@@ -60,6 +61,17 @@ public class AgentTests
         }
         await actions.Disconnected.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(["connected", "lock", "msg:Xin chào", "shutdown:30", "restart:30", "restart:0", "restart:600", "disconnected"], actions.Calls);
+    }
+
+    [Fact]
+    public async Task EachSessionGetsItsOwnFirstFrame()
+    {
+        using var server = Start(new FakeActions());
+        using var first = await AgentClient.ConnectAsync("127.0.0.1", server.Port, Password);
+        using var second = await AgentClient.ConnectAsync("127.0.0.1", server.Port, Password);
+        Assert.NotNull(await first.SendAsync(Command.Screenshot));
+        Assert.NotNull(await second.SendAsync(Command.Screenshot));
+        Assert.Null(await first.SendAsync(Command.Screenshot));
     }
 
     [Fact]

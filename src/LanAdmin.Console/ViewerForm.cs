@@ -182,7 +182,12 @@ internal sealed class ViewerForm : Form
         try
         {
             var data = await client.SendAsync(Command.Screenshot);
-            if (client != _client || data == null) return;
+            if (client != _client) return;
+            if (data == null)
+            {
+                _info.Text = $"Màn hình không đổi  ·  kiểm tra {DateTime.Now:HH:mm:ss}";
+                return;
+            }
             using var stream = new MemoryStream(data);
             using var image = Image.FromStream(stream);
             _screen.Image?.Dispose();
