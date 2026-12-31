@@ -168,23 +168,29 @@ type Engine struct {
 	sbp, slp, vlp, vbp [3]biquad
 	vb4                biquad
 	ff, senv, venv     float64
-	arm                bool
-	shp, rhp           biquad
-	fd                 [2]*delay
-	flp                [2]float64
-	fk, rk             float64
-	rd                 [8]*delay
-	rl, rg             [8]float64
-	ra                 [3]*delay
-	vs                 [2]biquad
-	vd                 [2]*delay
-	mo                 float64 // bản thu này gần như chỉ có một kênh tới mức nào
-	va                 [2][2]*delay
-	tb                 [2][2]biquad
-	tpk                biquad
-	tm, ts, tg         float64
-	rf, rs, rg2        float64
-	gn                 [3]struct {
+	vn                 [3]struct {
+		q [4]biquad
+		h [3]float64
+		e float64
+	}
+	ph, pn, kp, kc float64
+	arm            bool
+	shp, rhp       biquad
+	fd             [2]*delay
+	flp            [2]float64
+	fk, rk         float64
+	rd             [8]*delay
+	rl, rg         [8]float64
+	ra             [3]*delay
+	vs             [2]biquad
+	vd             [2]*delay
+	mo             float64 // bản thu này gần như chỉ có một kênh tới mức nào
+	va             [2][2]*delay
+	tb             [2][2]biquad
+	tpk            biquad
+	tm, ts, tg     float64
+	rf, rs, rg2    float64
+	gn             [3]struct {
 		q             [2]biquad
 		m, M, S, L, g float64
 	} // giọng ca: ba dải của phần giữa
@@ -205,8 +211,8 @@ type Engine struct {
 	lenv, atk, rls, lk float64
 	xo                 [2][2][4]biquad
 	ct                 [2]struct {
-		q             [2][2]biquad
-		e, s, f, w, h float64
+		q                [2][2]biquad
+		e, s, f, w, h, g float64
 	} // chi tiết nhỏ và tiếng vừa bật ra, hai dải
 	eo [2]struct {
 		q [2]biquad
@@ -258,6 +264,12 @@ func New(fs float64) *Engine {
 	e.sbp = [3]biquad{b("HPQ", 50, .707), b("LPQ", 110, .707), b("LPQ", 110, .707)}
 	e.slp = [3]biquad{b("LPQ", 62, .707), b("LPQ", 62, .707), b("HPQ", 22, .707)}
 	e.vlp = [3]biquad{b("LPQ", 110, .707), b("LPQ", 110, .707), b("HPQ", 28, .707)}
+	for j, c := range [3][2]float64{{26, 50}, {50, 78}, {78, 120}} { // bass ảo chia ba dải (xem bản JavaScript)
+		e.vn[j].q = [4]biquad{b("HPQ", c[0], .707), b("HPQ", c[0], .707), b("LPQ", c[1], .707), b("LPQ", c[1], .707)}
+	}
+	e.vn[0].q[1] = biquad{k: coefs{1, 0, 0, 0, 0}} // dải thấp nhất chỉ lọc một lần
+	e.vn[0].h, e.vn[1].h, e.vn[2].h = [3]float64{.4, .6, .6}, [3]float64{.8, .6, .2}, [3]float64{.8, .5, 0}
+	e.kp, e.kc = 1-math.Exp(-1/(fs*.05)), 1-math.Exp(-1/(fs*.012))
 	e.vbp = [3]biquad{b("HPQ", 95, .707), b("HPQ", 95, .707), b("LPQ", 280, .707)}
 	e.vb4 = b("LPQ", 280, .707)
 	e.af = [11]biquad{b("HPQ", 40, .707), b("LPQ", 90, .707), b("HPQ", 300, .707), b("LPQ", 2000, .707), b("HPQ", 2500, .707), b("LPQ", 5000, .707), b("HPQ", 7000, .707), b("LPQ", 90, .707), b("LPQ", 90, .707), b("HPQ", 7000, .707), b("HPQ", 7000, .707)}
@@ -540,16 +552,31 @@ func (e *Engine) Process(L, R []float64) {
 
 		b := run3(&e.vlp, mono)
 		a = math.Abs(b)
+		hb := 0.
+		for j := range e.vn {
+			c := &e.vn[j]
+			y := mono
+			for f := range c.q {
+				y = c.q[f].run(y)
+			}
+			ay, kc := math.Abs(y), e.rls
+			if ay > c.e {
+				kc = e.atk
+			}
+			c.e += (ay - c.e) * kc
+			if c.e < 1e-6 {
+				continue
+			}
+			x := math.Max(-1, math.Min(1, y/c.e))
+			x2 := 2*x*x - 1
+			hb += c.e * (x2*c.h[0] + (4*x*x-3)*x*c.h[1] + (2*x2*x2-1)*c.h[2])
+		}
 		if a > e.venv {
 			e.venv += (a - e.venv) * e.atk
 		} else {
 			e.venv += (a - e.venv) * e.rls
 		}
-		x := 0.
-		if e.venv > 1e-6 {
-			x = math.Max(-1, math.Min(1, b/e.venv))
-		}
-		b = e.vb4.run(run3(&e.vbp, e.venv*((2*x*x-1)*.8+(4*x*x*x-3*x)*.5))) * (v(Virt) * (1 - .75*v(Level)*v(smallAmt))) * 1.6
+		b = e.vb4.run(run3(&e.vbp, hb)) * (v(Virt) * (1 - .75*v(Level)*v(smallAmt))) * (1.6 + 1.1*v(smallAmt))
 
 		l += s
 		r += s
@@ -567,7 +594,7 @@ func (e *Engine) Process(L, R []float64) {
 			}
 			e.ne += (w - e.ne) * kw
 			e.nv += (e.venv - e.nv) * e.k1500
-			g := 1.1 * sm * p[hug] * math.Max(0, math.Min(1, 2*(e.venv/(e.nv+1e-4)-1.15))) * math.Max(0, math.Min(1, (e.venv/(e.ne+1e-6)-.5)/1.5))
+			g := 1.3 * sm * p[hug] * math.Max(0, math.Min(1, 2*(e.venv/(e.nv+1e-4)-1.15))) * math.Max(0, math.Min(1, (e.venv/(e.ne+1e-6)-.5)/1.5))
 			if g > e.ng {
 				kg = e.atk
 			}
@@ -757,7 +784,9 @@ func (e *Engine) Process(L, R []float64) {
 			} else {
 				c.h += (h - c.h) * e.k20
 			}
-			g := tiet*math.Max(0, math.Min(1, (d+3)/8))*math.Max(0, math.Min(1, (30-d)/10)) + c.h
+			g := tiet * math.Max(0, math.Min(1, (d+3)/8)) * math.Max(0, math.Min(1, (30-d)/10))
+			c.g += (g - c.g) * e.kc
+			g = c.g + c.h
 			l, r = l+x*g, r+y*g
 		}
 
@@ -858,17 +887,23 @@ func (e *Engine) Process(L, R []float64) {
 			e.bg += (bt - e.bg) * e.br
 		}
 		a = math.Max(math.Abs(l*phim+bl), math.Abs(r*phim+br))
+		if a >= e.ph {
+			e.ph, e.pn = a, 0
+		} else if e.pn++; e.pn > e.fs*.012 {
+			e.ph += (a - e.ph) * e.k20
+		}
+		a = e.ph
 		if a > e.pf {
 			e.pf += (a - e.pf) * e.k1
 		} else {
 			e.pf += (a - e.pf) * e.k50
 		}
 		if a > e.ps {
-			e.ps += (a - e.ps) * e.k30
+			e.ps += (a - e.ps) * e.kp
 		} else {
 			e.ps += (a - e.ps) * e.k50
 		}
-		if pt := 1 + v(Punch)*math.Min(.6, math.Max(0, e.pf/(e.ps+1e-6)-1.3)*.5); pt > e.pg {
+		if pt := 1 + v(Punch)*(.1*(1-phim)+math.Min(.6, math.Max(0, e.pf/(e.ps+1e-6)-1.25)*.9)); pt > e.pg {
 			e.pg += (pt - e.pg) * e.k1
 		} else {
 			e.pg += (pt - e.pg) * e.k20

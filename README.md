@@ -79,6 +79,13 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.29: hiệu ứng mới, bass trên loa nhỏ ra đúng nốt
+
+- **Hình theo nhạc vẽ lại từ đầu**, ba kiểu mới: *Vòng sáng*, *Dải lụa*, *Cột sáng*. Ánh sáng tỏa ra và để lại vệt theo nhịp, hạt sáng bắn ra khi trống đánh, mỗi thể loại có ba màu thay vì hai. Máy vẽ không kịp thì ứng dụng tự giảm độ nét của hình để khỏi giật.
+- **Bass trên loa laptop, loa nhỏ rõ nốt hơn:** khi trống và bass vang cùng lúc, trước đây bass ảo sinh ra tiếng lạ (tiếng ù) có lúc to hơn cả bồi âm đúng. Nay phần đó nhỏ đi khoảng 5 đến 10 dB, và nốt rất thấp nghe rõ hơn một chút (khoảng 1 dB).
+- **Cú trống gọn hơn:** phần nhấn nhịp chỉ nghe theo cú đánh, không còn rung nhẹ theo từng gợn sóng của tiếng trầm.
+- Trên Android, thay đổi về tiếng chỉ có khi phát file nhạc ngay trong Loa Xịn. Hình mới thì có ở mọi nơi.
+
 ## Bản 2.28: trong hơn khi bass to, bass đầy hơn giữa các nhịp trống
 
 - **Bộ chống rè làm lại:** trước đây mỗi cú trống to kéo cả giọng ca nhỏ xuống khoảng 1,3 dB rồi mới từ từ trở lại. Nay chỉ còn khoảng 0,2 dB và trở lại nhanh. Tiếng bass to kéo dài cũng không còn làm đục giọng: phần méo sinh ra giảm từ khoảng −45 dB xuống dưới −70 dB. Đỉnh vẫn không bao giờ vượt −1 dBFS.
@@ -148,7 +155,7 @@ Về kỹ thuật: khung là tiến trình riêng `--yt` do tiến trình mẹ m
 
 ## Bản 2.17: hình theo nhạc mới, nghe YouTube ngay trong ứng dụng
 
-**Hình theo nhạc** có ba kiểu, bấm để đổi và ứng dụng nhớ lựa chọn: *Màng loa* (màng loa rung theo trống, sóng tỏa hai bên), *Sóng nhạc*, *Cột nhạc*. Màu đổi theo thể loại. Đường cong chỉnh âm chuyển xuống mục Equalizer.
+**Hình theo nhạc** có ba kiểu, bấm để đổi và ứng dụng nhớ lựa chọn: *Vòng sáng* (loa rung theo trống, tia sáng tỏa quanh), *Dải lụa*, *Cột sáng*. Màu đổi theo thể loại. Đường cong chỉnh âm chuyển xuống mục Equalizer.
 
 **Nghe nhạc trên YouTube:** gõ tên bài, ca sĩ hoặc dán đường dẫn rồi bấm **Tìm và nghe**. Các nút mở nhanh (Bolero, Cải lương, Vinahouse...) vừa tìm nhạc vừa chọn sẵn kiểu âm.
 

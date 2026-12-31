@@ -39,7 +39,7 @@ h3{color:var(--ink-2)}
 #time,.val,.num{font-variant-numeric:tabular-nums}
 #time{color:var(--mo);white-space:nowrap}
 #scope{position:absolute;inset:0;width:100%;height:100%;border-radius:22px}
-.now,.duoi{position:relative;text-shadow:0 1px 6px #000}
+.now,.duoi{position:relative;z-index:1;text-shadow:0 1px 6px #000}
 .duoi{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;font-size:13px;color:var(--mo)}
 #hinh{display:flex;gap:4px;margin-right:auto}
 #hinh button{border:0;background:none;color:var(--mo);border-radius:10px;padding:8px 14px;min-height:38px;cursor:pointer}
@@ -332,6 +332,8 @@ class LoaXin {
     this.ff = 1; this.arm = false; this.senv = 0;
     // bass ảo: sinh hài bậc 2, 3 từ dải trầm
     this.vlp = [B('LPQ', 110, .707), B('LPQ', 110, .707), B('HPQ', 28, .707)]; this.vbp = [B('HPQ', 95, .707), B('HPQ', 95, .707), B('LPQ', 280, .707), B('LPQ', 280, .707)]; this.venv = 0;
+    // bass ảo chia ba dải, mỗi dải tự tạo bồi âm của nốt mình: trống và bass vang cùng lúc không trộn thành tiếng lạ (tiếng ù)
+    this.vn = [{ q: [B('HPQ', 26, .707), B('LPQ', 50, .707), B('LPQ', 50, .707)], h: [.4, .6, .6], e: 0 }, { q: [B('HPQ', 50, .707), B('HPQ', 50, .707), B('LPQ', 78, .707), B('LPQ', 78, .707)], h: [.8, .6, .2], e: 0 }, { q: [B('HPQ', 78, .707), B('HPQ', 78, .707), B('LPQ', 120, .707), B('LPQ', 120, .707)], h: [.8, .5, 0], e: 0 }];
     this.shp = B('HPQ', 160, .6);
     // xem phim: vòm rạp (tiếng hai bên đi thêm hai đường trễ đã khuếch tán), thoại rõ, cảnh mạnh
     this.vs = [B('HPQ', 220, .707), B('LPQ', 7000, .707)]; this.vd = [.0113, .0167].map(s => new Delay(s * fs)); this.va = [[.0031, .0071], [.0043, .0089]].map(x => x.map(s => new Delay(s * fs)));
@@ -354,12 +356,12 @@ class LoaXin {
     // làm mới dải cao: sinh họa âm bậc 2 từ dải 3,5–7,5 kHz cho bản thu thiếu dải sáng
     this.xs = [0, 1].map(() => [B('HPQ', 3500, .707), B('LPQ', 7500, .707), B('LPQ', 7500, .707), B('HPQ', 7000, .707), B('HPQ', 7000, .707)]); this.xe = [0, 0];
     // chi tiết: tiếng ngân, hơi thở, tiếng gảy nhỏ nằm giữa các nhịp, chia hai dải
-    this.ct = [[600, 2500], [2500, 9000]].map(([a, b]) => ({ q: [0, 1].map(() => [B('HPQ', a, .707), B('LPQ', b, .707)]), e: 0, s: 0, f: 0, w: 0, h: 0 }));
+    this.ct = [[600, 2500], [2500, 9000]].map(([a, b]) => ({ q: [0, 1].map(() => [B('HPQ', a, .707), B('LPQ', b, .707)]), e: 0, s: 0, f: 0, w: 0, h: 0, g: 0 }));
     // êm tai: năm dải 2–6,5 kHz, dải nào vọt lên khỏi các dải quanh nó thì ghìm lại đúng lúc đó
     this.eo = [1350, 9500].map(f => ({ q: [0, 1].map(() => B('BPQ', f, 2.2)), e: 0 })); // hai dải ngoài chỉ để nghe: tiếng ở ngoài rò vào thì không tính là vọt lên
     this.em = [1900, 2600, 3500, 4700, 6400].map(f => ({ q: [0, 1].map(() => B('BPQ', f, 2.2)), e: 0, g: 0, x: 0, y: 0 })); this.eS = 0; this.eM = 0;
     // lực đánh: nhấn đúng lúc tiếng trống, tiếng gảy vừa bật ra
-    this.pf = 0; this.ps = 0; this.pg = 1; [this.k1, this.k20, this.k30, this.k50] = [.001, .02, .03, .05].map(s => 1 - Math.exp(-1 / (fs * s)));
+    this.ph = 0; this.pn = 0; this.kp = 1 - Math.exp(-1 / (fs * .05)); this.kc = 1 - Math.exp(-1 / (fs * .012)); this.pf = 0; this.ps = 0; this.pg = 1; [this.k1, this.k20, this.k30, this.k50] = [.001, .02, .03, .05].map(s => 1 - Math.exp(-1 / (fs * s)));
     this.af = [B('HPQ', 40, .707), B('LPQ', 90, .707), B('HPQ', 300, .707), B('LPQ', 2000, .707), B('HPQ', 2500, .707), B('LPQ', 5000, .707), B('HPQ', 7000, .707), B('LPQ', 90, .707), B('LPQ', 90, .707), B('HPQ', 7000, .707), B('HPQ', 7000, .707)];
     this.ae = [0, 0, 0, 0]; this.aT = 0; this.aS = 0; this.ac = [0, 0, 0, 0, 0]; this.au = [9, 9, 9]; this.aq = [0, 1].map(() => [0, 1, 2].map(() => new Biquad())); this.al = 1;
     this.lim = new Limiter(fs, db2lin(-1)); this.dry = [new Delay(this.lim.n), new Delay(this.lim.n)];
@@ -437,8 +439,9 @@ class LoaXin {
 
       let b = this.vlp[2].run(this.vlp[1].run(this.vlp[0].run(mono))); a = Math.abs(b);
       this.venv += (a - this.venv) * (a > this.venv ? this.atk : this.rls);
-      const x = this.venv > 1e-6 ? Math.max(-1, Math.min(1, b / this.venv)) : 0;
-      b = this.vbp[3].run(this.vbp[2].run(this.vbp[1].run(this.vbp[0].run(this.venv * ((2 * x * x - 1) * .8 + (4 * x * x * x - 3 * x) * .5))))) * (v('virt') * (1 - .75 * v('level') * v('small'))) * 1.6;
+      let hb = 0;
+      for (const c of this.vn) { let y = mono; for (const f of c.q) y = f.run(y); a = Math.abs(y); c.e += (a - c.e) * (a > c.e ? this.atk : this.rls); if (c.e < 1e-6) continue; const x = Math.max(-1, Math.min(1, y / c.e)), x2 = 2 * x * x - 1; hb += c.e * (x2 * c.h[0] + (4 * x * x - 3) * x * c.h[1] + (2 * x2 * x2 - 1) * c.h[2]); }
+      b = this.vbp[3].run(this.vbp[2].run(this.vbp[1].run(this.vbp[0].run(hb)))) * (v('virt') * (1 - .75 * v('level') * v('small'))) * (1.6 + 1.1 * v('small'));
 
       l += s; r += s;
       const sm = v('small'), hl = this.hp[0][1].run(this.hp[0][0].run(l)), hr = this.hp[1][1].run(this.hp[1][0].run(r));
@@ -446,7 +449,7 @@ class LoaXin {
 
       // loa nhỏ: cú trống, nốt bass nào loa không phát nổi thì nâng phần bồi âm có sẵn của chính nó đúng lúc đó (chỉ khuếch đại, không tạo âm mới nên không méo)
       { const c = this.nq.run((l + r) * .5), w = Math.abs(c); this.ne += (w - this.ne) * (w > this.ne ? this.atk : this.rls); this.nv += (this.venv - this.nv) * this.k1500;
-        const g = 1.1 * sm * p.hug * Math.max(0, Math.min(1, 2 * (this.venv / (this.nv + 1e-4) - 1.15))) * Math.max(0, Math.min(1, (this.venv / (this.ne + 1e-6) - .5) / 1.5));
+        const g = 1.3 * sm * p.hug * Math.max(0, Math.min(1, 2 * (this.venv / (this.nv + 1e-4) - 1.15))) * Math.max(0, Math.min(1, (this.venv / (this.ne + 1e-6) - .5) / 1.5));
         this.ng += (g - this.ng) * (g > this.ng ? this.atk : this.k50); l += c * this.ng; r += c * this.ng; }
 
       const sd = this.shp.run((l - r) * .5) * v('width'); l += sd; r -= sd; // chỉ mở rộng phía trên bass
@@ -496,7 +499,7 @@ class LoaXin {
         const d = u && c.s > 1e-8 ? 10 * Math.log10(c.s / (c.e + 1e-12)) : 0;
         c.f += (n - c.f) * (n > c.f ? this.k1 : this.k20); c.w += (n - c.w) * (n > c.w ? this.k30 : this.k50);
         const h = pu * Math.min(1.2, Math.max(0, c.f / (c.w + 1e-7) - 1.9) * .6) * Math.min(1, c.f / (c.s + 1e-8)); c.h += (h - c.h) * (h > c.h ? this.k1 : this.k20);
-        const g = u * Math.max(0, Math.min(1, (d + 3) / 8)) * Math.max(0, Math.min(1, (30 - d) / 10)) + c.h; l += x * g; r += y * g;
+        const g = u * Math.max(0, Math.min(1, (d + 3) / 8)) * Math.max(0, Math.min(1, (30 - d) / 10)); c.g += (g - c.g) * this.kc; const gg = c.g + c.h; l += x * gg; r += y * gg;
       } }
 
       // đo độ to không tính bass, để tiếng trống không làm cả bài phập phồng
@@ -523,8 +526,9 @@ class LoaXin {
       if (a >= this.hold) { this.hold = a; this.hn = 0; } else if (++this.hn > this.fs * .03) this.hold *= this.hq; // giữ đỉnh qua nửa chu kỳ bass
       this.mh = Math.max(Math.max(Math.abs(l), Math.abs(r)) * lg, this.mh * this.hd); // giọng, đàn đang chiếm bao nhiêu; còn trống bao nhiêu thì cú trống trầm được dùng, không lấn sang làm giọng phập phồng
       const bq = bh + Math.max(0, Math.min(.85 * bh, 1.02 - this.mh - bh)) * (1 - phim), bt = this.hold > bq ? Math.pow(bq / this.hold, .85 * p.hug) : 1; this.bg += (bt - this.bg) * (bt < this.bg ? this.bk : this.br);
-      a = Math.max(Math.abs(l * phim + bl), Math.abs(r * phim + br)); this.pf += (a - this.pf) * (a > this.pf ? this.k1 : this.k50); this.ps += (a - this.ps) * (a > this.ps ? this.k30 : this.k50);
-      const pt = 1 + v('punch') * Math.min(.6, Math.max(0, this.pf / (this.ps + 1e-6) - 1.3) * .5); this.pg += (pt - this.pg) * (pt > this.pg ? this.k1 : this.k20); const og = lg * this.pg;
+      // giữ đỉnh 12 ms để chỉ nghe theo cú đánh, không rung theo từng gợn sóng của tiếng trầm
+      a = Math.max(Math.abs(l * phim + bl), Math.abs(r * phim + br)); if (a >= this.ph) { this.ph = a; this.pn = 0; } else if (++this.pn > this.fs * .012) this.ph += (a - this.ph) * this.k20; a = this.ph; this.pf += (a - this.pf) * (a > this.pf ? this.k1 : this.k50); this.ps += (a - this.ps) * (a > this.ps ? this.kp : this.k50);
+      const pt = 1 + v('punch') * (.1 * (1 - phim) + Math.min(.6, Math.max(0, this.pf / (this.ps + 1e-6) - 1.25) * .9)); this.pg += (pt - this.pg) * (pt > this.pg ? this.k1 : this.k20); const og = lg * this.pg;
       // lực đánh chỉ nhấn tiếng trống ở dải trầm; giọng không giật theo (phim thì cả cảnh cùng bật lên)
       const mg = lg + (og - lg) * phim; o[0] = l * mg + bl * this.bg * og; o[1] = r * mg + br * this.bg * og; this.lim.run(o); this.gs += (1 - this.lim.g - this.gs) * (1 - this.lim.g > this.gs ? this.k1500 : this.k6000);
       const yl = this.dry[0].run(L[i] * vol), yr = this.dry[1].run(R[i] * vol);
@@ -1181,15 +1185,18 @@ function apoText() {
 $('apo').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([apoText()], { type: 'text/plain' })); a.download = 'loa-xin.txt'; a.click(); };
 
 /* ---- hình theo nhạc: màng loa rung theo trống, sóng tỏa hai bên; màu đổi theo thể loại ---- */
-const cv = $('scope'), g = cv.getContext('2d'), NB = 48, HINH = { loa: 'Màng loa', song: 'Sóng nhạc', cot: 'Cột nhạc' };
+const cv = $('scope'), g = cv.getContext('2d'), NB = 48, HINH = { loa: 'Vòng sáng', song: 'Dải lụa', cot: 'Cột sáng' };
 const MAU = { // hai màu: phần trầm, phần cao
   '': ['#ff9d5c', '#ffd9a0'], 'Nhạc cách mạng': ['#ff5a47', '#ffd166'], 'Dân ca': ['#4fc48a', '#e6e07a'], 'Bolero / nhạc vàng': ['#f0a03c', '#ffe2a8'], 'Cải lương / vọng cổ': ['#e8618c', '#ffd08a'], 'Nhạc trẻ': ['#ff7a9c', '#8fd3ff'],
   'DJ / Vinahouse': ['#ff3d81', '#4de1ff'], 'EDM / Remix': ['#5b7cff', '#5ff0d0'], 'Rap / Hip-hop': ['#ff7a2f', '#ffe14d'], 'Rock': ['#ff4b3a', '#ffb199'], 'Acoustic': ['#d9a066', '#bfe3b4'], 'Cổ điển / không lời': ['#8fb0ff', '#f3e3c0'], 'Nghe khuya': ['#6f7fd6', '#b9c4ff'], phim: ['#3fa7ff', '#ffb15e'],
 };
 const mauNay = () => MAU[S.preset] || (laPhim(S.preset) ? MAU.phim : MAU['']);
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), it = matchMedia('(prefers-reduced-motion: reduce)');
-let raf, bins, mv = { l: 0, r: 0, g: 0 }, mau = MAU[''].map(rgb), pho = Array(NB).fill(0), dinh = Array(NB).fill(0), vet = [], top_ = .6, bassTB = 0, day = 0, luc = 0, vetAt = 0;
-const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`, tron = t => { const c = mau[0].map((v, i) => v + (mau[1][i] - v) * t), tb = (c[0] + c[1] + c[2]) / 3; return c.map(v => Math.max(0, Math.min(255, tb + (v - tb) * 1.3))); }; // pha hai màu, giữ cho khỏi xám
+// màu thứ ba: xoay sắc của màu trầm, để hình có chiều sâu thay vì một tông
+function xoay(c, d) { const M = Math.max(...c), m = Math.min(...c), k = M - m || 1; let h = M === c[0] ? (c[1] - c[2]) / k : M === c[1] ? 2 + (c[2] - c[0]) / k : 4 + (c[0] - c[1]) / k; h = (h * 60 + d + 720) % 360; return [0, 8, 4].map(n => { const t = (n + h / 30) % 12; return 255 * (.62 - .34 * Math.max(-1, Math.min(t - 3, 9 - t, 1))); }); }
+function baMau(m) { const [a, b] = m.map(rgb); return [a, b, xoay(a, a[2] > a[0] ? 48 : -40)]; }
+let raf, bins, mv = { l: 0, r: 0, g: 0 }, mau = baMau(MAU['']), pho = Array(NB).fill(0), dinh = Array(NB).fill(0), vet = [], top_ = .6, bassTB = 0, day = 0, luc = 0, vetAt = 0, danh = 0, danhAt = 0;
+const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`, tron = t => { const x = Math.max(0, Math.min(1, t)) * 2, [p, q, f] = x < 1 ? [mau[2], mau[0], x] : [mau[0], mau[1], x - 1], c = p.map((v, i) => v + (q[i] - v) * f), tb = (c[0] + c[1] + c[2]) / 3; return c.map(v => Math.max(0, Math.min(255, tb + (v - tb) * 1.35))); }; // đi qua ba màu, giữ cho khỏi xám
 // phổ 0..1 đã làm mượt, tự co giãn theo độ to của bài để nhạc nhỏ vẫn thấy chuyển động
 function docPho(dt) {
   const live = NAT && audio.paused, raw = pho.map((_, i) => {
@@ -1202,53 +1209,86 @@ function docPho(dt) {
   raw.forEach((v, i) => { const x = Math.max(0, (v / top_ - .32) / .68) ** 1.5; pho[i] += (x - pho[i]) * (1 - Math.exp(-dt / (x > pho[i] ? .035 : .16))); dinh[i] = Math.max(pho[i], dinh[i] - dt * .45); });
   const b = raw.slice(1, 12).reduce((a, v) => a + (v / top_) ** 2, 0) / 11, nhip = Math.max(0, b - bassTB); bassTB += (b - bassTB) * (1 - Math.exp(-dt / .5));
   const dich = Math.min(1, b * .45 + nhip * 2.6) * (Math.max(...raw) > .2 ? 1 : 0) * (it.matches ? .25 : 1); day += (dich - day) * (1 - Math.exp(-dt / (dich > day ? .03 : .14)));
+  danh = 0; if (nhip > .16 && Math.max(...raw) > .3 && performance.now() - danhAt > 170) { danhAt = performance.now(); danh = Math.min(1, nhip * 2); } // vừa có cú trống
   luc += (pho.reduce((a, v) => a + v, 0) / NB - luc) * (1 - Math.exp(-dt / .3));
 }
 function congMuot(p) { g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.lineTo(...p[p.length - 1]); }
+/* Hình theo nhạc. Hai lớp: lớp quầng (một phần tư độ nét, khung trước được phóng to và mờ dần rồi vẽ chồng khung mới) phóng lên thành ánh sáng tỏa; nét sắc vẽ đè lên trên. */
+const cvM = document.createElement('canvas'), gm = cvM.getContext('2d'), PI2 = Math.PI * 2, hat = []; let hinhCu = '', nenDt = 1;
+const tai = (p, x) => { x = Math.max(0, Math.min(NB - 1.001, x)); const j = x | 0, f = x - j, k = f * f * (3 - 2 * f); return p[j] + (p[j + 1] - p[j]) * k; };
+const tb3 = (p, a, b) => { let s = 0; for (let i = a; i < b; i++) s += p[i]; return s / (b - a); };
+const ngang = (x, x0, x1, a = 1, mep = 0) => { const k = x.createLinearGradient(x0, 0, x1, 0); for (let i = 0; i <= 8; i++) { const u = i / 8; k.addColorStop(u, css(tron(u), a * (mep ? Math.min(1, 4 * Math.min(u, 1 - u)) : 1))); } return k; };
+const quanh = (x, cx, cy, goc, a = 1, r = 200) => { if (!x.createConicGradient) return ngang(x, cx - r, cx + r, a); const k = x.createConicGradient(goc, cx, cy); for (let i = 0; i <= 12; i++) k.addColorStop(i / 12, css(tron(1 - Math.abs(i / 3 % 2 - 1)), a)); return k; };
+function hatBay(w, h, dt, x, y, r) { // hạt sáng: bắn ra khi trống đánh, còn lại trôi chậm
+  if (it.matches) { hat.length = 0; return; }
+  const them = danh ? 10 + 16 * danh | 0 : 0;
+  for (let i = 0; i < them; i++) { const a = Math.random() * PI2, v = (.25 + Math.random() * .75) * h * (.5 + .5 * danh); hat.push({ x: x(a), y: y(a), u: Math.cos(a) * v * r, v: Math.sin(a) * v, s: .8 + Math.random() * 1.9, d: 1, t: 1.1 + Math.random() * 1.5, c: Math.random() }); }
+  while (hat.length < 34) hat.push({ x: Math.random() * w, y: h * (.2 + .8 * Math.random()), u: (Math.random() - .5) * 12, v: -6 - Math.random() * 12, s: .6 + Math.random() * 1.6, d: 1, t: 4 + Math.random() * 5, c: Math.random() });
+  if (hat.length > 170) hat.splice(0, hat.length - 170);
+  g.globalCompositeOperation = 'lighter';
+  for (let i = hat.length; i--;) { const p = hat[i], m = Math.exp(-dt * 1.5); p.d -= dt / p.t; if (p.d <= 0 || p.x < -20 || p.x > w + 20 || p.y < -20 || p.y > h + 20) { hat.splice(i, 1); continue; } p.x += p.u * dt; p.y += p.v * dt; if (Math.abs(p.u) + Math.abs(p.v) > 26) { p.u *= m; p.v *= m; }
+    const a = Math.min(1, 5 * (1 - p.d)) * p.d * (.55 + .45 * day), c = tron(p.c); g.fillStyle = css(c, a * .16); g.beginPath(); g.arc(p.x, p.y, p.s * 3.2, 0, PI2); g.fill(); g.fillStyle = css(c.map(v => v * .6 + 100), a); g.beginPath(); g.arc(p.x, p.y, p.s, 0, PI2); g.fill(); }
+  g.globalCompositeOperation = 'source-over';
+}
 const VE = {
-  loa(w, h, t) {
-    const cx = w / 2, cy = h / 2, R = Math.min(h * .31, w * .2), T = Math.PI * 2, het = w / 2 - R * .8;
+  loa: { zoom: 1.9, tan: .22, ve(w, h, t, dt, nen) {
+    const cx = w / 2, cy = h * (w < 520 ? .44 : .49), R = Math.min(h * .235, w * .19) * (1 + .07 * day), n = w < 520 ? 72 : 120, dai = Math.min(h * .2, w * .16);
+    const cho = a => 1 + (1 - Math.abs(Math.cos(a))) * NB * .8, nganR = a => 1 + .9 * Math.cos(a) ** 4 * Math.max(0, Math.min(1, w / h - .9)), tia = (x, k, r0) => { x.beginPath(); for (let i = 0; i < n; i++) { const a = (i + .5) / n * PI2, v = tai(pho, cho(a)), r1 = r0 + 2 + v * dai * k * nganR(a); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); } x.stroke(); };
+    const vong = (x, r, v, lech, nhanh) => { const m = 90, q = []; for (let i = 0; i < m; i++) { const a = i / m * PI2, s = tai(vet[lech] || pho, cho(a)); const k = r + s * v * nganR(a) + (it.matches ? 0 : Math.sin(a * 3 + t * nhanh) * 3 + Math.sin(a * 5 - t * nhanh * 1.3) * 2); q.push([cx + Math.cos(a) * k, cy + Math.sin(a) * k]); } const d = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; x.beginPath(); x.moveTo(...d(q[m - 1], q[0])); for (let i = 0; i < m; i++) x.quadraticCurveTo(...q[i], ...d(q[i], q[(i + 1) % m])); x.closePath(); };
+    if (nen) { gm.lineCap = 'round'; gm.strokeStyle = quanh(gm, cx, cy, 0, .16 + .5 * day + .2 * luc, R); gm.lineWidth = 7; tia(gm, 1, R * 1.08); gm.lineWidth = 4 + 10 * day; gm.beginPath(); gm.arc(cx, cy, R * 1.04, 0, PI2); gm.stroke(); return; }
     g.globalCompositeOperation = 'lighter';
-    // sóng tỏa hai bên: trầm sát loa, cao ra mép; vệt cũ mờ dần tạo chiều sâu
-    [[vet[9], .1, 1.35], [vet[4], .17, 1.15], [pho, .5, 1]].forEach(([p, a, k], lop) => p && [-1, 1].forEach(s => {
-      const xs = i => cx + s * (R * .8 + het * i / (NB - 1)), cao = i => (1.2 + p[i] * h * .3 * k * Math.sin(Math.PI * Math.min(1, (i + 2) / 8) / 2) * (1 - (i / NB) ** 3)) * (1 + (it.matches ? 0 : .12 * Math.sin(i * .7 - t * 3 + lop)));
-      const gr = g.createLinearGradient(xs(0), 0, xs(NB - 1), 0); gr.addColorStop(0, css(tron(0), a)); gr.addColorStop(.55, css(tron(.7), a * .8)); gr.addColorStop(1, css(tron(1), 0));
-      const tren = pho.map((_, i) => [xs(i), cy - cao(i)]), duoi = pho.map((_, i) => [xs(i), cy + cao(i)]);
-      g.fillStyle = gr; g.beginPath(); congMuot(tren); g.lineTo(...duoi[NB - 1]); for (const q of duoi.reverse()) g.lineTo(...q); g.closePath(); g.fill();
-      if (lop === 2) { g.strokeStyle = gr; g.lineWidth = 1.5; g.beginPath(); congMuot(tren); g.stroke(); g.beginPath(); congMuot(duoi); g.stroke(); }
-    }));
-    // quầng sáng sau loa
-    const q = g.createRadialGradient(cx, cy, R * .8, cx, cy, h * (.46 + .04 * day)); q.addColorStop(0, css(tron(.1), .16 + .4 * day)); q.addColorStop(1, css(tron(.1), 0)); g.fillStyle = q; g.beginPath(); g.arc(cx, cy, h / 2, 0, T); g.fill();
+    [[5, 1.5, 1.4, .5], [2, 1.15, -1, .8]].forEach(([l, v, q, a]) => { vong(g, R * 1.16, dai * v, l, q); g.strokeStyle = quanh(g, cx, cy, 0, a * .55, R); g.lineWidth = 1.2; g.stroke(); });
     g.globalCompositeOperation = 'source-over';
-    const vong = (r, a, b, y = -.35) => { const k = g.createRadialGradient(cx + r * y, cy + r * y, r * .05, cx, cy, r); k.addColorStop(0, a); k.addColorStop(1, b); g.fillStyle = k; g.beginPath(); g.arc(cx, cy, r, 0, T); g.fill(); };
-    vong(R, '#4a4c55', '#15161b'); g.strokeStyle = css(tron(.25), .35 + .65 * day); g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, R - 1, 0, T); g.stroke();
-    vong(R * .92, '#0b0c0f', '#1d1e24'); vong(R * (.86 + .025 * day), '#2b2c34', '#090a0d', .2); // viền, gân cao su
-    const m = R * (.74 + .05 * day); vong(m, css(mau[0].map(v => v * .05 + 8)), css(mau[0].map(v => v * (.17 + .4 * day) + 22)), .1); // màng loa
-    g.strokeStyle = '#ffffff12'; g.lineWidth = 1; for (let i = 3; i < 9; i++) { g.beginPath(); g.arc(cx, cy, m * (i / 9) ** (1 - .2 * day), 0, T); g.stroke(); }
-    const n = R * (.27 + .055 * day); vong(n * 1.14, '#0a0a0c', '#000'); vong(n, css(tron(.45).map(v => v * .75 + 60)), css(mau[0].map(v => v * .34)), -.4); // nắp giữa
-  },
-  song(w, h) {
-    const n = vet.length; for (let k = n - 1; k >= 0; k -= 2) {
-      const z = 1 - k / 44, rong = w * (.62 + .38 * z), x0 = (w - rong) / 2, y0 = h * (.4 + .46 * z * z), p = vet[k], M = NB * 2 - 4;
-      const pt = Array.from({ length: M + 1 }, (_, i) => { const u = i / M * 2 - 1, c = Math.abs(u) * (NB - 1), j = Math.min(NB - 2, c | 0), v = p[j] + (p[j + 1] - p[j]) * (c - j); return [x0 + rong * i / M, y0 - v * h * .36 * (.5 + .5 * z) * (1 - u ** 6)]; });
-      const gr = g.createLinearGradient(x0, 0, x0 + rong, 0), a = .12 + .88 * z ** 3; gr.addColorStop(0, css(tron(1), 0)); gr.addColorStop(.22, css(tron(.85), a)); gr.addColorStop(.5, css(tron(0), a)); gr.addColorStop(.78, css(tron(.85), a)); gr.addColorStop(1, css(tron(1), 0));
-      g.beginPath(); congMuot(pt); g.lineTo(x0 + rong, y0 + h * .1); g.lineTo(x0, y0 + h * .1); g.closePath(); const nen = g.createLinearGradient(x0, 0, x0 + rong, 0); nen.addColorStop(0, '#0d0e1200'); nen.addColorStop(.2, '#0d0e12'); nen.addColorStop(.8, '#0d0e12'); nen.addColorStop(1, '#0d0e1200'); g.fillStyle = nen; g.fill();
-      g.beginPath(); congMuot(pt); g.strokeStyle = gr; g.lineWidth = k < 2 ? 2.5 : 1.3; g.stroke();
-    }
-  },
-  cot(w, h) {
-    const n = w < 500 ? 24 : NB, b = (w - 32) / n, d = Math.max(3, b * .58), san = h * .72, le = 16;
-    for (let i = 0; i < n; i++) {
-      const j = i * NB / n | 0, v = n < NB ? Math.max(pho[j], pho[j + 1]) : pho[j], pk = n < NB ? Math.max(dinh[j], dinh[j + 1]) : dinh[j], c = tron(i / (n - 1)), x = le + i * b + (b - d) / 2, cao = Math.max(d * .5, v * san * .82);
-      let gr = g.createLinearGradient(0, san - cao, 0, san); gr.addColorStop(0, css(c)); gr.addColorStop(1, css(c, .28)); g.fillStyle = gr; g.beginPath(); g.roundRect(x, san - cao, d, cao, [d / 2, d / 2, 2, 2]); g.fill();
-      g.fillStyle = css(c, .85); g.beginPath(); g.roundRect(x, san - Math.max(d * .5, pk * san * .82) - 7, d, 3, 1.5); g.fill();
-      gr = g.createLinearGradient(0, san + 4, 0, san + h * .12); gr.addColorStop(0, css(c, .22)); gr.addColorStop(1, css(c, 0)); g.fillStyle = gr; g.fillRect(x, san + 4, d, Math.min(h * .12 - 4, cao * .4));
-    }
-  },
+    g.lineCap = 'round'; g.lineWidth = Math.max(2, PI2 * R / n * .55); g.strokeStyle = quanh(g, cx, cy, 0, 1, R); tia(g, 1, R * 1.1);
+    // mặt loa: đĩa đen bóng, viền sáng, màng nhún theo tiếng trầm
+    const dia = (r, a, b, y) => { const k = g.createRadialGradient(cx - r * .3, cy - r * y, r * .04, cx, cy, r); k.addColorStop(0, a); k.addColorStop(1, b); g.fillStyle = k; g.beginPath(); g.arc(cx, cy, r, 0, PI2); g.fill(); };
+    dia(R, '#23242c', '#08090c', .6); g.strokeStyle = quanh(g, cx, cy, 0, .55 + .45 * day, R); g.lineWidth = 2 + 2 * day; g.beginPath(); g.arc(cx, cy, R, 0, PI2); g.stroke();
+    const m = R * (.8 + .06 * day); dia(m, css(tron(.35).map(v => v * (.1 + .3 * day) + 16)), '#0a0b0f', -.1);
+    g.lineWidth = 1; for (let i = 3; i < 9; i++) { g.strokeStyle = css(tron(i / 9), .1 + .28 * day * (1 - i / 11)); g.beginPath(); g.arc(cx, cy, m * (i / 9) ** (1 - .22 * day), 0, PI2); g.stroke(); }
+    const c = R * (.25 + .06 * day), k = g.createRadialGradient(cx - c * .3, cy - c * .4, c * .05, cx, cy, c); k.addColorStop(0, css(tron(.9).map(v => v * .5 + 125))); k.addColorStop(.45, css(tron(.5))); k.addColorStop(1, css(tron(.15).map(v => v * .4))); g.fillStyle = k; g.beginPath(); g.arc(cx, cy, c, 0, PI2); g.fill();
+    hatBay(w, h, dt, a => cx + Math.cos(a) * R * 1.15, a => cy + Math.sin(a) * R * 1.15, 1.5);
+  } },
+  song: { zoom: 0, tan: .22, ve(w, h, t, dt, nen) {
+    // ba dải lụa: trầm, giọng, cao. Mỗi dải là nhiều sợi mảnh, sợi sau theo nhạc của lúc trước nên sóng lan qua mặt lụa
+    const dai = [[1, 11, .95, .9, 0, .25], [12, 27, 1.55, -1.25, .5, .21], [28, 44, 2.3, 1.7, 1, .17]], D = w < 520 ? 44 : 72, sg = it.matches ? 0 : t, x = nen ? gm : g;
+    x.globalCompositeOperation = nen ? 'source-over' : 'lighter'; x.lineJoin = 'round';
+    dai.forEach(([a, b, f, q, mau_, bien], l) => {
+      const soi = nen ? 3 : w < 520 ? 14 : 22, gr = x.createLinearGradient(0, 0, w, 0), c0 = tron(mau_ * .9), c1 = tron(Math.min(1, mau_ * .7 + .3)), al = nen ? .16 + .4 * day : .42; gr.addColorStop(0, css(c0, 0)); gr.addColorStop(.18, css(c0, al)); gr.addColorStop(.5, css(c1.map(v => v * .8 + 45), al)); gr.addColorStop(.82, css(c0, al)); gr.addColorStop(1, css(c0, 0)); x.strokeStyle = gr;
+      for (let s = 0; s < soi; s++) {
+        const z = s / (soi - 1), p = vet[Math.min(vet.length - 1, z * 20 | 0)] || pho, e = tb3(p, a, b), pt = [], am = h * (.05 + bien * Math.min(1, e * 1.5));
+        for (let i = 0; i <= D; i++) { const u = i / D, m = Math.sin(Math.PI * u) ** 1.4, v = tai(p, a + (b - a) * Math.abs(u * 2 - 1)); pt.push([w * u, h * .5 + m * (am * Math.sin(u * PI2 * f + sg * q + z * (.9 + .5 * Math.sin(sg * .31 + l)) + l * 2.1) + (z - .5) * h * (.1 + .16 * e) * Math.cos(u * PI2 * f * .5 + sg * .4 + l) - v * h * .1 * (1 - z))]); }
+        x.globalAlpha = nen ? 1 : .22 + .78 * (1 - Math.abs(z * 2 - 1)) ** 1.5 * .55 + (s ? 0 : .5); x.lineWidth = nen ? 7 : s ? 1 : 2; x.beginPath(); for (let i = 0; i <= D; i++) { const o = pt[i], r = pt[i + 1]; if (!i) x.moveTo(...o); else if (r) x.quadraticCurveTo(o[0], o[1], (o[0] + r[0]) / 2, (o[1] + r[1]) / 2); else x.lineTo(...o); } x.stroke();
+      }
+    });
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; if (!nen) hatBay(w, h, dt, () => Math.random() * w, () => h * (.4 + .15 * Math.random()), 1);
+  } },
+  cot: { zoom: 0, tan: .16, ve(w, h, t, dt, nen) {
+    // cột sáng soi bóng xuống mặt sàn đen; trầm ở giữa, cao ra hai bên
+    const nua = w < 520 ? 15 : 32, n = nua * 2, le = w * .03, b = (w - 2 * le) / n, d = Math.max(3, b * .62), san = h * .68, dinhC = san - h * .16, x = nen ? gm : g, cao = i => { const k = Math.abs(i + .5 - nua) / nua; return k; };
+    const v = (p, i) => { const k = cao(i) * (NB - 4); return Math.max(tai(p, k), tai(p, k + .9)); }, ve = (a, s) => { x.beginPath(); for (let i = 0; i < n; i++) { const c = Math.max(d, v(pho, i) * dinhC) * s; x.roundRect(le + i * b + (b - d) / 2, s > 0 ? san - c : san + 5, d, Math.abs(c), d / 2); } x.fillStyle = a; x.fill(); };
+    const mauN = a => { const k = x.createLinearGradient(le, 0, w - le, 0); for (let i = 0; i <= 12; i++) k.addColorStop(i / 12, css(tron(Math.abs(i / 6 - 1)), a)); return k; };
+    if (nen) { ve(mauN(.22 + .5 * day), 1); return; }
+    ve(mauN(1), 1); // sáng dần lên ngọn
+    { const k = g.createLinearGradient(0, san - dinhC, 0, san); k.addColorStop(0, '#ffffff70'); k.addColorStop(.5, '#ffffff00'); k.addColorStop(1, '#0a0b0f55'); ve(k, 1); }
+    ve(mauN(.34), -.5); { const k = g.createLinearGradient(0, san, 0, san + h * .24); k.addColorStop(0, '#0c0d1100'); k.addColorStop(1, '#0c0d11'); g.fillStyle = k; g.fillRect(0, san + 2, w, h - san - 2); }
+    g.beginPath(); for (let i = 0; i < n; i++) g.roundRect(le + i * b + (b - d) / 2, san - Math.max(d, v(dinh, i) * dinhC) - 9, d, 3, 1.5); g.fillStyle = mauN(.95); g.fill();
+    g.fillStyle = ngang(g, 0, w, .5 + .4 * day, 1); g.fillRect(0, san + 2, w, 1.5);
+    hatBay(w, h, dt, a => w / 2 + Math.cos(a) * w * .3, () => san - h * .1, 1);
+  } },
 };
+function veHinh(w, h, t, dt) {
+  const k = S.hinh in VE ? S.hinh : 'loa', H = VE[k], W = Math.max(2, Math.round(w / 4)), Q = Math.max(2, Math.round(h / 4));
+  if (cvM.width !== W || cvM.height !== Q || hinhCu !== k) { cvM.width = W; cvM.height = Q; nenDt = 1; hinhCu = k; hat.length = 0; }
+  nenDt += dt; if (nenDt > .03) { const dt = nenDt, z = 1 + (it.matches ? 0 : H.zoom * (.35 + .9 * day)) * dt; nenDt = 0; // khoảng 30 lần mỗi giây là đủ mượt vì lớp này nhòe
+    gm.setTransform(z, 0, 0, z, W / 2 * (1 - z), Q * (w < 520 ? .44 : .49) * (1 - z)); gm.globalCompositeOperation = 'copy'; gm.globalAlpha = Math.exp(-dt / H.tan); gm.drawImage(cvM, 0, 0);
+  gm.globalAlpha = 1; gm.globalCompositeOperation = 'source-over'; gm.setTransform(W / w, 0, 0, Q / h, 0, 0); H.ve(w, h, t, dt, true); }
+  g.imageSmoothingQuality = 'high'; g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(cvM, 0, 0, w, h); H.ve(w, h, t, dt, false);
+  for (const [a, b, m] of [[h * .2, 0, .6], [h * (w < 520 ? .62 : .74), h, .85]]) { const k = g.createLinearGradient(0, a, 0, b); k.addColorStop(0, '#0b0c1000'); k.addColorStop(.7, css([11, 12, 16], m * .8)); k.addColorStop(1, css([11, 12, 16], m)); g.fillStyle = k; g.fillRect(0, Math.min(a, b), w, Math.abs(b - a)); } // nền tối cho chữ dễ đọc
+}
 // đường cong chỉnh âm, vẽ ngay trên bảng Equalizer
 const cvE = $('cong'), gE = cvE.getContext('2d');
-function khung(c, x) { const w = c.clientWidth, h = c.clientHeight, dp = Math.min(2, devicePixelRatio || 1); if (c.width !== Math.round(w * dp) || c.height !== Math.round(h * dp)) { c.width = Math.round(w * dp); c.height = Math.round(h * dp); } x.setTransform(dp, 0, 0, dp, 0, 0); x.clearRect(0, 0, w, h); return [w, h]; }
+let cham = 0, netMax = 2; // máy vẽ không kịp thì giảm độ nét của hình
+function khung(c, x) { const w = c.clientWidth, h = c.clientHeight, dp = Math.min(netMax, devicePixelRatio || 1); if (c.width !== Math.round(w * dp) || c.height !== Math.round(h * dp)) { c.width = Math.round(w * dp); c.height = Math.round(h * dp); } x.setTransform(dp, 0, 0, dp, 0, 0); x.clearRect(0, 0, w, h); return [w, h]; }
 let congCu = '', congDb = [];
 function veCong(ac) {
   const [w, h] = khung(cvE, gE), le = parseFloat(getComputedStyle($('eqHop')).paddingLeft), T = 104, X = f => le + (Math.log2(f / 31.25) + .5) / 10 * (w - 2 * le), Y = d => T / 2 + 6 - d / 24 * T / 2;
@@ -1282,10 +1322,10 @@ for (const b of $('presets').children) { const n = b.dataset.n, m = n === 'Xem p
 new IntersectionObserver(e => eqThay = e.at(-1).isIntersecting).observe($('eqHop'));
 function draw(at = performance.now()) {
   cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
-  const dt = Math.min(.1, Math.max(.001, (at - veAt) / 1000)); veAt = at; const [w, h] = khung(cv, g), k = 1 - Math.exp(-dt / .4);
-  mauNay().map(rgb).forEach((c, i) => { mau[i] = mau[i].map((v, j) => v + (c[j] - v) * k); });
+  const dt = Math.min(.1, Math.max(.001, (at - veAt) / 1000)); if (at - veAt < 100) { cham += ((at - veAt > 26 ? 1 : 0) - cham) * Math.min(1, dt / 3); if (cham > .8 && netMax > 1) { netMax = 1; cham = 0; } } veAt = at; const [w, h] = khung(cv, g), k = 1 - Math.exp(-dt / .4);
+  baMau(mauNay()).forEach((c, i) => { mau[i] = mau[i].map((v, j) => v + (c[j] - v) * k); });
   docPho(dt); if (at - vetAt > 32) { vetAt = at; vet.unshift([...pho]); vet.length = Math.min(vet.length, 44); }
-  VE[S.hinh in VE ? S.hinh : 'loa'](w, h, at / 1000);
+  veHinh(w, h, at / 1000, dt);
   const live = NAT && audio.paused, meter = live ? nat?.m ? nat.m : { l: 0, r: 0, g: 1 } : now, lin = v => v > 1e-3 ? Math.max(0, 1 + 20 * Math.log10(v) / 48) : 0;
   mv.l = Math.max(lin(meter.l), mv.l - dt); mv.r = Math.max(lin(meter.r), mv.r - dt); mv.g = Math.max(Math.min(1, -20 * Math.log10(meter.g) / 12), mv.g - dt * 1.2);
   $('mL').style.transform = `scaleX(${mv.l})`; $('mR').style.transform = `scaleX(${mv.r})`; $('mG').style.opacity = .18 + .82 * Math.min(1, mv.g * 3);
