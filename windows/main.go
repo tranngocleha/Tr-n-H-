@@ -207,7 +207,7 @@ func main() {
 	mtx, err := windows.CreateMutex(nil, true, windows.StringToUTF16Ptr("LoaXin-dang-chay"))
 	if err == windows.ERROR_ALREADY_EXISTS { // bản trước có thể đang đóng dở
 		if r, _ := windows.WaitForSingleObject(mtx, 5000); r != windows.WAIT_OBJECT_0 && r != windows.WAIT_ABANDONED {
-			say("Loa Xịn đang chạy rồi. Bạn tìm cửa sổ của nó ở thanh tác vụ nhé.")
+			say("Loa Xịn đang chạy rồi. Bạn tìm cửa sổ của nó ở thanh tác vụ nhé.\n\nNếu vừa tải bản mới: hãy đóng cửa sổ Loa Xịn đang mở, đợi vài giây rồi mở lại file mới.")
 			return
 		}
 	}
@@ -231,7 +231,7 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.32, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.33, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}

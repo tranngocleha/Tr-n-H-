@@ -79,6 +79,12 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.33: dễ thấy mục karaoke
+
+- Nút **Hát karaoke** ngay đầu cửa sổ, bấm là tới thẳng mục chỉnh mic.
+- Các thanh chỉnh mic luôn hiện, chỉnh trước rồi mới bật mic cũng được.
+- Số phiên bản hiện cạnh tên Loa Xịn. Mở bản mới khi bản cũ còn chạy thì có hướng dẫn đóng bản cũ.
+
 ## Bản 2.32: tự cân chỉnh giọng
 
 - **Tự cân giọng** (bật sẵn): nghe vài câu hát rồi tự bớt ù, bớt nghẹt, bớt chói hoặc thêm ấm, thêm rõ lời cho đúng giọng và mic đang dùng. Mỗi dải chỉ chỉnh tối đa 5 dB.

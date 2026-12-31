@@ -54,7 +54,7 @@ h3{color:var(--ink-2)}
 #ytQ{flex:1 1 260px;min-width:0;min-height:48px;padding:8px 18px;border:1px solid #5f6777;border-radius:14px;background:var(--rang);color:var(--ink)}
 #ytQ::placeholder{color:#a0a6b4}#yt .btn{min-height:48px}
 .btn.do{background:#d3222a;border-color:#0000;color:#fff;font-weight:650}.btn.do:hover{background:#e63a42}
-#kaTay{margin-top:14px}#kaTT{display:flex;align-items:center;gap:12px;margin:14px 0 0;min-height:24px}#kaTT b{font-weight:600}#kaMuc{flex:0 0 150px;height:12px;border-radius:6px;background:var(--rang);overflow:hidden}#kaMuc i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--c1),var(--c2))}
+#ban{font-size:14px;font-weight:500;opacity:.6;letter-spacing:0}#kaBox{scroll-margin-top:14px}#kaBox.sang{animation:sang 1.6s ease-out}@keyframes sang{0%,40%{border-color:var(--c1);box-shadow:0 0 0 3px color-mix(in srgb,var(--c1) 45%,#0000)}}#kaTay{margin-top:14px}#kaTT[hidden]{display:none}#kaTT{display:flex;align-items:center;gap:12px;margin:14px 0 0;min-height:24px}#kaTT b{font-weight:600}#kaMuc{flex:0 0 150px;height:12px;border-radius:6px;background:var(--rang);overflow:hidden}#kaMuc i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--c1),var(--c2))}
 #kaMic{min-height:44px;max-width:100%;padding:8px 12px;border-radius:12px;border:1px solid var(--vien);background:var(--den)}#kaMic option{background:#17191f;color:#f3efe8}
 #ytMau{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}#ytMau .btn{border-radius:21px}
 #seek{flex:1 1 200px;accent-color:var(--c1);min-width:120px;height:30px}
@@ -140,7 +140,8 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 </section>
 <main class="amp">
   <header>
-    <h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn</h1>
+    <h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn <small id="ban">2.33</small></h1>
+    <button class="btn" id="kaDen">Hát karaoke</button>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
@@ -185,9 +186,9 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 
   <section class="block" id="kaBox">
     <div class="row"><h2 style="margin-right:auto">Hát karaoke bằng mic</h2><button class="btn" id="kaTim">Tìm bài karaoke</button><button class="btn main" id="kaMo">Bật mic</button></div>
-    <div id="kaTay" hidden>
-      <div class="row"><div class="seg" id="kaKieu" role="group" aria-label="Kiểu tiếng mic"></div><button class="btn" id="kaTu"></button><select id="kaMic" aria-label="Chọn mic"></select></div>
-      <p id="kaTT"><span id="kaMuc" aria-hidden="true"><i></i></span><b></b></p>
+    <div id="kaTay">
+      <div class="row"><div class="seg" id="kaKieu" role="group" aria-label="Kiểu tiếng mic"></div><button class="btn" id="kaTu"></button><select id="kaMic" aria-label="Chọn mic" hidden></select></div>
+      <p id="kaTT" hidden><span id="kaMuc" aria-hidden="true"><i></i></span><b></b></p>
       <p class="hint" id="kaCan"></p>
       <div class="ctl" id="kaCtl"></div>
     </div>
@@ -1565,7 +1566,7 @@ for (const [k, ten, max, chu] of [['to', 'Tiếng mic', 200, 'Mic to hay nhỏ s
   const inp = el.querySelector('input'), set = v => kaDat({ [k]: Math.max(0, Math.min(max, v)) }); kaUi[k] = { el, inp, max, val: el.querySelector('.val') }; $('kaCtl').append(el);
   inp.oninput = () => set(+inp.value); inp.ondblclick = () => k === 'vang' ? kaDat({ vang: undefined }) : set(KA[k]); el.querySelectorAll('.step').forEach((b, i) => hold(b, () => set(kaS()[k] + (i ? 5 : -5))));
 }
-function kaTat(t) { const k = ka; ka = null; if (k) { k.mic?.getTracks().forEach(t => { t.onended = null; t.stop(); }); k.ctx?.close(); } $('kaTay').hidden = true; $('kaMo').textContent = 'Bật mic'; $('kaMo').disabled = false; $('kaMo').classList.add('main'); kaNote(t); push(); }
+function kaTat(t) { const k = ka; ka = null; if (k) { k.mic?.getTracks().forEach(t => { t.onended = null; t.stop(); }); k.ctx?.close(); } $('kaTT').hidden = $('kaMic').hidden = true; $('kaCan').textContent = ''; $('kaMo').textContent = 'Bật mic'; $('kaMo').disabled = false; $('kaMo').classList.add('main'); kaNote(t); push(); }
 const MIC_XA = /hands-?free|bluetooth|airpods|buds|\bAG Audio\b/i, MIC_AO = /stereo mix|what u hear|loopback|virtual|cable output/i, MIC_LIEN = /array|realtek|internal|built-?in|tích hợp|high definition/i;
 async function kaMo(id) {
   if (measuring) return; if (ca) caEnd(); if (thu) thuEnd(); if (tt) ttEnd(); if (ka) kaTat();
@@ -1582,7 +1583,7 @@ async function kaMo(id) {
     dang().onended = () => ka === k && kaTat('Mic đã bị rút ra hoặc bị ngắt. Cắm lại rồi bấm “Bật mic”.');
     k.ctx = new AudioContext({ latencyHint: 'interactive' }); await k.ctx.resume(); await k.ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent($('dsp').textContent + $('micdsp').textContent)); if (bo()) return;
     k.node = new AudioWorkletNode(k.ctx, 'mic-hay', { outputChannelCount: [2], channelCount: 1, channelCountMode: 'explicit' }); k.ctx.createMediaStreamSource(k.mic).connect(k.node); k.node.connect(k.ctx.destination);
-    k.node.port.onmessage = e => kaNghe(k, e.data); k.vo = k.voLuc = k.huLuc = k.tg = k.ha = k.nhN = k.giN = k.nh = k.gi = k.canLuc = 0; k.tran = 6; $('kaCan').textContent = ''; $('kaTT').lastChild.textContent = ''; $('kaTay').hidden = false; $('kaMo').textContent = 'Tắt mic'; $('kaMo').disabled = false; $('kaMo').classList.remove('main'); kaVe(); kaGui(); push();
+    k.node.port.onmessage = e => kaNghe(k, e.data); k.vo = k.voLuc = k.huLuc = k.tg = k.ha = k.nhN = k.giN = k.nh = k.gi = k.canLuc = 0; k.tran = 6; $('kaCan').textContent = ''; $('kaTT').lastChild.textContent = ''; $('kaTT').hidden = false; $('kaMo').textContent = 'Tắt mic'; $('kaMo').disabled = false; $('kaMo').classList.remove('main'); kaVe(); kaGui(); push();
     kaNote(MIC_XA.test(ten) ? 'Đây là mic của tai nghe Bluetooth: khi bật, nhạc trong tai nghe sẽ kém hay và tiếng mic về chậm. Dùng mic cắm dây hoặc cắm cổng USB sẽ tốt hơn nhiều.' : MIC_LIEN.test(ten) && S.mode !== 'phone' && !/usb/i.test(ten) ? 'Đang dùng mic gắn sẵn trong máy, nằm sát loa nên dễ hú. Đeo tai nghe có dây, hoặc cắm mic cầm tay rồi để xa loa, tiếng sẽ hay hơn nhiều.' : 'Hát gần mic, và để mic quay lưng về phía loa thì tiếng rõ nhất.');
   } catch (e) { if (ka === k) kaTat(e.name === 'NotAllowedError' ? 'Chưa được phép dùng mic. Bấm “Bật mic” lần nữa rồi chọn Cho phép.' : e.name === 'NotFoundError' ? 'Không thấy mic nào. Cắm mic vào máy rồi bấm “Bật mic”.' : e.name === 'NotReadableError' ? 'Mic đang bị ứng dụng khác giữ. Tắt ứng dụng đó rồi bật lại.' : e.name === 'OverconstrainedError' ? 'Không mở được mic vừa chọn. Hãy bật lại.' : 'Không mở được mic: ' + e.message); }
 }
@@ -1613,9 +1614,10 @@ function kaCan(k, m, t) {
   if (o.kieu === 'Tự động') w += `${w && ' '}Kiểu đang dùng theo bài: ${o.loai}.`; if ($('kaCan').textContent !== w) $('kaCan').textContent = w;
 }
 $('kaTu').onclick = () => { if (ka) { ka.tg = ka.ha = 0; ka.tran = 6; } kaDat({ tu: kaS().tu ? 0 : 1 }); };
+$('kaDen').onclick = () => { const b = $('kaBox'); b.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); b.classList.remove('sang'); void b.offsetWidth; b.classList.add('sang'); $('kaMo').focus({ preventScroll: true }); };
 $('kaMo').onclick = () => ka ? kaTat() : kaMo(); $('kaMic').onchange = e => { const s = e.target.selectedOptions[0]; S.ka = { ...S.ka, mic: s.textContent }; kaMo(s.value); };
 $('kaTim').onclick = () => { if (tt) ttEnd(); moYT(`${$('ytQ').value.replace(/karaoke/ig, '').trim()} karaoke`.trim()); };
-kaNote(); let kaMoi = ''; setInterval(() => { const b = baiNay || (audio.paused ? '' : list[cur]?.name) || ''; if (ka || b === kaMoi) return; kaMoi = b; kaNote(/karaoke|\bbeat\b|tone (nam|nữ)/i.test(b) ? 'Bài đang phát là karaoke. Bấm “Bật mic” để hát, ứng dụng tự lọc ồn và chặn hú.' : ''); }, 1000);
+kaNote(); kaVe(); let kaMoi = ''; setInterval(() => { const b = baiNay || (audio.paused ? '' : list[cur]?.name) || ''; if (ka || b === kaMoi) return; kaMoi = b; kaNote(/karaoke|\bbeat\b|tone (nam|nữ)/i.test(b) ? 'Bài đang phát là karaoke. Bấm “Bật mic” để hát, ứng dụng tự lọc ồn và chặn hú.' : ''); }, 1000);
 
 /* ---- toàn màn hình ---- */
 let khoaMan = null, imLai, chuot = '', tenCu = '';
@@ -1704,7 +1706,7 @@ function natLayout() {
 }
 if (NAT) {
   for (const id of ['capture', 'apoBox']) $(id).hidden = true;
-  $('open').textContent = 'Mở file nhạc'; $('open').classList.remove('main'); $('title').textContent = 'Đang chuẩn bị…'; natLayout();
+  $('open').textContent = 'Mở file nhạc'; $('open').classList.remove('main'); $('kaDen').classList.add('main'); $('title').textContent = 'Đang chuẩn bị…'; natLayout();
   let err = '', lost, henLuc = 0;
   const nhan = d => {
     clearTimeout(lost); nat = d; const { on, apps, chung } = nat.st, x = AND && !chung ? on ? 'Máy này chỉ cho chỉnh riêng từng ứng dụng nhạc, nên một số ứng dụng như YouTube có thể không được chỉnh.' : 'Máy này không cho chỉnh âm chung cho mọi ứng dụng. Loa Xịn sẽ tự nhận từng ứng dụng nhạc khi bạn mở nhạc. File mở ngay trong Loa Xịn vẫn được xử lý đầy đủ.' : nat.st.err || '';
