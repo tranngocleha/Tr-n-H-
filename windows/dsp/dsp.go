@@ -107,7 +107,7 @@ func (d *delay) push(v float64) {
 func (d *delay) run(v float64) float64 { o := d.b[d.i]; d.push(v); return o }
 
 type limiter struct {
-	n                   int
+	n, w                int
 	c, sum, env, rel, g float64
 	dl, dr, avg         *delay
 	q                   []float64
@@ -118,15 +118,16 @@ type limiter struct {
 
 func newLimiter(fs, ceil float64) *limiter {
 	n := int(math.Floor(fs*.004 + .5))
-	l := &limiter{n: n, c: ceil, dl: newDelay(float64(n)), dr: newDelay(float64(n)), avg: newDelay(float64(n)),
-		q: make([]float64, n+1), qt: make([]int64, n+1), sum: float64(n), env: 1, rel: 1 - math.Exp(-1/(fs*.12)), g: 1}
+	w := n + 1 + int(math.Floor(fs*.015+.5)) // giữ 15 ms rồi nhả nhanh (xem bản JavaScript)
+	l := &limiter{n: n, w: w, c: ceil, dl: newDelay(float64(n)), dr: newDelay(float64(n)), avg: newDelay(float64(n)),
+		q: make([]float64, w), qt: make([]int64, w), sum: float64(n), env: 1, rel: 1 - math.Exp(-1/(fs*.03)), g: 1}
 	for i := range l.avg.b {
 		l.avg.b[i] = 1
 	}
 	return l
 }
 func (l *limiter) run(a, b float64) (float64, float64) {
-	m := l.n + 1
+	m := l.w
 	pk, g := math.Max(math.Abs(a), math.Abs(b)), 1.0
 	if pk > l.c {
 		g = l.c / pk
@@ -217,7 +218,7 @@ type Engine struct {
 	} // êm tai: ghìm dải nào vọt lên khỏi các dải quanh nó
 	eS, eM           float64
 	hold, bg, bk, br float64
-	hd               float64
+	hd, hq           float64
 	dh, sh, mh       float64 // tầng giữ bass chậm; mh: đỉnh của phần không phải bass
 	k120, k1400      float64
 	hn               int
@@ -292,8 +293,8 @@ func New(fs float64) *Engine {
 	}
 	k := func(sec float64) float64 { return 1 - math.Exp(-1/(fs*sec)) }
 	e.fk, e.rk = 1-math.Exp(-2*math.Pi*700/fs), 1-math.Exp(-2*math.Pi*4500/fs)
-	e.atk, e.rls, e.lk, e.bk, e.br, e.ak, e.ar = k(.004), k(.08), k(.15), k(.0015), k(.15), k(.3), k(12)
-	e.hd = math.Exp(-1 / (fs * .12))
+	e.atk, e.rls, e.lk, e.bk, e.br, e.ak, e.ar = k(.004), k(.08), k(.15), k(.0015), k(.08), k(.3), k(12)
+	e.hd, e.hq = math.Exp(-1/(fs*.12)), math.Exp(-1/(fs*.06))
 	e.k120, e.k1400 = k(.12), k(1.4)
 	e.k1, e.k20, e.k30, e.k50 = k(.001), k(.02), k(.03), k(.05)
 	e.lim = newLimiter(fs, math.Pow(10, -1./20))
@@ -843,11 +844,11 @@ func (e *Engine) Process(L, R []float64) {
 		if a >= e.hold {
 			e.hold, e.hn = a, 0
 		} else if e.hn++; float64(e.hn) > e.fs*.03 {
-			e.hold *= e.hd
+			e.hold *= e.hq
 		}
 		// giọng, đàn đang chiếm bao nhiêu; còn trống bao nhiêu thì cú trống trầm được dùng, không lấn sang làm giọng phập phồng
 		e.mh = math.Max(math.Max(math.Abs(l), math.Abs(r))*lg, e.mh*e.hd)
-		bq := bh + math.Max(0, math.Min(.7*bh, .96-e.mh-bh))*(1-phim)
+		bq := bh + math.Max(0, math.Min(.85*bh, 1.02-e.mh-bh))*(1-phim)
 		if e.hold > bq {
 			bt = math.Pow(bq/e.hold, .85*p[hug])
 		}

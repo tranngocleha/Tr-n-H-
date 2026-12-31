@@ -79,6 +79,12 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.28: trong hơn khi bass to, bass đầy hơn giữa các nhịp trống
+
+- **Bộ chống rè làm lại:** trước đây mỗi cú trống to kéo cả giọng ca nhỏ xuống khoảng 1,3 dB rồi mới từ từ trở lại. Nay chỉ còn khoảng 0,2 dB và trở lại nhanh. Tiếng bass to kéo dài cũng không còn làm đục giọng: phần méo sinh ra giảm từ khoảng −45 dB xuống dưới −70 dB. Đỉnh vẫn không bao giờ vượt −1 dBFS.
+- **Bass đầy hơn:** tầng giữ bass nhả nhanh hơn, nên tiếng bass ngân giữa hai cú trống không bị hụt. Tùy bài và loa, bass thêm khoảng 0,3 đến 1,3 dB, giọng không bị giảm theo.
+- Trên Android, thay đổi này có khi phát file nhạc ngay trong Loa Xịn. Nhạc của ứng dụng khác đi qua bộ chỉnh âm của máy nên vẫn như 2.26.
+
 ## Bản 2.27: giọng ca tiến lên, loa laptop nghe được cú trống trầm
 
 - **Giọng ca không còn bị che:** mở rộng hai bên làm giọng hát lùi vài dB so với nhạc nền. Nay ứng dụng nghe xem có người đang hát không và nền đang lấn bao nhiêu, rồi nâng phần giọng lên đúng lúc đó (khoảng 1 dB). Hết câu hát thì trả lại như cũ. Mức nâng đi theo thanh **Chi tiết**; để 0% là tắt. Khi xem phim thì không dùng, vì phim đã có phần làm rõ thoại riêng.
