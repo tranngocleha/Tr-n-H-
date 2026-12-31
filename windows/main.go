@@ -231,7 +231,7 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.30, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.31, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}
@@ -239,7 +239,10 @@ func machine() {
 	if b, err := os.ReadFile(srv.file); err == nil && json.Valid(b) {
 		srv.saved = b
 	}
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := net.Listen("tcp", "127.0.0.1:47613") // cổng cố định để trình duyệt nhớ quyền dùng mic; đang bận thì lấy cổng khác
+	if err != nil {
+		ln, err = net.Listen("tcp", "127.0.0.1:0")
+	}
 	if err != nil {
 		say("Không mở được giao diện.\n" + err.Error())
 		return

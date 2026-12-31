@@ -79,6 +79,19 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.31: hát karaoke bằng mic
+
+Mục mới **Hát karaoke bằng mic**: cắm mic, bấm **Bật mic** là hát. Mọi thứ dưới đây tự chạy:
+
+- **Lọc ồn**: bớt tiếng quạt, tiếng xì, tiếng ù điện 50 Hz; lúc không hát thì khép bớt mic.
+- **Chống rè**: nối lại chỗ sóng bị cụt vì hát quá to và bỏ tiếng lách tách của dây, giắc lỏng. Mic vỡ tiếng nặng thì có dòng nhắc vặn nhỏ.
+- **Chống hú**: nghe ra nốt đang hú rồi khoét đúng nốt đó. Trong phòng giả lập, loa mở to thêm được khoảng 9 dB trước khi hú.
+- **Hút tiếng**: giọng nhỏ hoặc ở xa mic được kéo lên, giọng to được giữ lại.
+- Năm kiểu tiếng: Karaoke, Trữ tình, Nhạc trẻ, Mộc, Nói (MC). Mỗi kiểu tự đặt độ vang, độ ấm, độ sáng.
+- Nhạc nền tự nhỏ lại một chút khi bật mic. Tiếng mic không thu lại, không gửi đi đâu.
+
+Phần lọc chỉ làm tiếng trễ thêm khoảng 5 phần nghìn giây; còn lại là độ trễ của máy và trình duyệt. Mic hoặc loa Bluetooth trễ nhiều, nên dùng dây hoặc USB. Bản Android cũng có mục này nhưng điện thoại thường trễ hơn máy tính, và chỉ dùng được khi đang mở ứng dụng.
+
 ## Bản 2.30: hiệu ứng toàn màn hình
 
 - Nút **Toàn màn hình** ngay dưới hình theo nhạc. Trên máy tính có thể bấm đúp vào hình hoặc nhấn phím `F`; thoát bằng `Esc`, `F` hoặc nút Thu nhỏ. Trên điện thoại, thoát bằng nút quay lại.

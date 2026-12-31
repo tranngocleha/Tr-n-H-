@@ -106,7 +106,7 @@ test('tự cân: dân ca vốn ít trầm thì không bị thêm trầm như DJ'
   const x = record(f => f < 200 ? -7 : 0); assert.ok(autoOf(x, { tl: -7 })[0] < .5); assert.ok(autoOf(x, { tl: 3 })[0] > 3);
 });
 test('mọi đoạn mã trong trang đúng cú pháp, thể loại nào cũng có mô tả', () => {
-  const all = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]); assert.equal(all.length, 2); for (const c of all) new Function(c);
+  const all = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]); assert.equal(all.length, 3); for (const c of all) new Function(c);
   const names = Object.keys(require('./do-am-thanh.js').PRESETS), about = html.match(/const ABOUT = \{[\s\S]*?\n\};/)[0]; for (const n of names) assert.ok(about.includes(`'${n}':`), n);
 });
 test('giữ chỗ nhẹ – chỗ mạnh: điệp khúc vẫn to hơn hẳn đoạn hát nhỏ', () => {
