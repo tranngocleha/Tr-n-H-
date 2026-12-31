@@ -82,7 +82,7 @@ Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350
 ## Bản 2.29: hiệu ứng mới, bass trên loa nhỏ ra đúng nốt
 
 - **Hình theo nhạc vẽ lại từ đầu**, ba kiểu mới: *Vòng sáng*, *Dải lụa*, *Cột sáng*. Ánh sáng tỏa ra và để lại vệt theo nhịp, hạt sáng bắn ra khi trống đánh, mỗi thể loại có ba màu thay vì hai. Máy vẽ không kịp thì ứng dụng tự giảm độ nét của hình để khỏi giật.
-- **Bass trên loa laptop, loa nhỏ rõ nốt hơn:** khi trống và bass vang cùng lúc, trước đây bass ảo sinh ra tiếng lạ (tiếng ù) có lúc to hơn cả bồi âm đúng. Nay phần đó nhỏ đi khoảng 5 đến 10 dB, và nốt rất thấp nghe rõ hơn một chút (khoảng 1 dB).
+- **Bass trên loa laptop, loa nhỏ rõ nốt hơn:** khi trống và bass vang cùng lúc, trước đây bass ảo sinh ra tiếng lạ (tiếng ù) có lúc to hơn cả bồi âm đúng. Nay phần đó nhỏ đi khoảng 6 đến 12 dB, còn tổng lượng bồi âm giữ ngang bản trước nên không gây méo.
 - **Cú trống gọn hơn:** phần nhấn nhịp chỉ nghe theo cú đánh, không còn rung nhẹ theo từng gợn sóng của tiếng trầm.
 - Trên Android, thay đổi về tiếng chỉ có khi phát file nhạc ngay trong Loa Xịn. Hình mới thì có ở mọi nơi.
 

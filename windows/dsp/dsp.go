@@ -268,7 +268,7 @@ func New(fs float64) *Engine {
 		e.vn[j].q = [4]biquad{b("HPQ", c[0], .707), b("HPQ", c[0], .707), b("LPQ", c[1], .707), b("LPQ", c[1], .707)}
 	}
 	e.vn[0].q[1] = biquad{k: coefs{1, 0, 0, 0, 0}} // dải thấp nhất chỉ lọc một lần
-	e.vn[0].h, e.vn[1].h, e.vn[2].h = [3]float64{.4, .6, .6}, [3]float64{.8, .6, .2}, [3]float64{.8, .5, 0}
+	e.vn[0].h, e.vn[1].h, e.vn[2].h = [3]float64{.2, .9, .9}, [3]float64{.6, .8, .2}, [3]float64{.8, .5, 0}
 	e.kp, e.kc = 1-math.Exp(-1/(fs*.05)), 1-math.Exp(-1/(fs*.012))
 	e.vbp = [3]biquad{b("HPQ", 95, .707), b("HPQ", 95, .707), b("LPQ", 280, .707)}
 	e.vb4 = b("LPQ", 280, .707)
@@ -576,7 +576,7 @@ func (e *Engine) Process(L, R []float64) {
 		} else {
 			e.venv += (a - e.venv) * e.rls
 		}
-		b = e.vb4.run(run3(&e.vbp, hb)) * (v(Virt) * (1 - .75*v(Level)*v(smallAmt))) * (1.6 + 1.1*v(smallAmt))
+		b = e.vb4.run(run3(&e.vbp, hb)) * (v(Virt) * (1 - .75*v(Level)*v(smallAmt))) * (1.6 + .3*v(smallAmt))
 
 		l += s
 		r += s

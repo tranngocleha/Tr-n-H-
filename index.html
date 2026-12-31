@@ -333,7 +333,7 @@ class LoaXin {
     // bass ảo: sinh hài bậc 2, 3 từ dải trầm
     this.vlp = [B('LPQ', 110, .707), B('LPQ', 110, .707), B('HPQ', 28, .707)]; this.vbp = [B('HPQ', 95, .707), B('HPQ', 95, .707), B('LPQ', 280, .707), B('LPQ', 280, .707)]; this.venv = 0;
     // bass ảo chia ba dải, mỗi dải tự tạo bồi âm của nốt mình: trống và bass vang cùng lúc không trộn thành tiếng lạ (tiếng ù)
-    this.vn = [{ q: [B('HPQ', 26, .707), B('LPQ', 50, .707), B('LPQ', 50, .707)], h: [.4, .6, .6], e: 0 }, { q: [B('HPQ', 50, .707), B('HPQ', 50, .707), B('LPQ', 78, .707), B('LPQ', 78, .707)], h: [.8, .6, .2], e: 0 }, { q: [B('HPQ', 78, .707), B('HPQ', 78, .707), B('LPQ', 120, .707), B('LPQ', 120, .707)], h: [.8, .5, 0], e: 0 }];
+    this.vn = [{ q: [B('HPQ', 26, .707), B('LPQ', 50, .707), B('LPQ', 50, .707)], h: [.2, .9, .9], e: 0 }, { q: [B('HPQ', 50, .707), B('HPQ', 50, .707), B('LPQ', 78, .707), B('LPQ', 78, .707)], h: [.6, .8, .2], e: 0 }, { q: [B('HPQ', 78, .707), B('HPQ', 78, .707), B('LPQ', 120, .707), B('LPQ', 120, .707)], h: [.8, .5, 0], e: 0 }];
     this.shp = B('HPQ', 160, .6);
     // xem phim: vòm rạp (tiếng hai bên đi thêm hai đường trễ đã khuếch tán), thoại rõ, cảnh mạnh
     this.vs = [B('HPQ', 220, .707), B('LPQ', 7000, .707)]; this.vd = [.0113, .0167].map(s => new Delay(s * fs)); this.va = [[.0031, .0071], [.0043, .0089]].map(x => x.map(s => new Delay(s * fs)));
@@ -441,7 +441,7 @@ class LoaXin {
       this.venv += (a - this.venv) * (a > this.venv ? this.atk : this.rls);
       let hb = 0;
       for (const c of this.vn) { let y = mono; for (const f of c.q) y = f.run(y); a = Math.abs(y); c.e += (a - c.e) * (a > c.e ? this.atk : this.rls); if (c.e < 1e-6) continue; const x = Math.max(-1, Math.min(1, y / c.e)), x2 = 2 * x * x - 1; hb += c.e * (x2 * c.h[0] + (4 * x * x - 3) * x * c.h[1] + (2 * x2 * x2 - 1) * c.h[2]); }
-      b = this.vbp[3].run(this.vbp[2].run(this.vbp[1].run(this.vbp[0].run(hb)))) * (v('virt') * (1 - .75 * v('level') * v('small'))) * (1.6 + 1.1 * v('small'));
+      b = this.vbp[3].run(this.vbp[2].run(this.vbp[1].run(this.vbp[0].run(hb)))) * (v('virt') * (1 - .75 * v('level') * v('small'))) * (1.6 + .3 * v('small'));
 
       l += s; r += s;
       const sm = v('small'), hl = this.hp[0][1].run(this.hp[0][0].run(l)), hr = this.hp[1][1].run(this.hp[1][0].run(r));
