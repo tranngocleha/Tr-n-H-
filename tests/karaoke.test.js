@@ -66,4 +66,23 @@ test('micro: nhạc từ loa lọt vào không bị khoét nhầm; mọi kiểu 
     const { ra, m } = chay(giong.subarray(0, 3 * FS).map(s => Math.max(-1, Math.min(1, s * d)) + .001 * rnd()), kieu(n, { to: 2, hut: 1 })); let mx = 0; for (const s of ra) { assert.ok(Number.isFinite(s)); mx = Math.max(mx, Math.abs(s)); } assert.ok(mx <= .8905, n + mx); assert.strictEqual(m.khoet.length, 0, n + d);
   }
 });
+test('tự cân giọng: giọng ù, nghẹt, chói được kéo về gần nhau; giọng cân sẵn thì ít đụng', () => {
+  const meo = (x, ...k) => { const b = new Biquad(coef(...k, FS)); return x.map(s => b.run(s)); }, rnd = ngau(), can = x => Array.from(chay(x.map(s => s + .0005 * rnd()), { ...MOC, tu: 1 }).m.gg), goc = can(giong);
+  const u = can(meo(giong, 'LSC', 260, 10, .7)), ngh = can(meo(giong, 'HSC', 2200, -9, .7)), choi = can(meo(giong, 'HSC', 3500, 10, .7));
+  assert.ok(u[0] + u[1] < goc[0] + goc[1] - 1.5, `ù: ${goc} → ${u}`); assert.ok(ngh[4] > goc[4] + 1.5, `nghẹt: ${goc[4]} → ${ngh[4]}`); assert.ok(choi[4] < goc[4] - 1.5, `chói: ${goc[4]} → ${choi[4]}`);
+  for (const g of [goc, u, ngh, choi]) g.forEach(x => assert.ok(x >= -5 && x <= 4.5)); assert.ok(can(giong.map(() => 0)).every(x => Math.abs(x) < .1), 'không hát thì không chỉnh');
+  assert.ok(Array.from(chay(giong, MOC).m.gg).every(x => !x), 'tắt thì không chỉnh');
+});
+// giọng "a" hát sáu nốt từ La trầm tới Rê cao, mỗi nốt một giây, lệch cent phần trăm nửa cung
+const NOT = [46, 51, 57, 62, 69, 74], hatNot = (cent, rung = 0) => { const rnd = ngau(), bq = [730, 1090, 2440].map(f => new Biquad(coef('BPQ', f, 0, 8, FS))); let ph = 0, z = 0; return new Float64Array(6 * FS).map((_, i) => { const f = 440 * 2 ** ((NOT[i / FS | 0] - 69 + (cent + rung * Math.sin(PI2 * 5.5 * i / FS)) / 100) / 12); ph = (ph + f / FS) % 1; const g = ph < .6 ? Math.sin(Math.PI * ph / .6) ** 2 : 0, d = g - z; z = g; return bq.reduce((a, b) => a + b.run(d * (2 + 660 / f)), 0) * Math.min(1, i % FS / 900, (FS - i % FS) / 900) + .0005 * rnd(); }); };
+// độ lệch đo bằng cách dò sáu họa âm, không dùng bộ dò nốt của ứng dụng
+const lech = (y, s) => { const f0 = 440 * 2 ** ((NOT[s] - 69) / 12); let best = 0, at = 0; for (let c = -90; c <= 90; c += 3) { let e = 0; for (let h = 1; h <= 6; h++) { const w = PI2 * f0 * 2 ** (c / 1200) * h / FS; let C = 0, Q = 0; for (let i = (s + .5) * FS | 0; i < (s + .9) * FS; i++) { C += y[i] * Math.cos(w * i); Q += y[i] * Math.sin(w * i); } e += C * C + Q * Q; } if (e > best) { best = e; at = c; } } return at; };
+test('chỉnh đúng nốt: kéo giọng lệch về đúng nốt, tắt thì để nguyên', () => {
+  for (const c of [36, -30]) { const x = hatNot(c), het = chay(x, { ...MOC, not: 1 }).ra, vua = chay(x, { ...MOC, not: .5 }).ra, tat = chay(x, MOC).ra; NOT.forEach((_, s) => { const a = Math.abs(lech(het, s)), b = Math.abs(lech(vua, s)), t = Math.abs(lech(tat, s)); assert.ok(a <= 6 && b < Math.abs(c) * .75 && t > Math.abs(c) - 4, `nốt ${s}: ${t} → ${b} → ${a}`); }); }
+});
+test('chỉnh đúng nốt: không thêm tiếng lách tách, giọng đúng sẵn gần như giữ nguyên', () => {
+  // phần nằm ngoài họa âm so với bản không chỉnh
+  const ban = (y, cent) => { let te = 1e9; for (let s = 1; s < 5; s++) { const n = .4 * FS | 0, a = (s + .5) * FS | 0, f = 440 * 2 ** ((NOT[s] - 69 + cent / 100) / 12), W = new Float64Array(n).map((_, i) => 1 - Math.cos(PI2 * i / n)); let tong = 0, hoa = 0; for (let i = 0; i < n; i++) tong += (y[a + i] * W[i]) ** 2; for (let h = 1; h * f < 9000; h++) for (let k = -2; k <= 2; k++) { const w = PI2 * (h * f / FS + k / n); let C = 0, Q = 0; for (let i = 0; i < n; i++) { C += y[a + i] * W[i] * Math.cos(w * i); Q += y[a + i] * W[i] * Math.sin(w * i); } hoa += 2 * (C * C + Q * Q) / n; } te = Math.min(te, 10 * Math.log10(hoa / Math.max(1e-12, tong - hoa))); } return te; };
+  const x = hatNot(30), goc = ban(chay(x, MOC).ra, 30), sau = ban(chay(x, { ...MOC, not: 1 }).ra, 0); assert.ok(sau > goc - 1, `sạch ${goc} → ${sau} dB`); const q = chay(hatNot(0, 25), { ...MOC, not: .5 }), g = chay(hatNot(0, 25), MOC); assert.ok(Math.abs(db(q.ra, 1, 5) - db(g.ra, 1, 5)) < .5);
+});
 test('micro: đủ nhanh để chạy trực tiếp', () => { const t = performance.now(); chay(giong, kieu('Karaoke')); assert.ok(performance.now() - t < 9000 * .4); });

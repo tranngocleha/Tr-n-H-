@@ -79,6 +79,15 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.32: tự cân chỉnh giọng
+
+- **Tự cân giọng** (bật sẵn): nghe vài câu hát rồi tự bớt ù, bớt nghẹt, bớt chói hoặc thêm ấm, thêm rõ lời cho đúng giọng và mic đang dùng. Mỗi dải chỉ chỉnh tối đa 5 dB.
+- Tự so độ to của giọng với nhạc: giọng chìm thì nâng tối đa 6 dB, vẫn chìm thì hạ nhạc thêm tối đa 3 dB. Vừa bị hú thì không nâng nữa. Tắt mic là nhạc về như cũ.
+- Kiểu **Tự động**: độ vang và màu giọng theo thể loại của bài đang phát.
+- Có dòng chữ cho biết ứng dụng vừa chỉnh gì.
+- **Chỉnh đúng nốt** (kiểu auto-tune, mặc định tắt): kéo giọng hát lệch về nốt gần nhất, giữ luyến và rung; kéo hết cỡ thì thành tiếng auto-tune. Lệch quá nửa cung thì máy không biết nốt đúng của bài nên không sửa được.
+- Sửa: nốt trầm ngân đều hơn một giây có thể bị coi là ồn rồi nhỏ đi.
+
 ## Bản 2.31: hát karaoke bằng mic
 
 Mục mới **Hát karaoke bằng mic**: cắm mic, bấm **Bật mic** là hát. Mọi thứ dưới đây tự chạy:
