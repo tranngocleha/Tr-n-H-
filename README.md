@@ -79,6 +79,13 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.27: giọng ca tiến lên, loa laptop nghe được cú trống trầm
+
+- **Giọng ca không còn bị che:** mở rộng hai bên làm giọng hát lùi vài dB so với nhạc nền. Nay ứng dụng nghe xem có người đang hát không và nền đang lấn bao nhiêu, rồi nâng phần giọng lên đúng lúc đó (khoảng 1 dB). Hết câu hát thì trả lại như cũ. Mức nâng đi theo thanh **Chi tiết**; để 0% là tắt. Khi xem phim thì không dùng, vì phim đã có phần làm rõ thoại riêng.
+- **Loa laptop, loa nhỏ:** cú trống trầm và nốt bass mà loa không phát nổi thì được nâng ở phần bồi âm có sẵn của chính nó, theo từng nhịp. Chỉ khuếch đại, không tạo thêm âm nên không gây méo.
+- Bass trên tai nghe và loa lớn giữ như 2.26, với nhạc thu rất to thì nhỉnh hơn một chút. Độ rộng vẫn hơn bản gốc nhưng thu lại một chút khi có người hát.
+- Trên Android, hai phần này có khi phát file nhạc ngay trong Loa Xịn. Nhạc của ứng dụng khác đi qua bộ chỉnh âm của máy, bộ đó không tách được giọng nên vẫn như 2.26.
+
 ## Bản 2.26: Equalizer tự chỉnh, giao diện mới, bản thu cũ nghe có không gian
 
 - **Nút Tự chỉnh ở Equalizer (bật sẵn):** ứng dụng nghe bài đang phát, so 10 dải âm với cán cân của nhạc thu tốt rồi tự kéo các thanh, mỗi bài một kiểu. Dòng chữ bên trên cho biết đang thêm bớt gì. Mỗi dải chỉ tăng tối đa 1,5 đến 3 dB và bớt tối đa 0,8 đến 2,5 dB; dải trầm bớt rất ít để tiếng không mỏng. Bạn vẫn kéo tay được, ứng dụng giữ phần bạn chỉnh. **Đưa về 0** là tắt hẳn.

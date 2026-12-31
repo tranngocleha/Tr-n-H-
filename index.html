@@ -337,6 +337,9 @@ class LoaXin {
     this.xd = new Delay(fs * .000108); this.xf = 0; this.xh = B('HPQ', 260, .707); this.xw = 1 - Math.exp(-2 * Math.PI * 4500 / fs); // hai loa sát nhau: khử tiếng lọt sang tai bên kia
     this.gs = 0; /* limiter đang phải ghìm bao nhiêu */ this.mf = 0; this.ms = 0; this.mg = 1; this.k150 = 1 - Math.exp(-1 / (fs * .15)); this.k6000 = 1 - Math.exp(-1 / (fs * 6)); // cú va đập ở dải giữa, cao
     this.tb = [0, 1].map(() => [B('HPQ', 300, .707), B('LPQ', 3400, .707)]); this.tpk = new Biquad(coef('PK', 2000, 5, .6, fs)); this.tm = 0; this.ts = 0; this.tg = 0; this.mo = 0; // mo: bản thu này gần như chỉ có một kênh tới mức nào
+    // giọng ca: ba dải của phần giữa, dải nào bị nền hai bên che thì nâng; loa nhỏ: bồi âm của tiếng trầm
+    this.gn = [[700, 1], [1500, 1], [2900, .6]].map(([a, m]) => ({ q: [0, 1].map(() => B('BPQ', a, .9)), m, M: 0, S: 0, L: 0, g: 0 }));
+    this.nq = B('BPQ', 215, .9); this.ne = 0; this.nv = 0; this.ng = 0;
     this.rf = 0; this.rs = 0; this.rg2 = 0; [this.k5, this.k200, this.k300, this.k1500] = [.005, .2, .3, 1.5].map(s => 1 - Math.exp(-1 / (fs * s)));
     this.fd = [new Delay(fs * .00028), new Delay(fs * .00028)]; this.flp = [0, 0]; this.fk = 1 - Math.exp(-2 * Math.PI * 700 / fs);
     this.rhp = B('HPQ', 220, .7); this.rd = ROOM.map(s => new Delay(s * fs)); this.rg = ROOM.map(s => Math.pow(10, -3 * s / .9) / Math.sqrt(8)); this.rl = Array(8).fill(0); this.rm = Array(8).fill(0); this.ra = [.0048, .0073, .0113].map(s => new Delay(s * fs)); this.rk = 1 - Math.exp(-2 * Math.PI * 4500 / fs);
@@ -414,6 +417,16 @@ class LoaXin {
       { const c = (l + r) * .5, tb = this.tb, cm = tb[0][1].run(tb[0][0].run(c)), cs = tb[1][1].run(tb[1][0].run(side0)); this.tm += (cm * cm - this.tm) * this.k50; this.ts += (cs * cs - this.ts) * this.k50;
         const g = this.tm > 1e-7 ? Math.max(0, Math.min(1, (this.tm / (this.tm + this.ts) - .7) * 4)) : 0; this.tg += (g - this.tg) * (g > this.tg ? this.k30 : this.k300);
         const d = (this.tpk.run(c) - c) * this.tg * v('thoai'); l += d; r += d; }
+      // mở rộng hai bên thì giọng ca bị nền lấn: phần giữa đang trội (có người hát) mà nền hai bên to bao nhiêu thì nâng lên bấy nhiêu, hết hát thì thôi. Không nâng vì bị bass che, làm vậy bass nghe yếu đi
+      { const c = (l + r) * .5, s = (l - r) * .5, u = Math.min(.65, 1.6 * v('tiet')) * (1 - v('phim')); let d = 0;
+        for (const b of this.gn) {
+          const x = b.q[0].run(c), y = b.q[1].run(s), m2 = x * x, s2 = y * y;
+          b.M += (m2 - b.M) * (m2 > b.M ? this.k30 : this.k150); b.S += (s2 - b.S) * (s2 > b.S ? this.k30 : this.k150); b.L += (b.M - b.L) * this.k1500;
+          const co = b.M > 1e-7 ? Math.max(0, Math.min(1, (b.M / (b.M + b.S) - .6) * 5)) * Math.min(1, 2 * b.M / (b.L + 1e-9)) : 0;
+          const g = u * co * b.m * .38 * Math.min(1, Math.max(0, 6 * b.S / (b.M + 1e-9) - .5));
+          b.g += (g - b.g) * (g > b.g ? this.k30 : this.k300); d += x * b.g;
+        }
+        l += d; r += d; }
       const mono = (l + r) * .5;
 
       let s = this.sbp[2].run(this.sbp[1].run(this.sbp[0].run(mono))), a = Math.abs(s);
@@ -429,6 +442,11 @@ class LoaXin {
       l += s; r += s;
       const sm = v('small'), hl = this.hp[0][1].run(this.hp[0][0].run(l)), hr = this.hp[1][1].run(this.hp[1][0].run(r));
       l += (hl - l) * sm + b; r += (hr - r) * sm + b;
+
+      // loa nhỏ: cú trống, nốt bass nào loa không phát nổi thì nâng phần bồi âm có sẵn của chính nó đúng lúc đó (chỉ khuếch đại, không tạo âm mới nên không méo)
+      { const c = this.nq.run((l + r) * .5), w = Math.abs(c); this.ne += (w - this.ne) * (w > this.ne ? this.atk : this.rls); this.nv += (this.venv - this.nv) * this.k1500;
+        const g = 1.1 * sm * p.hug * Math.max(0, Math.min(1, 2 * (this.venv / (this.nv + 1e-4) - 1.15))) * Math.max(0, Math.min(1, (this.venv / (this.ne + 1e-6) - .5) / 1.5));
+        this.ng += (g - this.ng) * (g > this.ng ? this.atk : this.k50); l += c * this.ng; r += c * this.ng; }
 
       const sd = this.shp.run((l - r) * .5) * v('width'); l += sd; r -= sd; // chỉ mở rộng phía trên bass
       { const s = this.vs[1].run(this.vs[0].run(side0 * v('vom') * (.4 + .1 * v('small')) + mono * this.mo * Math.min(.48, 1.35 * v('width')))); // thoại ở giữa thì side0 = 0 nên không bị vang; bản thu một kênh thì không có hai bên để mở rộng, nên tỏa nhẹ từ chính nó
@@ -487,7 +505,7 @@ class LoaXin {
       const lv = v('level'); this.lenv += ((l * l + r * r) * .5 - this.lenv) * this.lk;
       const over = 10 * Math.log10(this.lenv + 1e-9) + 30, gdb = lv * (8 - Math.max(0, over) * .65);
       // khuếch đại theo độ to của cả bài (không theo từng nhịp) để giữ nguyên chỗ nhẹ, chỗ mạnh; không bao giờ làm giọng nhỏ hơn bản gốc
-      const amp = v('amp'), mega = v('mega'), en = (l * l + r * r) * .5; this.aenv += (en - this.aenv) * (en > this.aenv ? ak : ar);
+      const amp = v('amp'), mega = v('mega'), en = (l * l + r * r) * .5 / (1 + .3 * this.gn[0].g) ** 2; this.aenv += (en - this.aenv) * (en > this.aenv ? ak : ar);
       const eb2 = (bl * bl + br * br) * .5; this.lowe += (eb2 - this.lowe) * (eb2 > this.lowe ? ak : ar);
       const lv0 = Math.exp(gdb * .11512925464970228), room4 = Math.min((.19 + .04 * amp - .1 * mega - .05 * v('small')) / (Math.sqrt(this.aenv) * lv0 + 1e-9), (.7 - .45 * v('small') + .06 * amp + .12 * mega) / (Math.sqrt(this.lowe) * lv0 + 1e-9)); // vế sau: chừa chỗ cho bass, không để bass bị ép còn giọng thì tăng
       const bs = Math.min(1, 1.5 * this.lowe / (this.lowe + this.aenv + 1e-9)); // phần trầm chiếm bao nhiêu: phần nào gây ép thì phần đó nhường
@@ -496,8 +514,9 @@ class LoaXin {
       this.rf += (eb2 - this.rf) * (eb2 > this.rf ? this.k20 : this.k200); this.rs += (eb2 - this.rs) * this.k1500; // tiếng nổ: trầm bật lên hẳn so với vài giây vừa rồi
       { const g = this.rf > 1e-6 ? Math.max(0, Math.min(1, (this.rf / (this.rs + 1e-9) - 5) / 5)) : 0; this.rg2 += (g - this.rg2) * (g > this.rg2 ? this.k5 : this.k200); const b = 1 + .6 * v('rung') * this.rg2; bl *= b; br *= b; }
       { const b = 1 - 2 * Math.min(.15, Math.max(0, this.gs - .03)) * (1 - phim) * (1 - v('small') * (1 - bs)); bl *= b; br *= b; } // trầm nhường chỗ trước, giọng giữ nguyên
+      { const b = 1 + .8 * Math.max(this.gn[0].g, this.gn[1].g); bl *= b; br *= b; } // giọng tiến lên thì trầm đi theo một chút, để độ dày giữ nguyên
       a = Math.max(Math.abs(bl), Math.abs(br)) * lg;
-      const bh = (.68 - .08 * v('small') + .1 * mega) * (1 - (.32 - .14 * mega) * (1 - v('small')));
+      const bh = (.7 - .08 * v('small') + .1 * mega) * (1 - (.32 - .14 * mega) * (1 - v('small')));
       this.dh = Math.max(a, this.dh * this.hd); this.sh += (this.dh - this.sh) * (this.dh > this.sh ? this.k120 : this.k1400);
       { const g = this.sh > 1.45 * bh ? 1 - (1 - Math.pow(1.45 * bh / this.sh, .85 * p.hug)) * (1 - phim) : 1; bl *= g; br *= g; a *= g; }
       if (a >= this.hold) { this.hold = a; this.hn = 0; } else if (++this.hn > this.fs * .03) this.hold *= this.hd; // giữ đỉnh qua nửa chu kỳ bass

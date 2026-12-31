@@ -183,6 +183,12 @@ type Engine struct {
 	tpk                biquad
 	tm, ts, tg         float64
 	rf, rs, rg2        float64
+	gn                 [3]struct {
+		q             [2]biquad
+		m, M, S, L, g float64
+	} // giọng ca: ba dải của phần giữa
+	nq                 biquad // loa nhỏ: bồi âm của tiếng trầm
+	ne, nv, ng         float64
 	k5, k200           float64
 	k300, k1500, k150  float64
 	xd                 *delay
@@ -269,6 +275,10 @@ func New(fs float64) *Engine {
 	for i, s := range [6]float64{.005, .2, .3, 1.5, .15, 6} {
 		*[6]*float64{&e.k5, &e.k200, &e.k300, &e.k1500, &e.k150, &e.k6000}[i] = 1 - math.Exp(-1/(fs*s))
 	}
+	for i, a := range [3][2]float64{{700, 1}, {1500, 1}, {2900, .6}} {
+		e.gn[i].q, e.gn[i].m = [2]biquad{b("BPQ", a[0], .9), b("BPQ", a[0], .9)}, a[1]
+	}
+	e.nq = b("BPQ", 215, .9)
 	e.shp, e.rhp = b("HPQ", 160, .6), b("HPQ", 220, .7)
 	for i, s := range roomD {
 		e.rd[i] = newDelay(s * fs)
@@ -482,6 +492,35 @@ func (e *Engine) Process(L, R []float64) {
 		}
 		c0 = (e.tpk.run(c0) - c0) * e.tg * v(Thoai)
 		l, r = l+c0, r+c0
+		// giọng ca bị nền hai bên lấn bao nhiêu thì nâng lên bấy nhiêu (xem bản JavaScript)
+		{
+			c, s, u, d := (l+r)*.5, (l-r)*.5, math.Min(.65, 1.6*v(Tiet))*(1-v(Phim)), 0.
+			for j := range e.gn {
+				b := &e.gn[j]
+				x, y := b.q[0].run(c), b.q[1].run(s)
+				m2, s2, km, ks, kg := x*x, y*y, e.k150, e.k150, e.k300
+				if m2 > b.M {
+					km = e.k30
+				}
+				if s2 > b.S {
+					ks = e.k30
+				}
+				b.M += (m2 - b.M) * km
+				b.S += (s2 - b.S) * ks
+				b.L += (b.M - b.L) * e.k1500
+				co := 0.
+				if b.M > 1e-7 {
+					co = math.Max(0, math.Min(1, (b.M/(b.M+b.S)-.6)*5)) * math.Min(1, 2*b.M/(b.L+1e-9))
+				}
+				g := u * co * b.m * .38 * math.Min(1, math.Max(0, 6*b.S/(b.M+1e-9)-.5))
+				if g > b.g {
+					kg = e.k30
+				}
+				b.g += (g - b.g) * kg
+				d += x * b.g
+			}
+			l, r = l+d, r+d
+		}
 		mono := (l + r) * .5
 
 		s := run3(&e.sbp, mono)
@@ -517,6 +556,23 @@ func (e *Engine) Process(L, R []float64) {
 		hl, hr := e.hp[0][1].run(e.hp[0][0].run(l)), e.hp[1][1].run(e.hp[1][0].run(r))
 		l += (hl-l)*sm + b
 		r += (hr-r)*sm + b
+
+		// loa nhỏ: nâng bồi âm có sẵn của cú trống, nốt bass mà loa không phát nổi
+		{
+			c := e.nq.run((l + r) * .5)
+			w, kw, kg := math.Abs(c), e.rls, e.k50
+			if w > e.ne {
+				kw = e.atk
+			}
+			e.ne += (w - e.ne) * kw
+			e.nv += (e.venv - e.nv) * e.k1500
+			g := 1.1 * sm * p[hug] * math.Max(0, math.Min(1, 2*(e.venv/(e.nv+1e-4)-1.15))) * math.Max(0, math.Min(1, (e.venv/(e.ne+1e-6)-.5)/1.5))
+			if g > e.ng {
+				kg = e.atk
+			}
+			e.ng += (g - e.ng) * kg
+			l, r = l+c*e.ng, r+c*e.ng
+		}
 
 		sd := e.shp.run((l-r)*.5) * v(Width)
 		l += sd
@@ -731,7 +787,8 @@ func (e *Engine) Process(L, R []float64) {
 			lv0 = math.Exp(lv * (8 - math.Max(0, over)*.65) * .11512925464970228)
 		}
 
-		mega, en := v(Mega), (l*l+r*r)*.5
+		mega, gg := v(Mega), 1+.3*e.gn[0].g
+		en := (l*l + r*r) * .5 / (gg * gg)
 		if en > e.aenv {
 			e.aenv += (en - e.aenv) * ak
 		} else {
@@ -768,9 +825,11 @@ func (e *Engine) Process(L, R []float64) {
 		// trầm nhường chỗ trước, giọng giữ nguyên
 		by := 1 - 2*math.Min(.15, math.Max(0, e.gs-.03))*(1-phim)*(1-v(smallAmt)*(1-bs))
 		bl, br = bl*by, br*by
+		by = 1 + .8*math.Max(e.gn[0].g, e.gn[1].g) // giọng tiến lên thì trầm đi theo một chút
+		bl, br = bl*by, br*by
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
 		// tầng chậm: hạ cả tiếng bass ngân lẫn trống như nhau, nên cú trống vẫn đấm
-		bh, bt := (.68-.08*v(smallAmt)+.1*mega)*(1-(.32-.14*mega)*(1-v(smallAmt))), 1.
+		bh, bt := (.7-.08*v(smallAmt)+.1*mega)*(1-(.32-.14*mega)*(1-v(smallAmt))), 1.
 		e.dh = math.Max(a, e.dh*e.hd)
 		if e.dh > e.sh {
 			e.sh += (e.dh - e.sh) * e.k120
