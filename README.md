@@ -79,6 +79,12 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.36: tự cân âm trường
+
+- Loa Xịn nghe xem phần hai bên của bài đang phát hẹp hay rộng, ở hai đầu: phần ấm dưới 500 Hz và phần thoáng trên 6 kHz. Hẹp thì nới thêm, tối đa 4,5 dB; đã rộng thì để yên.
+- Dải giọng (500–3500 Hz) không được nới, phần ở giữa (giọng ca, trống, bass) không bị đụng tới, nên giọng vẫn ở phía trước và độ to giữ nguyên.
+- Bản thu một kênh, thể loại phim và khi kéo thanh Rộng về 0 thì tầng này không chạy.
+
 ## Bản 2.35: Siêu bass Cực đại không còn ù
 
 - Siêu bass kéo quá 55%: lực dồn xuống phần trầm sâu, vùng 100–300 Hz gây ù được thu gọn, giọng và tiếng sáng được giữ chứ không tụt theo.

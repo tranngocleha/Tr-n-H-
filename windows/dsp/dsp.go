@@ -194,6 +194,11 @@ type Engine struct {
 		q             [2]biquad
 		m, M, S, L, g float64
 	} // giọng ca: ba dải của phần giữa
+	rn [2]struct {
+		q       [2][2]biquad
+		s       [2]biquad
+		M, S, g float64
+	} // âm trường: đo trên bản gốc, hai bên hẹp thì nới phần ấm và phần thoáng, chừa dải giọng
 	nq                 biquad // loa nhỏ: bồi âm của tiếng trầm
 	ne, nv, ng         float64
 	k5, k200           float64
@@ -291,6 +296,10 @@ func New(fs float64) *Engine {
 	for i, a := range [3][2]float64{{700, 1}, {1500, 1}, {2900, .6}} {
 		e.gn[i].q, e.gn[i].m = [2]biquad{b("BPQ", a[0], .9), b("BPQ", a[0], .9)}, a[1]
 	}
+	for i, a := range [2][2]float64{{300, .5}, {8500, .45}} {
+		x := b("BPQ", a[0], a[1])
+		e.rn[i].q, e.rn[i].s = [2][2]biquad{{x, x}, {x, x}}, [2]biquad{x, x}
+	}
 	e.nq = b("BPQ", 215, .9)
 	e.shp, e.rhp = b("HPQ", 160, .6), b("HPQ", 220, .7)
 	for i, s := range roomD {
@@ -334,6 +343,19 @@ func (e *Engine) adapt(s [4]float64, N int) {
 	c, on, k := &e.AutoGain, e.p[Auto], dt/.8
 	if e.tm > 1e-6 {
 		e.mo += (math.Max(0, math.Min(1, (-14-10*math.Log10(e.ts/e.tm+1e-9))/8)) - e.mo) * dt / 3
+	}
+	for i := range e.rn { // năng lượng cộng dồn, quên dần sau 4 giây
+		b, g := &e.rn[i], 0.
+		x := 10 * math.Log10((b.S+1e-9)/(b.M+1e-6))
+		if e.aT > .5 {
+			g = math.Max(0, math.Min(4.5, (-1-x-20*math.Log10(1+e.p[Width]))*.8)) * math.Max(0, math.Min(1, (x+24)/8))
+		}
+		if e.aS < .1 {
+			b.g += (math.Exp(g*.11512925464970228) - 1 - b.g) * dt / .8
+		}
+		f := math.Exp(-dt / 4)
+		b.M *= f
+		b.S *= f
 	}
 	if e.aT > 1 || on == 0 {
 		B := 10 * math.Log10(A[1]+1e-12)
@@ -478,6 +500,13 @@ func (e *Engine) Process(L, R []float64) {
 		l, r := il*pre+1e-18, ir*pre+1e-18
 		im := (il + ir) * .5
 		e0, e1, e2, e3 := F[8].run(F[7].run(F[1].run(F[0].run(im)))), F[3].run(F[2].run(im)), F[5].run(F[4].run(im)), F[10].run(F[9].run(F[6].run(im)))
+		is := (il - ir) * .5
+		for j := range e.rn {
+			b := &e.rn[j]
+			x, y := b.q[0][1].run(b.q[0][0].run(im)), b.q[1][1].run(b.q[1][0].run(is))
+			b.M += x * x
+			b.S += y * y
+		}
 		E[0] += e0 * e0
 		E[1] += e1 * e1
 		E[2] += e2 * e2
@@ -607,6 +636,12 @@ func (e *Engine) Process(L, R []float64) {
 			l, r = l+c*e.ng, r+c*e.ng
 		}
 
+		sr, dr0 := (l-r)*.5, 0. // âm trường: nới dải nào hẹp, phần giữa để yên
+		for j := range e.rn {
+			dr0 += e.rn[j].s[1].run(e.rn[j].s[0].run(sr)) * e.rn[j].g
+		}
+		dr0 *= math.Min(1, 4*v(Width)) * (1 - v(Phim))
+		l, r = l+dr0, r-dr0
 		sd := e.shp.run((l-r)*.5) * v(Width)
 		l += sd
 		r -= sd

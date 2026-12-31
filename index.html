@@ -150,7 +150,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 </section>
 <main class="amp">
   <header>
-    <h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn <small id="ban">2.35</small></h1>
+    <h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn <small id="ban">2.36</small></h1>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
@@ -391,6 +391,9 @@ class LoaXin {
     this.tb = [0, 1].map(() => [B('HPQ', 300, .707), B('LPQ', 3400, .707)]); this.tpk = new Biquad(coef('PK', 2000, 5, .6, fs)); this.tm = 0; this.ts = 0; this.tg = 0; this.mo = 0; // mo: bản thu này gần như chỉ có một kênh tới mức nào
     // giọng ca: ba dải của phần giữa, dải nào bị nền hai bên che thì nâng; loa nhỏ: bồi âm của tiếng trầm
     this.gn = [[700, 1], [1500, 1], [2900, .6]].map(([a, m]) => ({ q: [0, 1].map(() => B('BPQ', a, .9)), m, M: 0, S: 0, L: 0, g: 0 }));
+    // âm trường: đo trên bản gốc xem hai bên hẹp hay rộng so với phần giữa, hẹp thì nới, đã rộng thì để yên. Chỉ nới hai đầu (ấm, thoáng):
+    // nới cả dải 500–3500 Hz thì nền lấn giọng ca khoảng 2 dB. Phần giữa không đụng tới nên vị trí vẫn đúng. q: lọc để đo, s: lọc phần được nới, đều hai tầng
+    this.rn = [[300, .5], [8500, .45]].map(([f, k]) => ({ q: [0, 1].map(() => [B('BPQ', f, k), B('BPQ', f, k)]), s: [B('BPQ', f, k), B('BPQ', f, k)], M: 0, S: 0, g: 0 }));
     this.nq = B('BPQ', 215, .9); this.ne = 0; this.nv = 0; this.ng = 0;
     this.rf = 0; this.rs = 0; this.rg2 = 0; [this.k5, this.k200, this.k300, this.k1500] = [.005, .2, .3, 1.5].map(s => 1 - Math.exp(-1 / (fs * s)));
     this.fd = [new Delay(fs * .00028), new Delay(fs * .00028)]; this.flp = [0, 0]; this.fk = 1 - Math.exp(-2 * Math.PI * 700 / fs);
@@ -432,6 +435,11 @@ class LoaXin {
     } else if ((this.aS += dt) > 1.2) this.aT = 0; // im lặng: coi như sang bài mới
     const t = this.t, c = this.ac, on = this.p.auto, s = dt / .8;
     if (this.tm > 1e-6) this.mo += (Math.max(0, Math.min(1, (-14 - 10 * Math.log10(this.ts / this.tm + 1e-9)) / 8)) - this.mo) * dt / 3;
+    for (const b of this.rn) { // năng lượng cộng dồn, quên dần sau 4 giây
+      const x = 10 * Math.log10((b.S + 1e-9) / (b.M + 1e-6)), g = this.aT > .5 ? Math.max(0, Math.min(4.5, (-1 - x - 20 * Math.log10(1 + this.p.width)) * .8)) * Math.max(0, Math.min(1, (x + 24) / 8)) : 0; // gần như một kênh thì phần hai bên chỉ là tiếng ồn: không nới
+      if (this.aS < .1) b.g += (Math.exp(g * .11512925464970228) - 1 - b.g) * dt / .8;
+      const f = Math.exp(-dt / 4); b.M *= f; b.S *= f;
+    }
     if (this.aT > 1 || on === 0) {
       const B = 10 * Math.log10(A[1] + 1e-12), off = [t.tl, t.tp, t.ta];
       for (let j = 0; j < 3; j++) {
@@ -460,6 +468,7 @@ class LoaXin {
       const vol = v('vol'), pre = v('pre'), on = v('on');
       let l = L[i] * pre + 1e-18, r = R[i] * pre + 1e-18;
       const im = (L[i] + R[i]) * .5, e0 = F[8].run(F[7].run(F[1].run(F[0].run(im)))), e1 = F[3].run(F[2].run(im)), e2 = F[5].run(F[4].run(im)), e3 = F[10].run(F[9].run(F[6].run(im)));
+      { const is = (L[i] - R[i]) * .5; for (const b of this.rn) { const x = b.q[0][1].run(b.q[0][0].run(im)), y = b.q[1][1].run(b.q[1][0].run(is)); b.M += x * x; b.S += y * y; } }
       E[0] += e0 * e0; E[1] += e1 * e1; E[2] += e2 * e2; E[3] += e3 * e3;
       for (let j = 0; j < 3; j++) { l = ql[j].run(l); r = qr[j].run(r); }
       for (let j = 0; j < 15; j++) if (j !== 13) { l = tl[j].run(l); r = tr[j].run(r); }
@@ -501,6 +510,7 @@ class LoaXin {
         const g = 1.3 * sm * p.hug * Math.max(0, Math.min(1, 2 * (this.venv / (this.nv + 1e-4) - 1.15))) * Math.max(0, Math.min(1, (this.venv / (this.ne + 1e-6) - .5) / 1.5));
         this.ng += (g - this.ng) * (g > this.ng ? this.atk : this.k50); l += c * this.ng; r += c * this.ng; }
 
+      { const s = (l - r) * .5, w = Math.min(1, 4 * v('width')) * (1 - v('phim')); let d = 0; for (const b of this.rn) d += b.s[1].run(b.s[0].run(s)) * b.g; l += d * w; r -= d * w; }
       const sd = this.shp.run((l - r) * .5) * v('width'); l += sd; r -= sd; // chỉ mở rộng phía trên bass
       { const s = this.vs[1].run(this.vs[0].run(side0 * v('vom') * (.4 + .1 * v('small')) + mono * this.mo * Math.min(.48, 1.35 * v('width')))); // thoại ở giữa thì side0 = 0 nên không bị vang; bản thu một kênh thì không có hai bên để mở rộng, nên tỏa nhẹ từ chính nó
         for (let c = 0; c < 2; c++) { let y = this.vd[c].run(s); for (const A of this.va[c]) { const o = A.peek(), u = y - .5 * o; A.push(u); y = o + .5 * u; } if (c) r -= y; else l += y; }
