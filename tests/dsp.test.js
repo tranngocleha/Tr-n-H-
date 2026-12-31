@@ -109,6 +109,19 @@ test('mọi đoạn mã trong trang đúng cú pháp, thể loại nào cũng c�
   const all = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]); assert.equal(all.length, 3); for (const c of all) new Function(c);
   const names = Object.keys(require('./do-am-thanh.js').PRESETS), about = html.match(/const ABOUT = \{[\s\S]*?\n\};/)[0]; for (const n of names) assert.ok(about.includes(`'${n}':`), n);
 });
+test('Siêu bass Cực đại: trầm sâu mạnh thêm mà không ù, giọng và tiếng sáng không tụt', () => {
+  const { LoaXin: LX, toneStages: ts, smallHP: hp, coef: co, magDb: mg, Biquad: BQ } = new Function(html.match(/<script id="dsp">([\s\S]*?)<\/script>/)[1] + ';return {LoaXin,toneStages,smallHP,coef,magDb,Biquad}')();
+  const q = require('./do-am-thanh.js'), n = 128 * 2600, x = new Float64Array(n); let s = 5, z = 0; // nhạc dày: ồn dốc xuống như nhạc thật, cộng trống 55 Hz và bass 110 Hz
+  for (let i = 0; i < n; i++) { s = s * 16807 % 2147483647; z += ((s / 2147483647 * 2 - 1) - z) * .06; const t = i / 48000, b = t % .5; x[i] = .55 * z + .28 * Math.sin(6.2832 * 55 * b) * Math.exp(-b * 8) + .1 * Math.sin(6.2832 * 110 * t); }
+  const dai = (y, lo, hi) => { const f = [.541, 1.307].flatMap(k => [new BQ(co('HPQ', lo, 0, k, 48000)), new BQ(co('LPQ', hi, 0, k, 48000))]); let e = 0; y.forEach((v, i) => { for (const b of f) v = b.run(v); if (i > 96000) e += v * v; }); return 10 * Math.log10(e); };
+  for (const mode of ['small', 'big']) {
+    const go = mega => { const p = { ...P({ mode }), ...q.PRESETS['Tự động'][0], mode, virt: q.MODES[mode][0].virt || 0, amp: 150, mega }; for (const k of ['width', 'room', 'punch', 'air', 'tiet', 'mega', 'virt', 'amp']) p[k] /= 100; let m = 0; for (let i = 0; i < 160; i++) m = Math.max(m, [...ts(p), ...(mode === 'small' ? hp(p) : [])].reduce((a, s) => a + mg(co(...s, 48000), 20 * 1000 ** (i / 159), 48000), 0)); p.pre = 10 ** (-m / 40);
+      const d = new LX(48000), a = new Float64Array(n), b = new Float64Array(n); d.set(p); for (let i = 0; i < n; i += 128) d.process(x.subarray(i, i + 128), x.subarray(i, i + 128), a.subarray(i, i + 128), b.subarray(i, i + 128)); return { tram: dai(a, ...(mode === 'small' ? [100, 200] : [35, 90])), u: dai(a, 130, 300), giong: dai(a, 1000, 3000), sang: dai(a, 4000, 10000) }; };
+    const a = go(55), b = go(100), k = Object.fromEntries(Object.keys(a).map(k => [k, +(b[k] - a[k]).toFixed(2)])), t = mode + JSON.stringify(k);
+// bài này đã chạm trần sẵn: trầm và giọng không thể cùng to lên, nên loa lớn được phép xê dịch dưới 1 dB; bản 2.34 làm giọng tụt 1,7 dB
+    const nho = mode === 'small'; assert.ok(k.tram > (nho ? .3 : -.3) && k.tram - k.giong > (nho ? -.3 : .3), 'trầm yếu đi ' + t); assert.ok(k.giong > (nho ? 0 : -1) && k.sang > (nho ? 0 : -1), 'giọng, tiếng sáng tụt ' + t); assert.ok(k.u - k.giong < (nho ? .5 : 0), 'ù ' + t);
+  }
+});
 test('số phiên bản hiện trên màn hình khớp với bản Windows và Android', () => {
   const doc = f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'), v = html.match(/id="ban">([\d.]+)</)[1];
   assert.ok(['"file_version": "' + v + '.0.0"', '"FileVersion": "' + v + '.0"'].every(s => doc('windows/winres/winres.json').includes(s))); assert.ok(doc('windows/main.go').includes(`Loa Xịn ${v},`)); assert.ok(doc('android/build.sh').includes(`--version-name ${v} `));

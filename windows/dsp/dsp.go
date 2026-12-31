@@ -398,25 +398,30 @@ func (e *Engine) update() {
 	for i, f := range eqF {
 		set(i, "PK", f, p[Eq0+i], 1.41)
 	}
-	sub, bass := p[Sub]+14*p[Mega], p[Bass]+11*p[Mega]
-	sf, bf, mf, mud, bq := 60., 85., 230., math.Min(.6, .08*bass), 1.
+	cd := math.Max(0, p[Mega]-.55) / .45 // Siêu bass quá 55%: dồn vào phần trầm sâu, thu gọn chỗ gây ù, bù độ rõ
+	db, dm := 2.5, 1.1
+	if small {
+		db, dm = 0, 1.6
+	}
+	sub, bass := p[Sub]+14*p[Mega], p[Bass]+11*p[Mega]-db*cd
+	sf, bf, mf, mud, bq := 60., 85., 230., math.Min(.6, .08*bass), 1+.3*cd
 	voice, treble := p[Voice], p[Treble]
 	if small { // nâng bass đúng chỗ loa bắt đầu phát được, không khoét phần thân để khỏi mỏng tiếng
 		n := math.Min(195, c)
-		sf, bf, mf, mud, bq = n*.9, n, 285, 0, 1.25
-		sub, bass, voice, treble = .5*sub, .9*bass, .7*voice, treble-math.Min(1.5, .3*bass)
+		sf, bf, mf, mud, bq = n*.9, n, 285, 0, 1.25+.45*cd
+		sub, bass, voice, treble = .5*sub-1.5*cd, .9*bass, .7*voice, treble-math.Min(1.5, .3*bass)
 	}
 	set(10, "LSC", sf, sub, 1)
 	set(11, "PK", bf, bass, bq)
-	set(12, "PK", mf, -.1*p[Voice]-mud, 1.15)
-	set(13, "PK", 2800, voice, .8)
-	set(14, "HSC", 9000, treble, .7)
+	set(12, "PK", mf, -.1*p[Voice]-mud-dm*cd, 1.15)
+	set(13, "PK", 2800, voice+1.2*cd, .8)
+	set(14, "HSC", 9000, treble+1.2*cd, .7)
 	// loa nhỏ: họa âm của bass ảo chỉ nằm trong 140–210 Hz, lọc dốc để không lẫn vào giọng (lẫn vào là nghe méo)
 	lo, hi := 95., 240.
 	if small {
 		lo, hi = 140, 210
 		for i, q := range [2]float64{.541, 1.307} {
-			k := coef("HPQ", c*.62, 0, q, e.fs)
+			k := coef("HPQ", c*(.62+.1*cd), 0, q, e.fs)
 			e.hp[0][i].k, e.hp[1][i].k = k, k
 		}
 	}
@@ -818,6 +823,7 @@ func (e *Engine) Process(L, R []float64) {
 		}
 
 		mega, gg := v(Mega), 1+.3*e.gn[0].g
+		mm := math.Min(mega, .55) // bass có to nữa thì giọng cũng không nhỏ thêm
 		en := (l*l + r*r) * .5 / (gg * gg)
 		if en > e.aenv {
 			e.aenv += (en - e.aenv) * ak
@@ -832,7 +838,7 @@ func (e *Engine) Process(L, R []float64) {
 		}
 		bs := math.Min(1, 1.5*e.lowe/(e.lowe+e.aenv+1e-9)) // phần trầm chiếm bao nhiêu
 		pb := math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))
-		lg := lv0 * vol * (1 - 2.5*math.Min(.2, math.Max(0, e.gs-.05))*(1-phim)*v(smallAmt)*(1-bs)) * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, math.Min(1, .8+.3*mega+.2*phim)), math.Min((.19+.04*v(Amp)-.1*mega-.05*v(smallAmt))/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.45*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
+		lg := lv0 * vol * (1 - 2.5*math.Min(.2, math.Max(0, e.gs-.05))*(1-phim)*v(smallAmt)*(1-bs)) * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, math.Min(1, .8+.3*mega+.2*phim)), math.Min((.19+.04*v(Amp)-.1*mm-.05*v(smallAmt))/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.45*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
 
 		if eb > e.rf {
 			e.rf += (eb - e.rf) * e.k20
@@ -859,7 +865,7 @@ func (e *Engine) Process(L, R []float64) {
 		bl, br = bl*by, br*by
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
 		// tầng chậm: hạ cả tiếng bass ngân lẫn trống như nhau, nên cú trống vẫn đấm
-		bh, bt := (.7-.08*v(smallAmt)+.1*mega)*(1-(.32-.14*mega)*(1-v(smallAmt))), 1.
+		bh, bt := (.7-.08*v(smallAmt)+.05*(mega+mm))*(1-(.32-.07*(mega+mm))*(1-v(smallAmt))), 1.
 		e.dh = math.Max(a, e.dh*e.hd)
 		if e.dh > e.sh {
 			e.sh += (e.dh - e.sh) * e.k120

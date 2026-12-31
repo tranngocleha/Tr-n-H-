@@ -150,7 +150,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 </section>
 <main class="amp">
   <header>
-    <h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn <small id="ban">2.34</small></h1>
+    <h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn <small id="ban">2.35</small></h1>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
@@ -318,22 +318,24 @@ function magDb(k, f, fs) {
 const catLoa = p => Math.max(130, Math.min(260, p.cut || 140));
 // nâng bass đúng chỗ loa bắt đầu phát được (loa laptop khoảng 200 Hz). Dồn thấp hơn thì loa không phát ra, nghe mỏng; không khoét vùng 285 Hz vì đó là phần thân của loa nhỏ
 const nenLoa = p => Math.min(195, catLoa(p));
+// Siêu bass kéo quá 55%: dồn thêm vào phần trầm sâu, thu gọn vùng 100–300 Hz (chỗ gây ù) và bù độ rõ cho giọng, tiếng sáng. 0 = dưới 55%, 1 = Cực đại
+const quaBass = p => Math.max(0, (p.mega || 0) - .55) / .45;
 function toneStages(p) {
-  const small = p.mode === 'small', sub = p.sub + 14 * p.mega, bass = p.bass + 11 * p.mega; // Siêu bass cộng thêm vào Sub và Bass
+  const small = p.mode === 'small', cd = quaBass(p), sub = p.sub + 14 * p.mega, bass = p.bass + 11 * p.mega - (small ? 0 : 2.5) * cd; // Siêu bass cộng thêm vào Sub và Bass
   return [
     ...EQ_F.map((f, i) => ['PK', f, p['eq' + i], 1.41]),
-    ['LSC', small ? nenLoa(p) * .9 : 60, small ? .5 * sub : sub, 1],   // loa nhỏ không phát nổi 60 Hz nên dời lên dải nó phát được
-    ['PK', small ? nenLoa(p) : 85, small ? .9 * bass : bass, small ? 1.25 : 1],
-    ['PK', small ? 285 : 230, -.1 * p.voice - (small ? 0 : Math.min(.6, .08 * bass)), 1.15], // chỉ nhường giọng một chút; khoét sâu ở đây làm tiếng mỏng
-    ['PK', 2800, small ? .7 * p.voice : p.voice, .8],
-    ['HSC', 9000, small ? p.treble - Math.min(1.5, .3 * bass) : p.treble, .7],
+    ['LSC', small ? nenLoa(p) * .9 : 60, small ? .5 * sub - 1.5 * cd : sub, 1],   // loa nhỏ không phát nổi 60 Hz nên dời lên dải nó phát được
+    ['PK', small ? nenLoa(p) : 85, small ? .9 * bass : bass, small ? 1.25 + .45 * cd : 1 + .3 * cd],
+    ['PK', small ? 285 : 230, -.1 * p.voice - (small ? 0 : Math.min(.6, .08 * bass)) - (small ? 1.6 : 1.1) * cd, 1.15], // chỉ nhường giọng một chút; khoét sâu ở đây làm tiếng mỏng
+    ['PK', 2800, (small ? .7 * p.voice : p.voice) + 1.2 * cd, .8],
+    ['HSC', 9000, (small ? p.treble - Math.min(1.5, .3 * bass) : p.treble) + 1.2 * cd, .7],
   ];
 }
 /* Tự cân theo bài: so cán cân trầm / hiện diện / sáng của bản thu với đường chuẩn của nhạc thương mại
    (giảm ~5 dB mỗi quãng tám từ 100 tới 4000 Hz, cắt dưới 60 Hz – Pestana và cộng sự, AES 135, 2013), cộng độ lệch riêng của thể loại */
 const AUTO_REF = [-5.7, -9, -18], AUTO_MAX = [4, 1.2, 1.6], AUTO_MIN = [0, -2.5, -2.5], ROOM = [.0297, .0371, .0411, .0437, .0533, .0599, .0677, .0731];
 const autoStages = c => [['LSC', 120, c[0], .7], ['PK', 3500, c[1], .7], ['HSC', 8000, c[2], .7]];
-const smallHP = p => [.541, 1.307].map(q => ['HPQ', catLoa(p) * .62, 0, q]);
+const smallHP = p => [.541, 1.307].map(q => ['HPQ', catLoa(p) * (.62 + .1 * quaBass(p)), 0, q]);
 
 
 class Biquad {
@@ -418,7 +420,7 @@ class LoaXin {
   set(p) { this.t = { ...p, on: p.bypass ? 0 : 1, small: p.mode === 'small' ? 1 : 0, gan: { small: 1, mix: .7, big: .7 }[p.mode] || 0, soft: Math.max(0, Math.min(1, (p.treble + p.voice) / 4 + p.air + p.auto * .5)), hug: Math.max(0, Math.min(1, (p.sub + p.bass + Math.max(0, p.eq0, p.eq1, p.eq2, p.eq3)) / 4 + p.deep + p.virt + p.level + p.mega * 2 + Math.max(0, p.amp - 1) + p.auto)), feed: p.mode === 'phone' ? p.feed : 0 }; if (!this.p) { this.p = { ...this.t }; this.update(); } }
   update() { toneStages({ ...this.p, mode: this.t.mode, cut: this.t.cut }).forEach((s, i) => { this.tone[0][i].k = this.tone[1][i].k = coef(s[0], s[1], s[2], s[3], this.fs); });
     // loa nhỏ: họa âm của bass ảo chỉ nằm trong 140–210 Hz, lọc dốc để không lẫn vào giọng (lẫn vào là nghe méo)
-    const small = this.t.mode === 'small', c = catLoa(this.t); if (small) smallHP(this.t).forEach((s, i) => { this.hp[0][i].k = this.hp[1][i].k = coef(...s, this.fs); });
+    const small = this.t.mode === 'small', c = catLoa(this.t); if (small) smallHP({ cut: this.t.cut, mega: this.p.mega }).forEach((s, i) => { this.hp[0][i].k = this.hp[1][i].k = coef(...s, this.fs); });
     const B = (i, ...k) => { this.vbp[i].k = coef(...k, 0, .707, this.fs); }; if (small) { B(0, 'HPQ', 140); B(1, 'LPQ', 210); B(2, 'LPQ', 210); B(3, 'LPQ', 210); } else { B(0, 'HPQ', 95); B(1, 'LPQ', 240); B(2, 'LPQ', 240); B(3, 'LPQ', 240); }
   }
   /* sau mỗi khối: e = tổng năng lượng [trầm, thân, hiện diện, sáng] */
@@ -556,9 +558,9 @@ class LoaXin {
       const lv = v('level'); this.lenv += ((l * l + r * r) * .5 - this.lenv) * this.lk;
       const over = 10 * Math.log10(this.lenv + 1e-9) + 30, gdb = lv * (8 - Math.max(0, over) * .65);
       // khuếch đại theo độ to của cả bài (không theo từng nhịp) để giữ nguyên chỗ nhẹ, chỗ mạnh; không bao giờ làm giọng nhỏ hơn bản gốc
-      const amp = v('amp'), mega = v('mega'), en = (l * l + r * r) * .5 / (1 + .3 * this.gn[0].g) ** 2; this.aenv += (en - this.aenv) * (en > this.aenv ? ak : ar);
+      const amp = v('amp'), mega = v('mega'), mm = Math.min(mega, .55) /* bass có to nữa thì giọng cũng không nhỏ thêm */, en = (l * l + r * r) * .5 / (1 + .3 * this.gn[0].g) ** 2; this.aenv += (en - this.aenv) * (en > this.aenv ? ak : ar);
       const eb2 = (bl * bl + br * br) * .5; this.lowe += (eb2 - this.lowe) * (eb2 > this.lowe ? ak : ar);
-      const lv0 = Math.exp(gdb * .11512925464970228), room4 = Math.min((.19 + .04 * amp - .1 * mega - .05 * v('small')) / (Math.sqrt(this.aenv) * lv0 + 1e-9), (.7 - .45 * v('small') + .06 * amp + .12 * mega) / (Math.sqrt(this.lowe) * lv0 + 1e-9)); // vế sau: chừa chỗ cho bass, không để bass bị ép còn giọng thì tăng
+      const lv0 = Math.exp(gdb * .11512925464970228), room4 = Math.min((.19 + .04 * amp - .1 * mm - .05 * v('small')) / (Math.sqrt(this.aenv) * lv0 + 1e-9), (.7 - .45 * v('small') + .06 * amp + .12 * mega) / (Math.sqrt(this.lowe) * lv0 + 1e-9)); // vế sau: chừa chỗ cho bass, không để bass bị ép còn giọng thì tăng
       const bs = Math.min(1, 1.5 * this.lowe / (this.lowe + this.aenv + 1e-9)); // phần trầm chiếm bao nhiêu: phần nào gây ép thì phần đó nhường
       const pb = Math.pow(pre, -Math.max(0, Math.min(1, (amp - 1) * 2 + mega))), lg = lv0 * vol * (1 - 2.5 * Math.min(.2, Math.max(0, this.gs - .05)) * (1 - phim) * v('small') * (1 - bs)) * Math.min(amp * (al0 + (al1 - al0) * z) * pb, Math.max(Math.pow(pb, Math.min(1, .8 + .3 * mega + .2 * phim)), room4)); // pb: bù phần đã hạ để chừa chỗ cho bass
 
@@ -567,7 +569,7 @@ class LoaXin {
       { const b = 1 - 2 * Math.min(.15, Math.max(0, this.gs - .03)) * (1 - phim) * (1 - v('small') * (1 - bs)); bl *= b; br *= b; } // trầm nhường chỗ trước, giọng giữ nguyên
       { const b = 1 + .8 * Math.max(this.gn[0].g, this.gn[1].g); bl *= b; br *= b; } // giọng tiến lên thì trầm đi theo một chút, để độ dày giữ nguyên
       a = Math.max(Math.abs(bl), Math.abs(br)) * lg;
-      const bh = (.7 - .08 * v('small') + .1 * mega) * (1 - (.32 - .14 * mega) * (1 - v('small')));
+      const bh = (.7 - .08 * v('small') + .05 * (mega + mm)) * (1 - (.32 - .07 * (mega + mm)) * (1 - v('small')));
       this.dh = Math.max(a, this.dh * this.hd); this.sh += (this.dh - this.sh) * (this.dh > this.sh ? this.k120 : this.k1400);
       { const g = this.sh > 1.45 * bh ? 1 - (1 - Math.pow(1.45 * bh / this.sh, .85 * p.hug)) * (1 - phim) : 1; bl *= g; br *= g; a *= g; }
       if (a >= this.hold) { this.hold = a; this.hn = 0; } else if (++this.hn > this.fs * .03) this.hold *= this.hq; // giữ đỉnh qua nửa chu kỳ bass

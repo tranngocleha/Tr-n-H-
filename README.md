@@ -79,6 +79,11 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.35: Siêu bass Cực đại không còn ù
+
+- Siêu bass kéo quá 55%: lực dồn xuống phần trầm sâu, vùng 100–300 Hz gây ù được thu gọn, giọng và tiếng sáng được giữ chứ không tụt theo.
+- Từ 55% trở xuống, và mọi thể loại có sẵn, tiếng y như bản trước.
+
 ## Bản 2.34: nút dễ dùng hơn, mic Bluetooth đỡ rè
 
 - Bốn thẻ lớn trên đầu: **Nghe nhạc**, **Hát karaoke**, **Chỉnh âm**, **Loa, tai nghe**. Mỗi lần chỉ hiện phần đang dùng, không phải cuộn dài. Nút và thanh kéo to hơn. **Âm lượng** nằm cạnh Khuếch đại và Siêu bass.
