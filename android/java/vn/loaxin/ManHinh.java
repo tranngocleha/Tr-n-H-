@@ -12,6 +12,8 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.provider.Settings;
+import android.view.View;
+import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -24,7 +26,7 @@ public final class ManHinh extends Activity {
     FrameLayout goc, cho; // goc: cả cửa sổ; cho: chỗ của bảng điều khiển
     LinearLayout doc;
     KhungYT yt;
-    private boolean thay;
+    private boolean thay, toan;
     private ValueCallback<Uri[]> doiFile;
     private Consumer<Boolean> doiMicro;
 
@@ -71,12 +73,21 @@ public final class ManHinh extends Activity {
 
     @Override
     @SuppressWarnings("deprecation")
-    public void onBackPressed() { if (yt != null) yt.lui(); else moveTaskToBack(true); } // quay lại là về màn hình chính, nhạc vẫn được chỉnh
+    public void onBackPressed() { if (toan && DichVu.may != null && DichVu.may.trang != null) DichVu.may.trang.lenh("toanManHinh(false)"); else if (yt != null) yt.lui(); else moveTaskToBack(true); } // quay lại là về màn hình chính, nhạc vẫn được chỉnh
 
     @Override
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
-        if (yt != null) yt.xoay(c); else { doc.setOrientation(LinearLayout.VERTICAL); cho.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1)); }
+        if (yt != null) { yt.xoay(c); if (toan) yt.thu(); } else { doc.setOrientation(LinearLayout.VERTICAL); cho.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1)); }
+    }
+
+    /** Hình theo nhạc phủ kín màn hình: ẩn thanh của máy, giữ màn hình sáng, thu khung YouTube lại một chấm để tiếng vẫn chạy. */
+    @SuppressWarnings("deprecation")
+    void toan(boolean co) {
+        toan = co;
+        getWindow().getDecorView().setSystemUiVisibility(co ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : 0);
+        if (co) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (yt != null) { if (co) yt.thu(); else yt.xoay(getResources().getConfiguration()); }
     }
 
     void xemYT(String link) {

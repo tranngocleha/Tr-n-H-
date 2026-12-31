@@ -79,6 +79,14 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.30: hiệu ứng toàn màn hình
+
+- Nút **Toàn màn hình** ngay dưới hình theo nhạc. Trên máy tính có thể bấm đúp vào hình hoặc nhấn phím `F`; thoát bằng `Esc`, `F` hoặc nút Thu nhỏ. Trên điện thoại, thoát bằng nút quay lại.
+- Ngồi yên 3 giây thì chữ, nút và con trỏ chuột tự ẩn. Động chuột hoặc chạm màn hình thì hiện lại. Sang bài mới thì tên bài hiện lên vài giây.
+- Vẫn đổi kiểu hình, tạm dừng và chuyển bài được ngay trên hình. Màn hình không tự tắt trong lúc này.
+- Đang xem YouTube trong Loa Xịn thì khung YouTube được thu lại để nhường chỗ, tiếng vẫn phát; thoát ra là khung trở lại.
+- Phần xử lý tiếng giữ nguyên như 2.29.
+
 ## Bản 2.29: hiệu ứng mới, bass trên loa nhỏ ra đúng nốt
 
 - **Hình theo nhạc vẽ lại từ đầu**, ba kiểu mới: *Vòng sáng*, *Dải lụa*, *Cột sáng*. Ánh sáng tỏa ra và để lại vệt theo nhịp, hạt sáng bắn ra khi trống đánh, mỗi thể loại có ba màu thay vì hai. Máy vẽ không kịp thì ứng dụng tự giảm độ nét của hình để khỏi giật.

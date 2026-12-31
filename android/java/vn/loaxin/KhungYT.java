@@ -124,6 +124,13 @@ final class KhungYT {
         for (View v : new View[]{khung, m.cho}) v.setLayoutParams(new LinearLayout.LayoutParams(ngang ? 0 : -1, ngang ? -1 : 0, 1));
     }
 
+    /** Thu lại còn một chấm, không ẩn hẳn vì ẩn thì YouTube dừng phát. */
+    void thu() {
+        m.doc.setOrientation(LinearLayout.VERTICAL);
+        khung.setLayoutParams(new LinearLayout.LayoutParams(-1, 1));
+        m.cho.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
     /** Nút quay lại: thoát toàn màn hình, lùi trang, rồi mới đóng. */
     void lui() {
         if (toanManHinh != null) boToan(); else if (web.canGoBack()) web.goBack(); else m.dongYT();

@@ -119,6 +119,7 @@ final class Trang {
 
     void gan(ManHinh m, ViewGroup cho) {
         khung.setBaseContext(m);
+        lenh("toanManHinh(false)"); // cửa sổ mới luôn mở ở cỡ thường
         ViewGroup cu = (ViewGroup) web.getParent();
         if (cu != null) cu.removeView(web);
         cho.addView(web, new ViewGroup.LayoutParams(-1, -1));
@@ -154,6 +155,9 @@ final class Trang {
         public void mo(String link) {
             if (laYT(link)) chinh.post(() -> { if (ManHinh.dangMo != null) ManHinh.dangMo.xemYT(link); });
         }
+
+        @JavascriptInterface
+        public void toan(boolean co) { chinh.post(() -> { if (ManHinh.dangMo != null) ManHinh.dangMo.toan(co); }); }
 
         @JavascriptInterface
         public void hienYT() { chinh.post(() -> { ManHinh m = ManHinh.dangMo; if (m != null && m.yt != null) m.yt.chia(false); }); }
