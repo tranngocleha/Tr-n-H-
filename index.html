@@ -25,7 +25,7 @@ h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0;margin-right:au
 #logo{display:flex;align-items:center;gap:3px;height:30px}#logo i{width:5px;height:30px;border-radius:3px;background:linear-gradient(var(--c2),var(--c1));transform:scaleY(.3);will-change:transform}
 h2{font-size:19px;font-weight:650;letter-spacing:-.01em;margin:0}
 h3{color:var(--ink-2)}
-.btn{background:var(--o2);border:1px solid var(--vien);border-radius:12px;padding:8px 16px;min-height:42px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.btn{background:var(--o2);border:1px solid var(--vien);border-radius:12px;padding:9px 17px;min-height:46px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
 .btn:hover{background:#303747;border-color:#ffffff33}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.45;cursor:default}
 .btn.main,.btn[aria-pressed=true],.seg button[aria-pressed=true]{background:linear-gradient(100deg,var(--c1),var(--c2));color:var(--den);border-color:#0000;background-origin:border-box;font-weight:650}
 .btn.main:hover,.btn[aria-pressed=true]:hover{filter:brightness(1.08)}
@@ -42,7 +42,7 @@ h3{color:var(--ink-2)}
 .now,.duoi{position:relative;z-index:1;text-shadow:0 1px 6px #000}
 .duoi{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;font-size:13px;color:var(--mo)}
 #hinh{display:flex;gap:4px;margin-right:auto}
-#hinh button{border:0;background:none;color:var(--mo);border-radius:10px;padding:8px 14px;min-height:38px;cursor:pointer}
+#hinh button{border:0;background:none;color:var(--mo);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer}
 #hinh button:hover{color:#fff}#hinh button[aria-pressed=true]{background:#ffffff24;color:#fff}
 .muc{display:grid;grid-template-columns:auto 110px;gap:4px 8px;align-items:center;line-height:1}
 .bar{height:5px;background:#ffffff1a;border-radius:3px;overflow:hidden}
@@ -54,14 +54,24 @@ h3{color:var(--ink-2)}
 #ytQ{flex:1 1 260px;min-width:0;min-height:48px;padding:8px 18px;border:1px solid #5f6777;border-radius:14px;background:var(--rang);color:var(--ink)}
 #ytQ::placeholder{color:#a0a6b4}#yt .btn{min-height:48px}
 .btn.do{background:#d3222a;border-color:#0000;color:#fff;font-weight:650}.btn.do:hover{background:#e63a42}
-#ban{font-size:14px;font-weight:500;opacity:.6;letter-spacing:0}#kaBox{scroll-margin-top:14px}#kaBox.sang{animation:sang 1.6s ease-out}@keyframes sang{0%,40%{border-color:var(--c1);box-shadow:0 0 0 3px color-mix(in srgb,var(--c1) 45%,#0000)}}#kaTay{margin-top:14px}#kaTT[hidden]{display:none}#kaTT{display:flex;align-items:center;gap:12px;margin:14px 0 0;min-height:24px}#kaTT b{font-weight:600}#kaMuc{flex:0 0 150px;height:12px;border-radius:6px;background:var(--rang);overflow:hidden}#kaMuc i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--c1),var(--c2))}
-#kaMic{min-height:44px;max-width:100%;padding:8px 12px;border-radius:12px;border:1px solid var(--vien);background:var(--den)}#kaMic option{background:#17191f;color:#f3efe8}
+#ban{font-size:14px;font-weight:500;opacity:.6;letter-spacing:0}#kaMo{min-height:58px;padding:0 34px;font-size:19px;border-radius:29px}#kaMicBox{margin-top:14px}#kaMicBox h3{margin:0 0 8px;font-size:15px;color:var(--ink)}#kaMic .btn{min-height:54px;text-align:left;line-height:1.25}#kaMic small{display:block;font-size:12.5px;font-weight:400;opacity:.8;max-width:32ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kaTT[hidden]{display:none}#kaTT{display:flex;align-items:center;gap:12px;margin:14px 0 0;min-height:24px}#kaTT b{font-weight:600}#kaMuc{flex:0 0 150px;height:12px;border-radius:6px;background:var(--rang);overflow:hidden}#kaMuc i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,var(--c1),var(--c2))}
+/* bốn thẻ lớn, luôn nằm trên đầu khi cuộn */
+#the{position:sticky;top:8px;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px;padding:6px;border-radius:20px;background:#0d0f14f2;border:1px solid var(--vien);box-shadow:0 10px 30px #0009}
+#the button{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:6px 8px;border:0;border-radius:15px;background:none;color:var(--ink);font-size:17px;font-weight:600;cursor:pointer;white-space:nowrap}
+#the svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#the button:not([aria-pressed=true]):hover{background:#ffffff14}#the button[aria-pressed=true]{background:linear-gradient(100deg,var(--c1),var(--c2));color:var(--den)}
+#the .bao::after{content:"";position:absolute;top:8px;right:10px;width:10px;height:10px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 0 3px #0d0f14}
+#kaFix{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}#the .goi:not([aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--c1)}.an,.gon #open,.gon #capture,.gon #demo{display:none!important}body.gon:not(.toan) .glass{height:130px}body.gon:not(.toan) :is(#hinh,.muc){display:none}body.gon:not(.toan) .duoi{justify-content:flex-end}
+.xem #the button{flex-direction:column;gap:2px;font-size:13px;padding:6px 2px}
+@media(max-width:640px){#the{gap:2px;padding:4px;margin-bottom:12px}#the button{flex-direction:column;gap:2px;font-size:12.5px;padding:6px 0}#kaMo{flex:1 1 100%;order:1}}
+@media(max-width:640px){#kaFix{grid-template-columns:1fr 1fr}#kaFix .btn:last-child{grid-column:1/-1}}.xem #kaFix{grid-template-columns:1fr 1fr}.xem #kaFix .btn:last-child{grid-column:1/-1}.xem #kaMo{flex:1 1 100%;order:1}
+@media(max-width:940px){.xem #the{top:calc(56vh + 6px)}}
 #ytMau{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}#ytMau .btn{border-radius:21px}
 #seek{flex:1 1 200px;accent-color:var(--c1);min-width:120px;height:30px}
 .row{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap}
 .block{background:color-mix(in srgb,var(--o) 88%,#0000);border:1px solid var(--vien);border-radius:22px;padding:20px 22px;margin-top:16px}
 .seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--rang);border:1px solid var(--vien);border-radius:14px;padding:4px}
-.seg button{border:1px solid #0000;background:none;border-radius:10px;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button{border:1px solid #0000;background:none;border-radius:10px;padding:9px 15px;min-height:46px;cursor:pointer}
 .seg button:not([aria-pressed=true]):hover{background:#ffffff14}
 /* ô thể loại: mỗi dòng nhạc một màu, ô đang chọn nhún theo nhạc */
 #presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;margin-top:16px}
@@ -72,19 +82,19 @@ h3{color:var(--ink-2)}
 #nhun{position:absolute;right:12px;top:12px;height:26px;display:flex;gap:3px;align-items:flex-end}#nhun i{width:5px;height:26px;border-radius:2px;background:var(--den);transform:scaleY(.15);transform-origin:bottom;will-change:transform}
 #about{font-size:16px;color:var(--ink);margin-top:14px}#autoNote{margin-top:2px;min-height:1.45em}#canBox{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}#devNote .btn{margin-left:10px}
 #filmBox,#ca,#thuBox,#tt{margin-top:14px;padding:16px;border:1px solid var(--c1);border-radius:16px;background:#0003}#filmBox h3{margin:0 0 10px;color:var(--ink)}#kinds{margin-bottom:14px}#ca p,#thuBox p,#tt p{margin:0}#ca .row,#thuBox .row,#tt .row{margin-top:10px}#thuHet{min-height:52px;flex:1 1 200px}#volNote{font-size:16px;margin:8px 0 0}#ca [data-c]{min-height:48px;flex:1 1 90px}#devNote{font-size:16px;margin:12px 0 0}#devNote:empty{display:none}
-#fix{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#fix .btn{min-height:50px;flex:1 1 130px}#fixNote{font-size:16px;margin:12px 0 0}#fixNote .btn{margin-left:10px}#taste{margin-left:auto}#henBox{padding-bottom:4px}#ttDone{margin-top:8px}#ttDone:empty{display:none}#ttDone button{margin-left:8px}
+.fix{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}.fix .btn{min-height:56px;font-size:16px}#fixNote,#kaFixNote{font-size:16px;margin:12px 0 0}#fixNote .btn,#kaFixNote .btn{margin-left:10px}#tuDong{margin-top:18px}#henBox{padding-bottom:4px}#ttDone{margin-top:8px}#ttDone:empty{display:none}#ttDone button{margin-left:8px}
 .hint{color:var(--ink-2);font-size:14px;margin:8px 0 0;max-width:75ch}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:4px 44px;margin-top:16px;align-items:start}
 .ctl h3{font-size:14px;font-weight:600;margin:0 0 4px}
-.sl{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:0 12px;margin-bottom:12px}
+.sl{display:grid;grid-template-columns:50px 1fr 50px;align-items:center;gap:0 12px;margin-bottom:12px}
 .sl .top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline}
 .sl label{font-weight:600}
-.step{width:44px;height:44px;padding:0;font-size:22px;line-height:1;touch-action:manipulation;user-select:none}
-.boost{margin-top:0}.boost label{font-size:21px}.boost .val{font-size:26px}.boost .sl{margin-bottom:6px}
+.step{width:50px;height:50px;padding:0;font-size:25px;line-height:1;touch-action:manipulation;user-select:none}
+.boost{margin-top:0}.boost label{font-size:21px}.boost .val{font-size:26px}#boost{grid-template-columns:repeat(3,1fr);gap:4px 28px}.xem #boost{grid-template-columns:1fr}#boost .sl{grid-template-areas:'t t t' 'r r r' 'a q b';gap:0 6px}#boost .top{grid-area:t}#boost input{grid-area:r}#boost .step{grid-area:a}#boost .step~.step{grid-area:b}#boost .quick{grid-area:q;margin:0;gap:6px}#boost .quick .btn{min-height:50px;padding:0;font-size:14px;min-width:0}@media(max-width:940px){#boost{grid-template-columns:1fr}}.boost .sl{margin-bottom:6px}
 .quick{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}.quick .btn{flex:1;padding:8px 4px}
 .sl.off{opacity:.45}.sl.off *{cursor:not-allowed}
 .sl input,.eq input{appearance:none;-webkit-appearance:none;background:none;margin:0;cursor:grab}.sl input:active,.eq input:active{cursor:grabbing}
-.sl input{width:100%;height:44px;touch-action:pan-y}
+.sl input{width:100%;height:50px;touch-action:pan-y}
 .sl input::-webkit-slider-runnable-track{height:14px;border-radius:7px;box-shadow:0 0 0 1px #ffffff26;background:linear-gradient(90deg,var(--c1),var(--c2)) 0/calc(14px + var(--v)*(100% - 28px)) 100% no-repeat,var(--rang)}
 .sl input::-moz-range-track{height:14px;border-radius:7px;box-shadow:0 0 0 1px #ffffff26;background:linear-gradient(90deg,var(--c1),var(--c2)) 0/calc(14px + var(--v)*(100% - 28px)) 100% no-repeat,var(--rang)}
 .sl input::-webkit-slider-thumb,.eq input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:7px solid #fff;background-clip:padding-box;box-shadow:0 0 0 5px color-mix(in srgb,var(--c1) 34%,#0000),0 2px 6px #000b,inset 0 0 0 9px var(--den)}
@@ -107,7 +117,7 @@ h3{color:var(--ink-2)}
 #list button[aria-current=true]{background:linear-gradient(100deg,var(--c1),var(--c2));color:var(--den);font-weight:650}
 #msg{background:#3a2c10;border:1px solid #d99a2b;color:#ffe9c2;border-radius:14px;padding:12px 16px;margin:0 0 14px}
 body.drop .amp{outline:4px dashed var(--c1);outline-offset:8px;border-radius:22px}
-@media(max-width:640px){#presets{grid-template-columns:1fr 1fr}#taste,#canBox{margin-left:0}
+@media(max-width:640px){#presets{grid-template-columns:1fr 1fr}#canBox{margin-left:0}
   body{padding:14px 10px 32px}.block{padding:16px 14px;border-radius:18px}
   .ctl{grid-template-columns:1fr}
   .eq{gap:0}.eq span{font-size:12px}.eq .num{font-size:13px}.eq small{display:none}#eqHop{padding:110px 2px 10px}#hinh{width:100%}.den{display:none}.glass{height:350px;padding:14px 16px}#title{font-size:20px}#hinh button{padding:8px 9px}#eqBox .row{gap:8px}#eqTu{padding:8px 12px}#flat{padding:8px 10px}
@@ -120,7 +130,7 @@ body.drop .amp{outline:4px dashed var(--c1);outline-offset:8px;border-radius:22p
 #ytThanh{display:flex;gap:8px;align-items:center;padding:8px;background:var(--o)}#ytThanh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3efe8;padding:0 6px}
 #ytBao{text-align:center;max-width:420px;padding:16px}#ytBao p{margin:0 0 12px;line-height:1.5}#ytLy{color:#d8d4cc}
 #ytCho{flex:1;min-height:0;display:grid;place-items:center;color:#a9a6a0}
-.xem .amp{padding:14px;min-height:100vh}.xem .block{padding:16px 14px}.xem .ctl{grid-template-columns:1fr}.xem .eq{gap:0}.xem .eq span{font-size:12px}.xem .eq small{display:none}.xem #eqHop{padding-left:2px;padding-right:2px}.xem #presets{grid-template-columns:1fr 1fr}.xem .glass{height:240px;padding:14px 16px}.xem #title{font-size:20px}.xem #hinh{width:auto}.xem #hinh button{padding:8px 9px}.xem .muc{display:none}.xem #canBox,.xem #taste{margin-left:0}
+.xem .amp{padding:14px;min-height:100vh}.xem .block{padding:16px 14px}.xem .ctl{grid-template-columns:1fr}.xem .eq{gap:0}.xem .eq span{font-size:12px}.xem .eq small{display:none}.xem #eqHop{padding-left:2px;padding-right:2px}.xem #presets{grid-template-columns:1fr 1fr}.xem .glass{height:240px;padding:14px 16px}.xem #title{font-size:20px}.xem #hinh{width:auto}.xem #hinh button{padding:8px 9px}.xem .muc{display:none}.xem #canBox{margin-left:0}
 /* hình phủ kín màn hình; ngồi yên thì chữ và nút tự ẩn */
 body.toan{overflow:hidden}body.toan .glass{position:fixed;inset:0;height:auto;z-index:30;border-radius:0;box-shadow:none;padding:clamp(16px,2.4vw,40px)}body.toan #scope{border-radius:0}
 body.toan #title{font-size:clamp(22px,2.3vw,44px)}body.toan #time{font-size:clamp(15px,1.3vw,24px)}
@@ -140,13 +150,18 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 </section>
 <main class="amp">
   <header>
-    <h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn <small id="ban">2.33</small></h1>
-    <button class="btn" id="kaDen">Hát karaoke</button>
+    <h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn <small id="ban">2.34</small></h1>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
     <input type="file" id="file" accept="audio/*,video/mp4,.flac,.m4a,.opus" multiple hidden>
   </header>
+  <nav id="the" aria-label="Các phần">
+    <button data-t="nghe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/></svg><span>Nghe nhạc</span></button>
+    <button data-t="hat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span>Hát karaoke</span></button>
+    <button data-t="am"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v9M6 17v3M12 4v3M12 11v9M18 4v11M18 19v1M4 15h4M10 9h4M16 17h4"/></svg><span>Chỉnh âm</span></button>
+    <button data-t="loa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5"/><circle cx="12" cy="14.5" r="3"/><path d="M12 7h.01"/></svg><span>Loa, tai nghe</span></button>
+  </nav>
   <p id="msg" role="status" hidden></p>
 
   <section class="glass" aria-label="Màn hình">
@@ -177,32 +192,20 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
     <p class="hint">Bấm một lần rồi chọn Cho phép. Máy Xiaomi, Oppo, Vivo, Realme cần thêm một bước: giữ biểu tượng Loa Xịn, vào Thông tin ứng dụng, Pin, chọn Không hạn chế.</p>
   </section>
 
-  <section class="block" id="ytBox">
+  <section class="block" data-the="nghe">
+    <div class="ctl boost" id="boost"></div>
+    <p id="volNote" hidden></p>
+  </section>
+
+  <section class="block" data-the="nghe" id="ytBox">
     <div class="row"><h2 style="margin-right:auto">Nghe nhạc trên YouTube</h2><button class="btn" id="ytDong" hidden>Đóng YouTube</button><button class="btn" id="ytApp" hidden>Mở app YouTube</button><button class="btn" id="ytMo">Mở YouTube</button></div>
     <form id="yt"><input id="ytQ" type="search" autocomplete="off" maxlength="300" aria-label="Tìm trên YouTube" placeholder="Tên bài, ca sĩ, hoặc dán đường dẫn YouTube"><button class="btn do">Tìm và nghe</button></form>
     <div id="ytMau"><span>Mở nhanh, tự chỉnh âm luôn:</span></div>
     <p class="hint" id="ytNote" role="status"></p>
   </section>
 
-  <section class="block" id="kaBox">
-    <div class="row"><h2 style="margin-right:auto">Hát karaoke bằng mic</h2><button class="btn" id="kaTim">Tìm bài karaoke</button><button class="btn main" id="kaMo">Bật mic</button></div>
-    <div id="kaTay">
-      <div class="row"><div class="seg" id="kaKieu" role="group" aria-label="Kiểu tiếng mic"></div><button class="btn" id="kaTu"></button><select id="kaMic" aria-label="Chọn mic" hidden></select></div>
-      <p id="kaTT" hidden><span id="kaMuc" aria-hidden="true"><i></i></span><b></b></p>
-      <p class="hint" id="kaCan"></p>
-      <div class="ctl" id="kaCtl"></div>
-    </div>
-    <p class="hint" id="kaNote" role="status"></p>
-  </section>
-
-  <section class="block">
-    <div class="row"><h2>Bạn đang nghe gì?</h2><button class="btn" id="taste">Chỉnh theo tai bạn</button><button class="btn tac" id="theoTen"></button><button class="btn tac" id="auto"></button><button class="btn tac" id="day"></button></div>
-    <div id="tt" hidden>
-      <p><b id="ttQ"></b> <span id="ttHint"></span></p>
-      <div class="row"><button class="btn" data-t="0">Nghe mẫu 1</button><button class="btn" data-t="1">Nghe mẫu 2</button></div>
-      <div class="row"><button class="btn" id="ttPick"></button><button class="btn" id="ttSame">Hai mẫu như nhau</button><button class="btn" id="ttStop">Thôi</button></div>
-    </div>
-    <p class="hint" id="ttDone"></p>
+  <section class="block" data-the="nghe">
+    <h2>Bạn đang nghe gì? Bấm một ô, âm tự chỉnh</h2>
     <div id="presets"></div>
     <p class="hint" id="about"></p>
     <div id="filmBox" hidden>
@@ -210,33 +213,64 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
       <div class="row" id="kinds"></div>
       <div class="ctl boost" id="film"></div>
     </div>
+    <div class="row" id="tuDong"><button class="btn" id="taste">Chỉnh theo tai bạn</button><button class="btn tac" id="theoTen"></button><button class="btn tac" id="auto"></button><button class="btn tac" id="day"></button></div>
+    <div id="tt" hidden>
+      <p><b id="ttQ"></b> <span id="ttHint"></span></p>
+      <div class="row"><button class="btn" data-t="0">Nghe mẫu 1</button><button class="btn" data-t="1">Nghe mẫu 2</button></div>
+      <div class="row"><button class="btn" id="ttPick"></button><button class="btn" id="ttSame">Hai mẫu như nhau</button><button class="btn" id="ttStop">Thôi</button></div>
+    </div>
+    <p class="hint" id="ttDone"></p>
     <p class="hint" id="tenNote" role="status"></p>
     <p class="hint" id="autoNote"></p>
   </section>
 
-  <section class="block" id="eqBox">
+  <section class="block" data-the="nghe">
+    <h2>Nghe chưa ổn chỗ nào? Bấm vào đó</h2>
+    <div class="fix" id="fix"></div>
+    <p id="fixNote"></p>
+  </section>
+
+  <section class="block" data-the="nghe" id="listBox" hidden>
+    <h2>Danh sách nhạc</h2><ul id="list"></ul>
+  </section>
+
+  <section class="block" data-the="hat" id="kaBox">
+    <div class="row"><h2 style="margin-right:auto">Hát karaoke bằng mic</h2><button class="btn" id="kaTim">Tìm bài karaoke</button><button class="btn main" id="kaMo">Bật mic</button></div>
+    <p id="kaTT" hidden><span id="kaMuc" aria-hidden="true"><i></i></span><b></b></p>
+    <div id="kaMicBox" hidden><h3>Hát vào mic nào?</h3><div class="row" id="kaMic" role="group" aria-label="Chọn mic"></div></div>
+    <p class="hint" id="kaNote" role="status"></p>
+    <p class="hint" id="kaCan"></p>
+  </section>
+
+  <section class="block" data-the="hat">
+    <h2>Hát chưa ổn chỗ nào? Bấm vào đó</h2>
+    <div class="fix" id="kaFix"></div>
+    <p id="kaFixNote" role="status"></p>
+  </section>
+
+  <section class="block" data-the="hat">
+    <div class="row"><h2>Kiểu giọng</h2><div class="seg" id="kaKieu" role="group" aria-label="Kiểu tiếng mic"></div><button class="btn tac" id="kaTu"></button></div>
+    <div class="ctl" id="kaCtl"></div>
+  </section>
+
+  <section class="block" data-the="am" id="eqBox">
     <div class="row"><h2>Equalizer</h2><button class="btn" id="eqTu"></button><button class="btn" id="flat">Đưa về 0</button></div>
     <p class="hint" id="eqNote" role="status"></p>
     <div id="eqHop"><canvas id="cong" role="img" aria-label="Đường cong chỉnh âm hiện tại và phổ của nhạc đang phát"></canvas><div class="eq" id="eq"></div></div>
   </section>
 
-  <section class="block">
-    <h2>Nghe chưa ổn chỗ nào? Bấm vào đó</h2>
-    <div id="fix"></div>
-    <p id="fixNote"></p>
+  <section class="block" data-the="am">
+    <h2>Chỉnh tay (không bắt buộc)</h2>
+    <div class="ctl"><div id="main"><h3>Chỉnh chính</h3></div><div id="fx"><h3>Hiệu ứng</h3></div></div>
+    <p class="hint" id="riengNote" hidden>Độ rộng, vòm rạp, không gian phòng, lực trống và bass ảo chỉ có khi phát file nhạc ngay trong Loa Xịn. Android không cho làm các hiệu ứng này trên tiếng của ứng dụng khác.</p>
   </section>
 
-  <section class="block">
-    <div class="ctl boost" id="boost"></div>
-  </section>
-
-  <section class="block">
+  <section class="block" data-the="loa">
     <div class="row"><h2>Đang nghe bằng</h2>
       <div class="seg" id="modes">
         <button data-m="auto" hidden>Tự nhận</button><button data-m="phone">Tai nghe</button><button data-m="small">Loa laptop / loa nhỏ</button><button data-m="big">Loa lớn / có sub</button>
       </div><span id="canBox"><button class="btn" id="thu">Thử loa có bass không</button><button class="btn" id="mic">Đo và cân loa bằng micro</button><button class="btn" id="can">Cân tiếng bằng tai</button></span></div>
     <p id="devNote"></p>
-    <p id="volNote" hidden></p>
     <div id="thuBox" hidden>
       <p><b id="thuQ"></b> Tiếng sẽ trầm dần. Bấm nút ngay khi <b>không còn nghe rõ, hoặc chỉ còn tiếng rè</b>.</p>
       <div class="row"><button class="btn main" id="thuHet">Không nghe rõ nữa</button><button class="btn" id="thuStop">Thôi</button></div>
@@ -248,17 +282,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
     <p class="hint" id="modeHint"></p>
   </section>
 
-  <section class="block">
-    <h2>Chỉnh tay (không bắt buộc)</h2>
-    <div class="ctl"><div id="main"><h3>Chỉnh chính</h3></div><div id="fx"><h3>Hiệu ứng</h3></div></div>
-    <p class="hint" id="riengNote" hidden>Độ rộng, vòm rạp, không gian phòng, lực trống và bass ảo chỉ có khi phát file nhạc ngay trong Loa Xịn. Android không cho làm các hiệu ứng này trên tiếng của ứng dụng khác.</p>
-  </section>
-
-  <section class="block" id="listBox" hidden>
-    <h2>Danh sách nhạc</h2><ul id="list"></ul>
-  </section>
-
-  <section class="block" id="apoBox" style="padding-bottom:0">
+  <section class="block" data-the="loa" id="apoBox" style="padding-bottom:0">
     <div class="row"><h2>Dùng cho cả máy tính Windows</h2><button class="btn" id="apo">Tải cấu hình Equalizer APO</button></div>
     <p class="hint">Xuất phần sub, bass, giọng, treble và EQ đang chỉnh thành file cho Equalizer APO (phần mềm miễn phí), để áp dụng lên mọi ứng dụng. Các hiệu ứng khác chỉ có trong trang này.</p>
   </section>
@@ -603,11 +627,13 @@ class Mic {
     this.gd = new Float64Array(6); this.go = new Float64Array(6); this.gn = 0; this.gg = new Float64Array(6); this.gb = CAN_GIONG.map(() => new Biquad());
     // chỉnh đúng nốt: dò cao độ trên tiếng đã giảm mẫu 4 lần, rồi đọc nhanh chậm trong bộ nhớ, nhảy đúng một chu kỳ nên không nghe chỗ nối
     this.dl = [B('LPQ', 1500, .541), B('LPQ', 1500, 1.307)]; this.dx = new Float64Array(512); this.di = 0; this.dd = new Float64Array(200); this.not = 0; this.tb = 0; this.dich = 0; this.sua = 0; this.kn = Math.round(fs / 150); this.nb = new Float64Array(4096); this.ni = 0; this.tre = 24; this.tre2 = 0; this.fa = 0; this.nm = 0; this.th = 0; this.im0 = 0;
+    // lấp chỗ rớt tiếng, và nhận ra mic chỉ thu được dải hẹp như điện thoại (mic Bluetooth)
+    this.hb = new Float64Array(4096); this.hi = 0; this.ze = 0; this.zd = -1; this.zc = Infinity; this.lap = false; this.lt = 240; this.l0 = 0; this.khe = 0; this.dc = 0; this.nd = 0; this.hep = false;
     this.set({ to: 1, hut: .5, loc: .6, vang: .4, am: 1, sang: 2.5, tre: .21, lap: .3, phong: 1.6, tiNhai: .5, nen: .6 });
   }
   set(o) {
     this.p = o; const f = this.fs;
-    [['LSC', 170, o.am, .7], ['PK', 320, -2, 1], ['PK', 3200, o.sang * .8, .8], ['HSC', 9000, o.sang, .7]].forEach((s, i) => { this.mau[i].k = coef(...s, f); });
+    [['LSC', 170, o.am, .7], ['PK', 320, -2, 1], ['PK', 3200, o.sang * .8, .8], ['HSC', 9000, o.bt ? Math.min(0, o.sang) : o.sang, .7]].forEach((s, i) => { this.mau[i].k = coef(...s, f); });
     this.nhD = Math.round(Math.min(.58, o.tre) * f); this.fg = this.fd.map(d => 10 ** (-3 * d.b.length / f / o.phong));
   }
   fft(re, im) {
@@ -632,6 +658,25 @@ class Mic {
       for (let j = s; j < z; j++) w[j & 255] = 0;
     }
     return b[s & 255];
+  }
+  // mic Bluetooth hay rớt gói: tiếng về 0 tuyệt đối vài phần nghìn giây ngay giữa câu, nghe như rè, ngắt quãng.
+  // Lấp bằng chu kỳ giọng ngay trước đó, nhỏ dần từ 15 ms và hết ở 60 ms. v là mẫu vừa vào, s là mẫu sắp ra, chậm hơn 63 mẫu nên biết trước chỗ rớt
+  lapKhe(v, s) {
+    const h = this.hb, i = this.hi++, n = i - 63, H = k => h[k & 4095];
+    if (Math.abs(v) > 3e-5) { if (this.ze >= 20) this.zc = i; this.ze = 0; } else if (++this.ze === 20) { this.zc = Infinity; if (i - 19 > this.zd + 64) this.zd = i - 19; }
+    if (n === this.zd) {
+      let a = 1e-12, b = 1e-12; for (let k = 1; k <= 1440; k++) { const e = H(n - k) ** 2; b += e; if (k <= 480) a += e; }
+      this.lap = a > 4.8e-4 && a > .12 * b; // đang có tiếng mà tắt ngang thì mới lấp, còn hết câu im dần thì thôi
+      if (this.lap) {
+        let tot = -1; this.khe++; for (let L = 140; L < 900; L += 2) { let c = 0, e = 1e-12; for (let k = 1; k <= 256; k += 3) { const x = H(n - k - L); c += x * H(n - k); e += x * x; } c /= Math.sqrt(e); if (c > tot) { tot = c; this.lt = L; } }
+        this.l0 = H(n - 1) - H(n - 1 - this.lt);
+      }
+    }
+    if (this.lap) {
+      const q = n - this.zd, w = n < this.zc ? 1 : 1 - (n - this.zc + 1) / 96; if (w <= 0) this.lap = false;
+      else s += ((H(n - this.lt) + this.l0 * Math.max(0, 1 - q / 32)) * Math.max(0, Math.min(1, (.06 - q / this.fs) / .045)) - s) * w;
+    }
+    h[n & 4095] = s; return s;
   }
   // tiếng hú là một nốt trơn: rất nhọn, không có họa âm, đứng yên một chỗ. Giọng hát thì có họa âm và luôn rung nhẹ.
   // Nhiều tiếng hú cùng lúc có thể trông như họa âm của nhau: khi đó nốt cao đứng im tuyệt đối hơn nửa giây mới tính
@@ -679,14 +724,15 @@ class Mic {
   }
   // so phổ của giọng (đã trừ ồn) với giọng người nói chung, bù khoảng một nửa. Chỉ học lúc đang hát rõ, để không cân theo nhạc lọt vào
   canGiong() {
-    const { P, on, gd, go } = this, hz = this.fs / this.N, tu = this.p.tu;
+    const { P, on, gd, go, p } = this, hz = this.fs / this.N, tu = this.p.tu;
     if (tu && this.hat && this.l > this.muc - 10) {
       const k = 1 / Math.min(1100, ++this.gn); for (let i = 0; i < 6; i++) { let s = 0, o = 0; for (let b = Math.round(DAI_GIONG[i] / hz); b < DAI_GIONG[i + 1] / hz; b++) { s += Math.max(0, P[b] - on[b]); o += on[b]; } gd[i] += (s - gd[i]) * k; go[i] += (o - go[i]) * k; }
     }
+    if (this.hat && this.dem % 4 === 0) { let a = 0, b = 0; for (let k = Math.round(3000 / hz); k < 6500 / hz; k++) a += P[k]; for (let k = Math.round(9000 / hz); k < 11500 / hz; k++) b += P[k]; this.dc += (10 * Math.log10((b + 1e-14) / (a + 1e-14)) - this.dc) / Math.min(300, ++this.nd); this.hep = this.nd > 80 && this.dc < -42; }
     if (this.dem % 24) return; const x = Array.from(gd, (v, i) => 10 * Math.log10(v + 1e-14) - MOC_GIONG[i]), m = (x[1] + x[2] + x[3]) / 3, a = 1 - Math.exp(-24 * 128 / this.fs / .8);
     CAN_GIONG.forEach(([t, f, q, lo, hi], i) => {
       const d = m - x[i]; let g = !tu || this.gn < 280 ? 0 : Math.max(lo, Math.min(hi, Math.sign(d) * Math.max(0, Math.abs(d) - 2) * .55));
-      if (g > 0) { g *= Math.max(0, Math.min(1, gd[i] / (go[i] + 1e-14) / 3 - .3)); if (d > 22 || !i && this.not > 57) g = 0; } // chìm trong ồn, micro không thu được, hoặc giọng cao vốn không có phần trầm: tăng chỉ thêm ồn
+      if (g > 0) { g *= Math.max(0, Math.min(1, gd[i] / (go[i] + 1e-14) / 3 - .3)); if (d > 22 || !i && this.not > 57 || i > 4 && p.bt) g = 0; } // chìm trong ồn, micro không thu được, hoặc giọng cao vốn không có phần trầm: tăng chỉ thêm ồn
       const c = this.gg[i], n = c + (g - c) * a; if (Math.abs(n - c) > .005) { this.gg[i] = n; this.gb[i].k = coef(t, f, n, q, this.fs); }
     });
   }
@@ -719,7 +765,7 @@ class Mic {
   block(v, L, R) {
     const { y, p, fs } = this, M = 128, dt = M / fs; let vao = 0;
     for (let i = 0; i < M; i++) {
-      let s = v ? v[i] : 0; vao = Math.max(vao, Math.abs(s)); s = this.va(s); for (const c of this.cat) s = c.run(s);
+      let s = v ? v[i] : 0; vao = Math.max(vao, Math.abs(s)); s = this.lapKhe(s, this.va(s)); for (const c of this.cat) s = c.run(s);
       this.tg += (s * s - this.tg) * .0002; if (p.loc) for (let k = 0; k < 20; k++) { const u = this.dien[k].run(s); this.du[k] += (u * u - this.du[k]) * .0002; s -= u * this.dk[k]; } for (const c of this.khoet) s = c.b.run(s); y[i] = s;
     }
     this.khung(); if (this.lang && !this.hat || this.deu && this.u50) for (let k = 0; k < 20; k++) this.dk[k] += ((this.du[k] > 3e-8 ? 1 : 0) - this.dk[k]) * .012; // chỉ bỏ vạch ù nào thật sự có mặt lúc im lặng, để không đụng vào nốt hát
@@ -749,7 +795,7 @@ if (typeof registerProcessor === 'function') registerProcessor('mic-hay', class 
   constructor() { super(); this.m = new Mic(sampleRate); this.m.phat = 9; /* vào nhỏ rồi to dần, khỏi hú bất ngờ */ this.n = 0; this.z = new Float32Array(128); this.port.onmessage = e => this.m.set(e.data); }
   process([i], [o]) {
     const m = this.m; m.block(i[0], o[0], o[1] || this.z);
-    if (++this.n % 24 === 0) { this.port.postMessage({ v: m.vao, hat: m.hat > 0, hu: m.hu, khoet: m.khoet.filter(c => c.g < -3).map(c => Math.round(c.f)), vo: m.vo, lach: m.lach, on: m.nen, ra: m.dinh, gg: Array.from(m.gg), hoc: m.gn, not: m.not }); m.vo = m.lach = m.dinh = 0; }
+    if (++this.n % 24 === 0) { this.port.postMessage({ v: m.vao, hat: m.hat > 0, hu: m.hu, khoet: m.khoet.filter(c => c.g < -3).map(c => Math.round(c.f)), vo: m.vo, lach: m.lach, on: m.nen, ra: m.dinh, gg: Array.from(m.gg), hoc: m.gn, not: m.not, khe: m.khe, hep: m.hep }); m.vo = m.lach = m.dinh = m.khe = 0; }
     return true;
   }
 });
@@ -763,7 +809,8 @@ const RIENG = ['vom', 'deep', 'virt', 'width', 'room', 'punch', 'air', 'feed', '
 const KNOBS = [ // tên, nhãn, max, đơn vị, nhóm, min, các mức chọn nhanh
   ['amp', 'Khuếch đại', 500, '%', 'boost', 100, [['100%', 100], ['200%', 200], ['300%', 300], ['500%', 500]]],
   ['mega', 'Siêu bass', 100, '%', 'boost', 0, [['Tắt', 0], ['Vừa', 35], ['Mạnh', 70], ['Cực đại', 100]]],
-  ['sub', 'Sub', 15, 'dB', 1], ['bass', 'Bass', 12, 'dB', 1], ['voice', 'Giọng hát', 9, 'dB', 1], ['treble', 'Treble', 12, 'dB', 1], ['vol', 'Âm lượng', 100, '%', 1],
+  ['vol', 'Âm lượng', 100, '%', 'boost', 0, [['25%', 25], ['50%', 50], ['75%', 75], ['100%', 100]]],
+  ['sub', 'Sub', 15, 'dB', 1], ['bass', 'Bass', 12, 'dB', 1], ['voice', 'Giọng hát', 9, 'dB', 1], ['treble', 'Treble', 12, 'dB', 1], 
   ['vom', 'Vòm rạp', 100, '%', 'film', 0, [['Tắt', 0], ['Nhẹ', 30], ['Vừa', 60], ['Mạnh', 100]]], ['thoai', 'Thoại rõ', 100, '%', 'film', 0, [['Tắt', 0], ['Nhẹ', 30], ['Vừa', 60], ['Mạnh', 100]]], ['rung', 'Cảnh mạnh', 100, '%', 'film', -100, [['Dịu', -100], ['Tắt', 0], ['Vừa', 60], ['Mạnh', 100]]],
   ['tiet', 'Chi tiết', 100, '%'], ['deep', 'Tạo sub sâu', 100, '%'], ['virt', 'Bass ảo', 100, '%'], ['width', 'Độ rộng', 100, '%'], ['room', 'Không gian phòng', 100, '%'], ['level', 'Đều tiếng', 100, '%'], ['punch', 'Lực trống', 100, '%'], ['air', 'Làm mới dải cao', 100, '%'], ['feed', 'Như nghe loa', 100, '%'],
 ];
@@ -1544,7 +1591,7 @@ function draw(at = performance.now()) {
 for (const [k, t] of Object.entries(HINH)) { const b = document.createElement('button'); b.textContent = t; b.dataset.h = k; b.onclick = () => { S.hinh = k; show(); }; $('hinh').append(b); }
 
 /* ---- karaoke: tiếng mic đi thẳng từ trang này ra loa, không vòng qua bộ xử lý nhạc nên về nhanh ---- */
-const KA = { to: 100, hut: 50, loc: 60, nhac: 80, not: 0, kieu: 'Tự động', tu: 1, mic: '' }; // vang để trống là theo kiểu
+const KA = { to: 100, hut: 50, loc: 60, nhac: 80, not: 0, kieu: 'Tự động', tu: 1, mic: '', am: 0, sang: 0, dem: 0, cham: 0 }; // vang để trống là theo kiểu
 const KIEU = { // vang, độ ấm và sáng (dB), nhại sau (giây), nhại lặp, phòng ngân (giây), phần nhại, độ nén
   'Karaoke': [45, 2, 3, .24, .32, 1.8, .7, .65], 'Trữ tình': [55, 3, 2, .34, .38, 2.6, .8, .6], 'Nhạc trẻ': [30, .5, 4.5, .18, .2, 1.3, .45, .8], 'Mộc': [12, 1, 2, .1, 0, .9, 0, .5], 'Nói, MC': [0, 1.5, 3.5, .1, 0, .6, 0, .85],
 };
@@ -1552,7 +1599,9 @@ const KIEU = { // vang, độ ấm và sáng (dB), nhại sau (giây), nhại l�
 const kaLoai = o => KIEU[o.kieu] ? o.kieu : /Nhạc trẻ|DJ|EDM|Rap|Rock/.test(S.preset) ? 'Nhạc trẻ' : /cách mạng|Dân ca|Bolero|Cải lương|Acoustic|Cổ điển/.test(S.preset) ? 'Trữ tình' : /Nói chuyện/.test(S.preset) ? 'Nói, MC' : 'Karaoke';
 const kaS = () => { const o = { ...KA, ...S.ka }; o.loai = kaLoai(o); o.vang ??= KIEU[o.loai][0]; return o; }, kaNote = t => $('kaNote').textContent = t || 'Cắm mic rồi bấm “Bật mic”. Ứng dụng tự lọc ồn, vá tiếng rè, chặn hú, cân giọng cho hợp với bài và thêm vang.', kaUi = {};
 const coNhac = () => NAT ? nat?.st.apps > 0 || !audio.paused : !audio.paused || !!cap;
-function kaGui() { const o = kaS(), k = KIEU[o.loai]; if (!ka?.node) return; ka.loai = o.loai; ka.node.port.postMessage({ to: o.to / 100 * (o.tu ? db2lin(ka.tg) : 1), tu: o.tu, not: o.not / 100, hut: o.hut / 100, loc: o.loc / 100, vang: o.vang / 100, am: k[1], sang: k[2], tre: k[3], lap: k[4], phong: k[5], tiNhai: k[6], nen: k[7], nhac: ka.nhac = coNhac() }); }
+// tiếng mic Bluetooth về chậm sẵn, tự nó đã như một tiếng nhại: thêm nhại nữa thì rối. Phần trên 8 kHz thì mic không thu được, tăng chỉ thêm rè
+const laXa = () => !!ka && (ka.xa || ka.hep);
+function kaGui() { const o = kaS(), k = KIEU[o.loai], bt = laXa(); if (!ka?.node) return; ka.loai = o.loai; ka.node.port.postMessage({ to: o.to / 100 * (o.tu ? db2lin(ka.tg) : 1), tu: o.tu, bt, not: o.not / 100, hut: o.hut / 100, loc: o.loc / 100, vang: o.vang / 100, am: k[1] + o.am, sang: k[2] + o.sang, tre: k[3], lap: k[4], phong: k[5] * (bt || o.cham ? .75 : 1), tiNhai: bt || o.cham ? 0 : k[6], nen: k[7], nhac: ka.nhac = coNhac() }); }
 function kaVe() {
   const o = kaS(); document.querySelectorAll('#kaKieu button').forEach(b => b.setAttribute('aria-pressed', b.textContent === o.kieu));
   $('kaTu').setAttribute('aria-pressed', !!o.tu); $('kaTu').textContent = `Tự cân giọng: ${o.tu ? 'Bật' : 'Tắt'}`;
@@ -1566,8 +1615,42 @@ for (const [k, ten, max, chu] of [['to', 'Tiếng mic', 200, 'Mic to hay nhỏ s
   const inp = el.querySelector('input'), set = v => kaDat({ [k]: Math.max(0, Math.min(max, v)) }); kaUi[k] = { el, inp, max, val: el.querySelector('.val') }; $('kaCtl').append(el);
   inp.oninput = () => set(+inp.value); inp.ondblclick = () => k === 'vang' ? kaDat({ vang: undefined }) : set(KA[k]); el.querySelectorAll('.step').forEach((b, i) => hold(b, () => set(kaS()[k] + (i ? 5 : -5))));
 }
-function kaTat(t) { const k = ka; ka = null; if (k) { k.mic?.getTracks().forEach(t => { t.onended = null; t.stop(); }); k.ctx?.close(); } $('kaTT').hidden = $('kaMic').hidden = true; $('kaCan').textContent = ''; $('kaMo').textContent = 'Bật mic'; $('kaMo').disabled = false; $('kaMo').classList.add('main'); kaNote(t); push(); }
+// bấm một lần là chỉnh một nấc: [tên, các mức cộng, đã làm gì]
+const KA_FIX = {
+  nho: ['Giọng nhỏ', { to: 20, hut: 15, nhac: -10 }, 'tăng mic và hạ nhạc nền'],
+  hu: ['Mic bị hú', { hut: -15, to: -10, vang: -5 }, 'bớt hút tiếng, bớt mic. Để mic xa loa và đừng chĩa về phía loa'],
+  on: ['Ồn, xì', { loc: 15, hut: -10 }, 'tăng lọc ồn'],
+  re: ['Rè, ngắt tiếng', { dem: 1, loc: 5, sang: -1 }, 'cho tiếng chạy qua bộ đệm dày hơn để liền mạch'],
+  cham: ['Tiếng về chậm', { cham: 1, dem: -2, vang: -10 }, 'bỏ tiếng nhại, dùng bộ đệm ngắn nhất'],
+  mong: ['Giọng mỏng', { am: 1.5 }, 'thêm ấm cho giọng'],
+  choi: ['Giọng chói', { sang: -1.5 }, 'bớt chói'],
+  kho: ['Giọng khô', { vang: 10 }, 'thêm vang'],
+  nhoe: ['Nhòe lời', { vang: -10, sang: 1 }, 'bớt vang, rõ lời hơn'],
+};
+const KA_MIEN = { to: [20, 200], hut: [0, 100], loc: [0, 100], nhac: [20, 100], vang: [0, 100], am: [-4.5, 4.5], sang: [-4.5, 4.5], dem: [0, 2], cham: [0, 1] };
+function kaFixNote(t) {
+  const e = $('kaFixNote'); e.textContent = t || 'Mỗi lần bấm chỉnh thêm một nấc, nghe được ngay.';
+  if (Object.entries(S.ka).some(([k, v]) => k !== 'mic' && k !== 'kieu' && v !== undefined && v !== KA[k])) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Về mặc định'; b.onclick = () => { S.ka = { mic: S.ka.mic }; kaDat({}); kaFixNote('Đã đưa mọi thanh chỉnh mic về mặc định.'); kaLai(); }; e.append(b); }
+}
+const kaDem = k => { const o = kaS(); return Math.min(2, o.dem + (k.xa && !o.cham ? 1 : 0)); }, kaLai = () => { if (ka?.node && ka.muc !== kaDem(ka)) kaMo(ka.id); }; // mic Bluetooth cần đệm dày hơn một nấc; đổi bộ đệm thì phải mở lại mic
+for (const [k, [ten, cong, lam]] of Object.entries(KA_FIX)) {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = ten; b.dataset.k = k; $('kaFix').append(b);
+  b.onclick = () => {
+    const o = kaS(), m = {}; for (const [t, d] of Object.entries(cong)) { const [a, z] = KA_MIEN[t], v = Math.max(a, Math.min(z, o[t] + d)); if (v !== o[t]) m[t] = v; }
+    const het = !Object.keys(m).length, xa = laXa(); kaDat(m); kaLai();
+    kaFixNote((het ? `${ten}: đã chỉnh hết mức.` : `Đã ${lam}.`) + (k === 'cham' ? xa ? ' Phần chậm còn lại là do sóng Bluetooth, không ứng dụng nào bỏ được. Mic dây, hoặc mic không dây có đầu thu cắm USB, thì gần như hết chậm.' : ' Đang dùng loa Bluetooth thì loa cũng làm chậm, hãy đổi sang loa cắm dây.' : k === 're' && xa ? ' Để mic gần máy hơn thì sóng Bluetooth đỡ rớt.' : het && k === 'nho' ? ' Hãy tăng âm lượng loa, hoặc hát gần mic hơn.' : ''));
+  };
+}
+function kaTat(t) { const k = ka; ka = null; if (k) { k.mic?.getTracks().forEach(t => { t.onended = null; t.stop(); }); k.ctx?.close(); } $('kaTT').hidden = $('kaMicBox').hidden = true; $('kaCan').textContent = ''; $('kaMo').textContent = 'Bật mic'; $('kaMo').disabled = false; $('kaMo').classList.add('main'); $('the').children[1].classList.remove('bao'); kaNote(t); push(); }
 const MIC_XA = /hands-?free|bluetooth|airpods|buds|\bAG Audio\b/i, MIC_AO = /stereo mix|what u hear|loopback|virtual|cable output/i, MIC_LIEN = /array|realtek|internal|built-?in|tích hợp|high definition/i;
+const boDau = t => t.replace(/^(Default|Mặc định|Communications) - /, ''), ruot = t => ((t || '').match(/\(([^()]*(?:\([^()]*\))?[^()]*)\)\s*(?:\([\da-f]{4}:[\da-f]{4}\))?$/i)?.[1] || t || '').replace(/^\d+- /, '').replace(/\s*(hands-?free|stereo|ag audio|bluetooth)\b.*$/i, '').trim().toLowerCase();
+const loaiMic = t => MIC_AO.test(t) ? 'Tiếng của máy' : MIC_XA.test(t) ? 'Mic Bluetooth' : /usb/i.test(t) ? 'Mic cắm USB' : MIC_LIEN.test(t) ? 'Mic của máy' : 'Mic ngoài';
+function kaLoi(k) { // lời khuyên theo đúng mic đang dùng
+  const ten = k.ten;
+  return laXa() ? k.cung ? 'Mic và loa đang là cùng một thiết bị Bluetooth. Khi bật mic, Bluetooth hạ tiếng xuống mức cuộc gọi nên nhạc kém đi, dễ rè và ngắt. Nếu mic có loa riêng, giọng bạn đã phát thẳng từ mic: hãy tắt mic ở đây rồi cứ hát, nhạc vẫn được Loa Xịn xử lý.'
+    : 'Mic Bluetooth luôn làm tiếng về chậm và mỏng hơn mic dây. Loa Xịn đã bỏ tiếng nhại cho đỡ rối và tự vá chỗ rớt tiếng. Muốn hết chậm, hãy dùng mic dây hoặc mic không dây có đầu thu cắm USB.'
+    : k.nhieu && !S.ka.mic ? `Đang nghe “${loaiMic(ten)}”. Bạn cầm mic khác thì bấm chọn ở hàng trên.` : MIC_LIEN.test(ten) && S.mode !== 'phone' && !/usb/i.test(ten) ? 'Đang dùng mic gắn sẵn trong máy, nằm sát loa nên dễ hú. Đeo tai nghe có dây, hoặc cắm mic cầm tay rồi để xa loa, tiếng sẽ hay hơn nhiều.' : 'Hát gần mic, và để mic quay lưng về phía loa thì tiếng rõ nhất.';
+}
 async function kaMo(id) {
   if (measuring) return; if (ca) caEnd(); if (thu) thuEnd(); if (tt) ttEnd(); if (ka) kaTat();
   const k = ka = {}; $('kaMo').disabled = true; kaNote(`${AND ? 'Điện thoại' : MAY} sẽ hỏi quyền dùng mic, hãy bấm Cho phép. Tiếng mic chỉ phát ra loa của bạn, không thu lại và không gửi đi đâu.`);
@@ -1576,21 +1659,23 @@ async function kaMo(id) {
     k.mic = await lay(id); if (bo()) return;
     let ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && !/^(default|communications)$/.test(d.deviceId)); const dang = () => k.mic.getAudioTracks()[0];
     if (!id) { // lần sau dùng lại mic đã chọn; không thì tránh cổng thu ảo, và tránh mic Bluetooth vì nó làm nhạc nghe kém hẳn
-      const xau = d => MIC_AO.test(d.label) ? 2 : MIC_XA.test(d.label) ? 1 : 0, nay = dang().label.replace(/^(Default|Mặc định|Communications) - /, ''), nh = ds.find(d => d.label && d.label === kaS().mic), tot = nh || (xau({ label: nay }) ? [...ds].sort((a, b) => xau(a) - xau(b))[0] : 0);
+      const xau = d => MIC_AO.test(d.label) ? 2 : MIC_XA.test(d.label) ? 1 : 0, nay = boDau(dang().label), nh = ds.find(d => d.label && d.label === kaS().mic), tot = nh || (xau({ label: nay }) ? [...ds].sort((a, b) => xau(a) - xau(b))[0] : 0);
       if (tot && tot.label !== nay) { k.mic.getTracks().forEach(t => t.stop()); k.mic = await lay(tot.deviceId); if (bo()) return; }
     }
-    const ten = dang().label.replace(/^(Default|Mặc định|Communications) - /, ''), sel = $('kaMic'); sel.replaceChildren(...ds.map((d, i) => new Option(d.label || 'Mic ' + (i + 1), d.deviceId, false, d.label === ten || d.deviceId === dang().getSettings().deviceId))); sel.hidden = ds.length < 2;
+    const ten = k.ten = boDau(dang().label), nay = dang().getSettings().deviceId; k.id = nay; k.xa = MIC_XA.test(ten); k.cung = !!ruot(ten) && ruot(ten) === ruot(dev?.name); k.nhieu = ds.length > 1;
+    $('kaMic').replaceChildren(...ds.map((d, i) => { const b = document.createElement('button'), n = document.createElement('small'), t = d.label || 'Mic ' + (i + 1); b.className = 'btn'; b.dataset.id = d.deviceId; b.setAttribute('aria-pressed', d.deviceId === nay || d.label === ten); b.textContent = loaiMic(t); n.textContent = t; b.append(n); b.onclick = () => { S.ka = { ...S.ka, mic: d.label }; kaMo(d.deviceId); }; return b; })); $('kaMicBox').hidden = !k.nhieu;
     dang().onended = () => ka === k && kaTat('Mic đã bị rút ra hoặc bị ngắt. Cắm lại rồi bấm “Bật mic”.');
-    k.ctx = new AudioContext({ latencyHint: 'interactive' }); await k.ctx.resume(); await k.ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent($('dsp').textContent + $('micdsp').textContent)); if (bo()) return;
+    k.ctx = new AudioContext({ latencyHint: ['interactive', .03, .06][k.muc = kaDem(k)] }); await k.ctx.resume(); await k.ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent($('dsp').textContent + $('micdsp').textContent)); if (bo()) return;
     k.node = new AudioWorkletNode(k.ctx, 'mic-hay', { outputChannelCount: [2], channelCount: 1, channelCountMode: 'explicit' }); k.ctx.createMediaStreamSource(k.mic).connect(k.node); k.node.connect(k.ctx.destination);
-    k.node.port.onmessage = e => kaNghe(k, e.data); k.vo = k.voLuc = k.huLuc = k.tg = k.ha = k.nhN = k.giN = k.nh = k.gi = k.canLuc = 0; k.tran = 6; $('kaCan').textContent = ''; $('kaTT').lastChild.textContent = ''; $('kaTT').hidden = false; $('kaMo').textContent = 'Tắt mic'; $('kaMo').disabled = false; $('kaMo').classList.remove('main'); kaVe(); kaGui(); push();
-    kaNote(MIC_XA.test(ten) ? 'Đây là mic của tai nghe Bluetooth: khi bật, nhạc trong tai nghe sẽ kém hay và tiếng mic về chậm. Dùng mic cắm dây hoặc cắm cổng USB sẽ tốt hơn nhiều.' : MIC_LIEN.test(ten) && S.mode !== 'phone' && !/usb/i.test(ten) ? 'Đang dùng mic gắn sẵn trong máy, nằm sát loa nên dễ hú. Đeo tai nghe có dây, hoặc cắm mic cầm tay rồi để xa loa, tiếng sẽ hay hơn nhiều.' : 'Hát gần mic, và để mic quay lưng về phía loa thì tiếng rõ nhất.');
+    k.node.port.onmessage = e => kaNghe(k, e.data); k.vo = k.voLuc = k.huLuc = k.tg = k.ha = k.nhN = k.giN = k.nh = k.gi = k.canLuc = k.khe = k.kheN = k.kheLuc = 0; k.tran = 6; $('kaCan').textContent = ''; $('kaTT').lastChild.textContent = ''; $('kaTT').hidden = false; $('the').children[1].classList.add('bao'); $('kaMo').textContent = 'Tắt mic'; $('kaMo').disabled = false; $('kaMo').classList.remove('main'); kaVe(); kaGui(); push();
+    kaNote(kaLoi(k));
   } catch (e) { if (ka === k) kaTat(e.name === 'NotAllowedError' ? 'Chưa được phép dùng mic. Bấm “Bật mic” lần nữa rồi chọn Cho phép.' : e.name === 'NotFoundError' ? 'Không thấy mic nào. Cắm mic vào máy rồi bấm “Bật mic”.' : e.name === 'NotReadableError' ? 'Mic đang bị ứng dụng khác giữ. Tắt ứng dụng đó rồi bật lại.' : e.name === 'OverconstrainedError' ? 'Không mở được mic vừa chọn. Hãy bật lại.' : 'Không mở được mic: ' + e.message); }
 }
 function kaNghe(k, m) {
   if (ka !== k) return; const t = performance.now(), v = Math.max(0, Math.min(1, 1 + Math.log10(m.v + 1e-6) / 2.5)); $('kaMuc').firstChild.style.transform = `scaleX(${v.toFixed(3)})`;
   k.vo = k.vo * .97 + m.vo; if (k.vo > 60) k.voLuc = t; if (m.hu > .6) { k.huLuc = t; k.huF = m.khoet.at(-1); } if (m.hat) k.hatLuc = t;
-  const w = k.voLuc && t - k.voLuc < 4000 ? 'Tiếng vào mic quá to nên bị vỡ. Đang vá lại, bạn vặn nhỏ mic hoặc để xa miệng hơn.' : k.huLuc && t - k.huLuc < 4000 ? `Vừa chặn tiếng hú${k.huF ? ` ở ${k.huF.toLocaleString('vi')} Hz` : ''}. Còn hú thì để mic xa loa hơn.` : t - (k.hatLuc || 0) < 700 ? 'Đang nghe giọng bạn' : 'Đang lọc ồn, chờ bạn hát';
+  k.khe = k.khe * .985 + m.khe; k.kheN = k.khe < .5 ? 0 : k.kheN + m.khe; if (k.khe > 3) k.kheLuc = t; if (m.hep && !k.hep) { k.hep = true; kaGui(); kaNote(kaLoi(k)); }
+  const w = k.voLuc && t - k.voLuc < 4000 ? 'Tiếng vào mic quá to nên bị vỡ. Đang vá lại, bạn vặn nhỏ mic hoặc để xa miệng hơn.' : k.huLuc && t - k.huLuc < 4000 ? `Vừa chặn tiếng hú${k.huF ? ` ở ${k.huF.toLocaleString('vi')} Hz` : ''}. Còn hú thì để mic xa loa hơn.` : k.kheLuc && t - k.kheLuc < 3000 ? `Sóng mic chập chờn, vừa vá ${k.kheN} chỗ rớt tiếng. Để mic gần máy hơn.` : t - (k.hatLuc || 0) < 700 ? 'Đang nghe giọng bạn' : 'Đang lọc ồn, chờ bạn hát';
   const b = $('kaTT').lastChild; if (b.textContent !== w) b.textContent = w; if (coNhac() !== k.nhac) kaGui(); if (kaS().loai !== k.loai) { kaGui(); kaVe(); }
   kaCan(k, m, t);
 }
@@ -1614,10 +1699,15 @@ function kaCan(k, m, t) {
   if (o.kieu === 'Tự động') w += `${w && ' '}Kiểu đang dùng theo bài: ${o.loai}.`; if ($('kaCan').textContent !== w) $('kaCan').textContent = w;
 }
 $('kaTu').onclick = () => { if (ka) { ka.tg = ka.ha = 0; ka.tran = 6; } kaDat({ tu: kaS().tu ? 0 : 1 }); };
-$('kaDen').onclick = () => { const b = $('kaBox'); b.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); b.classList.remove('sang'); void b.offsetWidth; b.classList.add('sang'); $('kaMo').focus({ preventScroll: true }); };
-$('kaMo').onclick = () => ka ? kaTat() : kaMo(); $('kaMic').onchange = e => { const s = e.target.selectedOptions[0]; S.ka = { ...S.ka, mic: s.textContent }; kaMo(s.value); };
+/* bốn thẻ: mỗi lần chỉ hiện phần đang dùng, màn hình nhạc thu nhỏ lại khi sang thẻ khác */
+function the(t) {
+  document.querySelectorAll('[data-the]').forEach(e => e.classList.toggle('an', e.dataset.the !== t)); document.querySelectorAll('#the button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+  document.body.classList.toggle('gon', t !== 'nghe'); scrollTo(0, 0); choCu = '';
+}
+document.querySelectorAll('#the button').forEach(b => b.onclick = () => the(b.dataset.t));
+$('kaMo').onclick = () => ka ? kaTat() : kaMo();
 $('kaTim').onclick = () => { if (tt) ttEnd(); moYT(`${$('ytQ').value.replace(/karaoke/ig, '').trim()} karaoke`.trim()); };
-kaNote(); kaVe(); let kaMoi = ''; setInterval(() => { const b = baiNay || (audio.paused ? '' : list[cur]?.name) || ''; if (ka || b === kaMoi) return; kaMoi = b; kaNote(/karaoke|\bbeat\b|tone (nam|nữ)/i.test(b) ? 'Bài đang phát là karaoke. Bấm “Bật mic” để hát, ứng dụng tự lọc ồn và chặn hú.' : ''); }, 1000);
+kaNote(); kaVe(); kaFixNote(); let kaMoi = ''; setInterval(() => { const b = baiNay || (audio.paused ? '' : list[cur]?.name) || ''; if (ka || b === kaMoi) return; kaMoi = b; const la = /karaoke|\bbeat\b|tone (nam|nữ)/i.test(b); $('the').children[1].classList.toggle('goi', la); kaNote(la ? 'Bài đang phát là karaoke. Bấm “Bật mic” để hát, ứng dụng tự lọc ồn và chặn hú.' : ''); }, 1000);
 
 /* ---- toàn màn hình ---- */
 let khoaMan = null, imLai, chuot = '', tenCu = '';
@@ -1661,7 +1751,7 @@ async function moYT(q) {
 let qCu = ''; // yêu cầu gần nhất, để bấm Thử lại
 const baoYT = (tin = 'Đang mở YouTube…', ly = '') => { if ($('ytTin').textContent !== tin) $('ytTin').textContent = tin; $('ytLy').textContent = ly; $('ytLy').hidden = $('ytNut').hidden = !ly; };
 let moLuc = 0, daMo = false, dongLuc = 0, choCu = '';
-const dangXem = () => document.body.classList.contains('xem');
+const dangXem = () => document.body.classList.contains('xem'); the('nghe');
 const guiYT = async d => { const r = await fetch('youtube', { method: 'POST', body: JSON.stringify(d) }); if (!r.ok) throw Error(await r.text()); };
 function choYT() { if (dangToan()) return [0, 0, 1, 1, innerWidth * devicePixelRatio, innerHeight * devicePixelRatio].map(Math.round); /* thu khung YouTube lại một chấm để không che hình, tiếng vẫn chạy */ const r = $('ytCho').getBoundingClientRect(), k = devicePixelRatio; return [r.x, r.y, r.width, r.height, innerWidth, innerHeight].map(v => Math.round(Math.max(0, v) * k)); }
 function xem(co, to = false) {
@@ -1706,7 +1796,7 @@ function natLayout() {
 }
 if (NAT) {
   for (const id of ['capture', 'apoBox']) $(id).hidden = true;
-  $('open').textContent = 'Mở file nhạc'; $('open').classList.remove('main'); $('kaDen').classList.add('main'); $('title').textContent = 'Đang chuẩn bị…'; natLayout();
+  $('open').textContent = 'Mở file nhạc'; $('open').classList.remove('main'); $('title').textContent = 'Đang chuẩn bị…'; natLayout();
   let err = '', lost, henLuc = 0;
   const nhan = d => {
     clearTimeout(lost); nat = d; const { on, apps, chung } = nat.st, x = AND && !chung ? on ? 'Máy này chỉ cho chỉnh riêng từng ứng dụng nhạc, nên một số ứng dụng như YouTube có thể không được chỉnh.' : 'Máy này không cho chỉnh âm chung cho mọi ứng dụng. Loa Xịn sẽ tự nhận từng ứng dụng nhạc khi bạn mở nhạc. File mở ngay trong Loa Xịn vẫn được xử lý đầy đủ.' : nat.st.err || '';

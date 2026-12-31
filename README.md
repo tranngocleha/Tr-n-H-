@@ -79,6 +79,14 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.34: nút dễ dùng hơn, mic Bluetooth đỡ rè
+
+- Bốn thẻ lớn trên đầu: **Nghe nhạc**, **Hát karaoke**, **Chỉnh âm**, **Loa, tai nghe**. Mỗi lần chỉ hiện phần đang dùng, không phải cuộn dài. Nút và thanh kéo to hơn. **Âm lượng** nằm cạnh Khuếch đại và Siêu bass.
+- Hát chưa ổn thì bấm đúng tên lỗi: Giọng nhỏ, Mic bị hú, Ồn xì, Rè ngắt tiếng, Tiếng về chậm, Giọng mỏng, Giọng chói, Giọng khô, Nhòe lời. Có nút Về mặc định.
+- Chọn mic bằng nút lớn, ghi rõ mic Bluetooth, mic cắm USB hay mic của máy.
+- Mic Bluetooth: tự vá chỗ rớt sóng (tới 60 ms), bỏ tiếng nhại vì tiếng về vốn đã chậm, không tăng vùng trên 8 kHz mà mic không thu được, dùng bộ đệm dày hơn để tiếng liền mạch.
+- Độ trễ của sóng Bluetooth thì phần mềm không bỏ được. Muốn hết chậm cần mic dây, hoặc mic không dây có đầu thu cắm USB.
+
 ## Bản 2.33: dễ thấy mục karaoke
 
 - Nút **Hát karaoke** ngay đầu cửa sổ, bấm là tới thẳng mục chỉnh mic.

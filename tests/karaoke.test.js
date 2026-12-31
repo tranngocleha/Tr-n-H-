@@ -85,4 +85,20 @@ test('chỉnh đúng nốt: không thêm tiếng lách tách, giọng đúng s�
   const ban = (y, cent) => { let te = 1e9; for (let s = 1; s < 5; s++) { const n = .4 * FS | 0, a = (s + .5) * FS | 0, f = 440 * 2 ** ((NOT[s] - 69 + cent / 100) / 12), W = new Float64Array(n).map((_, i) => 1 - Math.cos(PI2 * i / n)); let tong = 0, hoa = 0; for (let i = 0; i < n; i++) tong += (y[a + i] * W[i]) ** 2; for (let h = 1; h * f < 9000; h++) for (let k = -2; k <= 2; k++) { const w = PI2 * (h * f / FS + k / n); let C = 0, Q = 0; for (let i = 0; i < n; i++) { C += y[a + i] * W[i] * Math.cos(w * i); Q += y[a + i] * W[i] * Math.sin(w * i); } hoa += 2 * (C * C + Q * Q) / n; } te = Math.min(te, 10 * Math.log10(hoa / Math.max(1e-12, tong - hoa))); } return te; };
   const x = hatNot(30), goc = ban(chay(x, MOC).ra, 30), sau = ban(chay(x, { ...MOC, not: 1 }).ra, 0); assert.ok(sau > goc - 1, `sạch ${goc} → ${sau} dB`); const q = chay(hatNot(0, 25), { ...MOC, not: .5 }), g = chay(hatNot(0, 25), MOC); assert.ok(Math.abs(db(q.ra, 1, 5) - db(g.ra, 1, 5)) < .5);
 });
+// mic Bluetooth giả lập: chỉ thu tới 7 kHz, cứ khoảng 0,3 giây rớt một gói 7,5 ms
+const hepBT = (x, rot = 1) => { const b = [.51, .6, .9, 2.56, .51, .6, .9, 2.56].map(q => new Biquad(coef('LPQ', 7000, 0, q, FS))), r = ngau(5), y = x.map(s => b.reduce((s, c) => c.run(s), s + 4e-4 * r())), khe = []; if (rot) for (let i = FS; i < y.length - 960; i += Math.round(FS * (.3 + .1 * r()))) { y.fill(0, i, i + 360); khe.push(i); } return { y, khe }; };
+test('mic Bluetooth: vá chỗ rớt tiếng, còn mic dây thì không đụng tới', () => {
+  const { y, khe } = hepBT(giong), sach = hepBT(giong, 0).y, va = x => { const m = new Mic(FS); return { m, z: x.map(v => m.lapKhe(v, m.va(v))) }; }, a = va(y), b = va(sach);
+  const co = khe.filter(i => db(sach.subarray(i - 960, i)) > -34 && db(sach.subarray(i, i + 360)) > -34), lech = z => { let e = 0, s = 0; for (const i of co) for (let j = 0; j < 456; j++) { e += (z(i + j) - sach[i + j]) ** 2; s += sach[i + j] ** 2; } return 10 * Math.log10(e / s); };
+  const truoc = lech(i => y[i]), sau = lech(i => a.z[i + 63]); assert.ok(co.length > 12 && truoc > -4 && sau < -11, JSON.stringify({ n: co.length, truoc, sau }));
+  assert.equal(b.m.khe, 0); assert.equal(va(giong).m.khe, 0); const m = new Mic(FS); assert.ok(sach.every((v, i) => m.va(v) === b.z[i]), 'đụng vào chỗ không rớt');
+});
+test('mic Bluetooth: tự nhận ra khi mic chỉ thu dải hẹp, và không tăng vùng không có tiếng', () => {
+  const p = kieu('Karaoke', { tu: 1, vang: 0 }), { y } = hepBT(giong), cao = o => { const b = [.54, 1.3].map(q => new Biquad(coef('HPQ', 7500, 0, q, FS))); return db(o.map(s => b.reduce((s, c) => c.run(s), s)), 4) - db(o, 4); };
+  const a = chay(y, p), d = chay(giong, p), b = chay(y, { ...p, bt: true }); assert.ok(a.m.hep && !d.m.hep, `${a.m.dc} ${d.m.dc}`); assert.ok(b.m.gg[5] <= .01 && cao(b.ra) < cao(a.ra) - .8, `${cao(a.ra)} ${cao(b.ra)}`);
+});
+test('hát chưa ổn thì bấm: nút nào cũng đổi đúng thông số có thật và nằm trong khoảng cho phép', () => {
+  const lay = (t, k) => new Function('return ' + html.match(new RegExp(`const ${t} = (\\{${k}\\});?( //.*)?\\n`))[1])(), KA = lay('KA', '.*?'), MIEN = lay('KA_MIEN', '.*?'), FIX = lay('KA_FIX', '[\\s\\S]*?\\n');
+  assert.equal(Object.keys(FIX).length, 9); for (const [ten, cong, lam] of Object.values(FIX)) { assert.ok(ten && lam); for (const k in cong) assert.ok(MIEN[k] && (k === 'vang' || k in KA), k); } for (const k in MIEN) if (k !== 'vang') assert.ok(KA[k] >= MIEN[k][0] && KA[k] <= MIEN[k][1], k);
+});
 test('micro: đủ nhanh để chạy trực tiếp', () => { const t = performance.now(); chay(giong, kieu('Karaoke')); assert.ok(performance.now() - t < 9000 * .4); });
