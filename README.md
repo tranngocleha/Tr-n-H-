@@ -48,7 +48,7 @@ Mở Loa Xịn một lần là nhạc từ YouTube, Spotify, Zalo, TikTok... tr�
 **Để không bị máy tự tắt:** bấm **Cho phép chạy ngầm** trong ứng dụng. Xiaomi, Oppo, Vivo, Realme cần thêm: Thông tin ứng dụng, Pin, chọn Không hạn chế.
 
 **Có gì**
-- Mọi nút thể loại, Khuếch đại, Siêu bass, Sub, Bass, Giọng, Treble, EQ 10 dải, chế độ phim (thoại rõ, cảnh mạnh).
+- Mọi nút thể loại, Khuếch đại, Bass, Trầm sâu, Trầm ấm, Giọng, Treble, EQ 10 dải, chế độ phim (thoại rõ, cảnh mạnh).
 - Tự nhận loa điện thoại, tai nghe dây, Bluetooth, và nhớ mức riêng cho từng thiết bị.
 - Xem YouTube ngay trong ứng dụng (từ bản 2.19). Bấm **Chỉnh âm** để chia đôi màn hình: YouTube một nửa, các nút chỉnh một nửa. Google không cho đăng nhập trong khung này; muốn dùng tài khoản của bạn thì bấm **Mở app YouTube**.
 - Mở file nhạc trong Loa Xịn thì có đủ mọi hiệu ứng như bản máy tính.
@@ -78,6 +78,22 @@ Mở một bài bạn thuộc rồi bấm **Chỉnh theo tai bạn**. Ứng dụ
 Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, **Chói, mệt tai**, **Rè**, **Khác tiếng gốc ít quá**. Mỗi lần bấm chỉnh thêm một nấc (tối đa 5) và nghe được ngay. Ứng dụng nhớ riêng cho từng loa, từng tai nghe. **Bỏ chỉnh** để quay lại như đầu.
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
+
+## Bản 2.38: thu âm, nối karaoke với nhạc đang nghe, tiếng thoáng hơn
+
+**Thu âm** (nút chấm đỏ dưới màn hình nhạc):
+- **Thu nhạc:** lưu đúng tiếng đang ra loa, đã qua Loa Xịn, không lẫn tiếng ồn trong phòng. Mic đang bật trong ứng dụng thì bản thu có cả giọng.
+- **Thu nhạc và giọng hát:** dành cho mic có loa riêng (giọng không đi qua máy tính). Mic của máy nghe giọng trong phòng; dừng thu thì ứng dụng tự khớp nhịp, bớt phần nhạc lọt vào mic rồi trộn giọng vào nhạc gốc. Sau đó chỉnh được giọng to, nhỏ, sớm, muộn. Không dùng mic Bluetooth để thu, vì mở nó ra thì Windows hạ tiếng loa Bluetooth xuống mức cuộc gọi.
+- File WAV 16-bit nằm trong thư mục Nhạc (Music), mục `Loa Xịn`, khoảng 11 MB mỗi phút, dài tối đa 3 giờ. Bản thu không gửi đi đâu. Đóng ứng dụng khi đang thu thì bản thu vẫn được lưu.
+- Trên điện thoại và trang web: thu được bài mở trong Loa Xịn, hoặc thu cả phòng bằng mic. Android không cho lấy tiếng của ứng dụng khác theo cách này.
+
+**Karaoke nối với nghe nhạc:** thẻ Hát karaoke hiện bài đang phát. **Bớt giọng ca sĩ** hạ giọng nằm giữa hai loa và giữ bass, trống trầm; **Tìm bản karaoke bài này** tìm đúng tên bài trên YouTube. Nút **Hát bài này** ở thẻ Nghe nhạc đưa thẳng sang đó. Bài thu một kênh thì không tách được.
+
+**Tiếng về chậm, nhạc bị nén khi hát:** nếu mic và loa là cùng một thiết bị Bluetooth, ứng dụng tự tắt mic ở máy vì Bluetooth sẽ hạ cả nhạc xuống mức cuộc gọi. Mic dây được mở với bộ đệm ngắn nhất.
+
+**Tiếng nhạc:** cú trống trầm chỉ dùng phần chỗ còn trống nên không ép giọng tụt theo; trên 10 kHz có thêm tầng chi tiết cho chũm chọe, hơi gió, và nhường khi có âm "x, s". Thêm nút sửa nhanh **Bị nén, bí**.
+
+**Tên gọi:** thanh **Siêu bass** nay là **Bass**. Trong Chỉnh âm, Sub là **Trầm sâu (sub)**, Bass là **Trầm ấm**, Bass ảo là **Bass cho loa nhỏ**.
 
 ## Bản 2.37: thêm bản quyền
 

@@ -43,6 +43,8 @@ const (
 var (
 	openCapture = w.OpenCapture
 	selfTest    func(*w.Obj) (float64, error)
+	moNhac      = w.OpenLoopback
+	moMic       = w.OpenCaptureDevice
 )
 
 func init() { selfTest = calibrate }
@@ -67,6 +69,7 @@ type engine struct {
 	specI  int
 	rate   int
 	smooth [specN / 2]float64
+	nhanh  *nhanh // nơi nhận bản sao tiếng ra loa khi thu âm, nil = không thu
 
 	first    chan struct{} // đóng khi nhận thông số đầu tiên
 	quit     chan struct{}
@@ -340,6 +343,12 @@ func (e *engine) renderer(out *w.Stream, p *pipe.Pipe) func() error {
 				}
 				x[2*i], x[2*i+1] = float32(l[pos]), float32(r[pos])
 				pos++
+			}
+			e.mu.Lock()
+			b := e.nhanh
+			e.mu.Unlock()
+			if b != nil {
+				b.them(x[:2*n], out.Rate)
 			}
 		})
 	}

@@ -70,6 +70,7 @@ type server struct {
 	eng   *engine
 	yt    *youtube
 	ten   *tenBai
+	ghi   *ghiAm
 	file  string
 	mu    sync.Mutex
 	saved json.RawMessage
@@ -138,7 +139,7 @@ func (s *server) events(rw http.ResponseWriter, r *http.Request) {
 	}()
 	for {
 		st, m, auto, bands, vao := s.eng.snapshot()
-		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "b": bands, "v": vao, "dev": s.eng.device(), "vol": s.eng.volume(), "yt": s.yt.state(), "bai": s.ten.state()})
+		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "b": bands, "v": vao, "dev": s.eng.device(), "vol": s.eng.volume(), "yt": s.yt.state(), "bai": s.ten.state(), "ghi": s.ghi.state()})
 		if _, err := fmt.Fprintf(rw, "data: %s\n\n", b); err != nil || http.NewResponseController(rw).Flush() != nil {
 			return
 		}
@@ -231,11 +232,11 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.37, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("Loa Xịn 2.38, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}
-	srv := &server{eng: eng, yt: tube, ten: &tenBai{}, file: filepath.Join(dir, "settings.json")}
+	srv := &server{eng: eng, yt: tube, ten: &tenBai{}, ghi: newGhi(dir, eng), file: filepath.Join(dir, "settings.json")}
 	if b, err := os.ReadFile(srv.file); err == nil && json.Valid(b) {
 		srv.saved = b
 	}
@@ -257,13 +258,15 @@ func machine() {
 	mux.HandleFunc("POST "+root+"bye", func(http.ResponseWriter, *http.Request) { srv.mu.Lock(); srv.bye = true; srv.mu.Unlock() })
 	mux.HandleFunc("POST "+root+"youtube", tube.handle)
 	mux.HandleFunc("POST "+root+"nhac", srv.ten.nhac)
+	mux.HandleFunc("POST "+root+"ghi", srv.ghi.handle)
+	mux.HandleFunc("GET "+root+"ghi.wav", srv.ghi.nghe)
 	go http.Serve(ln, mux)
 	go tube.watch()
 	go srv.ten.canh()
 	link := "http://" + ln.Addr().String() + root
 
 	go eng.run()
-	finish := func() { eng.stop(); srv.save() }
+	finish := func() { srv.ghi.ngung(); eng.stop(); srv.save(); srv.ghi.dong() } // đang thu dở thì vẫn lưu xong bản thu rồi mới thoát
 	go func() { runtime.LockOSThread(); watchShutdown(finish) }()
 	lost := make(chan struct{})
 	go func() { tube.nghe(os.Stdin); close(lost) }() // tiến trình mẹ mất thì không còn ai canh: dừng cho an toàn

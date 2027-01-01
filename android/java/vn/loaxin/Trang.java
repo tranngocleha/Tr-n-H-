@@ -145,6 +145,21 @@ final class Trang {
 
     /** Các hàm trang gọi được. Trang chỉ nạp từ gói ứng dụng nên không có trang lạ nào chạm tới. */
     private final class Cau {
+        private final BanThu banThu = new BanThu(dv);
+
+        /** Lưu bản thu: mở, thêm từng khúc base64, rồi xong. */
+        @JavascriptInterface
+        public boolean ghiMo(String ten) { return banThu.mo(ten); }
+
+        @JavascriptInterface
+        public boolean ghiThem(String b64) { return banThu.them(b64); }
+
+        @JavascriptInterface
+        public String ghiXong() { return banThu.xong(); }
+
+        @JavascriptInterface
+        public void ghiChia() { chinh.post(() -> banThu.chia(ManHinh.dangMo != null ? ManHinh.dangMo : dv)); }
+
         @JavascriptInterface
         public void san() { chinh.post(() -> { san = true; dv.guiTrangThai(); }); }
 

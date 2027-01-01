@@ -30,6 +30,7 @@ const (
 	Rung  // nhấn cảnh nổ, va đập
 	Phim  // 1 = đang xem phim: dải giữa không nhỏ hơn bản gốc
 	Tiet  // nâng chi tiết nhỏ
+	Tach  // bớt giọng ca sĩ để hát đè
 	Eq0
 	on       = Eq0 + 10
 	smallAmt = on + 1
@@ -39,7 +40,7 @@ const (
 	count    = on + 5
 )
 
-var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega", "auto", "tl", "tp", "ta", "punch", "air", "vom", "thoai", "rung", "phim", "tiet",
+var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega", "auto", "tl", "tp", "ta", "punch", "air", "vom", "thoai", "rung", "phim", "tiet", "tach",
 	"eq0", "eq1", "eq2", "eq3", "eq4", "eq5", "eq6", "eq7", "eq8", "eq9"}
 
 // Params là thông số do giao diện gửi xuống.
@@ -215,10 +216,12 @@ type Engine struct {
 	aenv, ak, ar, lowe float64
 	lenv, atk, rls, lk float64
 	xo                 [2][2][4]biquad
-	ct                 [2]struct {
+	tc                 [4]biquad // tách phần giữa 150–8500 Hz
+	tcM, tcS           float64
+	ct                 [3]struct {
 		q                [2][2]biquad
 		e, s, f, w, h, g float64
-	} // chi tiết nhỏ và tiếng vừa bật ra, hai dải
+	} // chi tiết nhỏ và tiếng vừa bật ra, ba dải
 	eo [2]struct {
 		q [2]biquad
 		e float64
@@ -256,10 +259,11 @@ func New(fs float64) *Engine {
 			e.xo[j][i] = [4]biquad{b("LPQ", f, .7071), b("LPQ", f, .7071), b("HPQ", f, .7071), b("HPQ", f, .7071)}
 		}
 		e.fd[i] = newDelay(fs * .00028)
-		for j, f := range [2][2]float64{{600, 2500}, {2500, 9000}} {
+		for j, f := range [3][2]float64{{600, 2500}, {2500, 9000}, {9500, 20000}} {
 			e.ct[j].q[i] = [2]biquad{b("HPQ", f[0], .707), b("LPQ", f[1], .707)}
 		}
 	}
+	e.tc = [4]biquad{b("LPQ", 150, .7071), b("LPQ", 150, .7071), b("HPQ", 8500, .7071), b("HPQ", 8500, .7071)}
 	for j, f := range [2]float64{1350, 9500} {
 		e.eo[j].q = [2]biquad{b("BPQ", f, 2.2), b("BPQ", f, 2.2)}
 	}
@@ -497,6 +501,16 @@ func (e *Engine) Process(L, R []float64) {
 		v := func(n int) float64 { return q[n] + (p[n]-q[n])*z }
 		il, ir := L[i], R[i]
 		vol, pre := v(Vol), v(Pre)
+		khoL, khoR := il, ir
+		if ta := v(Tach); ta > 0 { // giọng ca sĩ nằm đúng giữa: bỏ phần giữa 150–8500 Hz; bài thu một kênh thì để nguyên
+			c, m, s := &e.tc, (il+ir)*.5, (il-ir)*.5
+			x := m - c[1].run(c[0].run(m)) - c[3].run(c[2].run(m))
+			e.tcM += (x*x - e.tcM) * e.k1500
+			e.tcS += (s*s - e.tcS) * e.k1500
+			g := x * ta * math.Max(0, math.Min(1, (e.tcS/(e.tcM+1e-9)-.002)/.006))
+			il -= g
+			ir -= g
+		}
 		l, r := il*pre+1e-18, ir*pre+1e-18
 		im := (il + ir) * .5
 		e0, e1, e2, e3 := F[8].run(F[7].run(F[1].run(F[0].run(im)))), F[3].run(F[2].run(im)), F[5].run(F[4].run(im)), F[10].run(F[9].run(F[6].run(im)))
@@ -827,6 +841,9 @@ func (e *Engine) Process(L, R []float64) {
 			g := tiet * math.Max(0, math.Min(1, (d+3)/8)) * math.Max(0, math.Min(1, (30-d)/10))
 			c.g += (g - c.g) * e.kc
 			g = c.g + c.h
+			if j == 2 { // dải trên cùng nhường khi có âm "x, s" để không xì
+				g *= .8 * math.Min(1, (.08*e.menv+4e-5)/(e.eenv+1e-12))
+			}
 			l, r = l+x*g, r+y*g
 		}
 
@@ -873,7 +890,7 @@ func (e *Engine) Process(L, R []float64) {
 		}
 		bs := math.Min(1, 1.5*e.lowe/(e.lowe+e.aenv+1e-9)) // phần trầm chiếm bao nhiêu
 		pb := math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))
-		lg := lv0 * vol * (1 - 2.5*math.Min(.2, math.Max(0, e.gs-.05))*(1-phim)*v(smallAmt)*(1-bs)) * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, math.Max(math.Pow(pb, math.Min(1, .8+.3*mega+.2*phim)), math.Min((.19+.04*v(Amp)-.1*mm-.05*v(smallAmt))/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.45*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
+		lg := lv0 * vol * (1 - 2.5*math.Min(.2, math.Max(0, e.gs-.05))*(1-phim)*v(smallAmt)*(1-bs)) * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, (1-.1*(1-phim)*math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))*math.Max(math.Pow(pb, math.Min(1, .8+.3*mega+.2*phim)), math.Min((.19+.04*v(Amp)-.1*mm-.05*v(smallAmt))/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.45*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
 
 		if eb > e.rf {
 			e.rf += (eb - e.rf) * e.k20
@@ -950,6 +967,9 @@ func (e *Engine) Process(L, R []float64) {
 			e.pg += (pt - e.pg) * e.k20
 		}
 		og := lg * e.pg
+		if phim <= .5 { // cú trống chỉ nhấn trong phần chỗ còn trống, không ép giọng tụt theo
+			og = lg * math.Max(1, math.Min(e.pg, (1-e.mh)/(e.hold*e.bg+1e-9)))
+		}
 		hg := lg + (og-lg)*phim // lực đánh chỉ nhấn dải trầm, trừ khi xem phim
 		ol, or := e.lim.run(l*hg+bl*e.bg*og, r*hg+br*e.bg*og)
 		if d := 1 - e.lim.g; d > e.gs {
@@ -957,7 +977,7 @@ func (e *Engine) Process(L, R []float64) {
 		} else {
 			e.gs += (d - e.gs) * e.k6000
 		}
-		yl, yr, wet := e.dry[0].run(il*vol), e.dry[1].run(ir*vol), v(on)
+		yl, yr, wet := e.dry[0].run(khoL*vol), e.dry[1].run(khoR*vol), v(on)
 		L[i], R[i] = yl+(ol-yl)*wet, yr+(or-yr)*wet
 		m := &e.M
 		m.L, m.R = math.Max(m.L, math.Abs(L[i])), math.Max(m.R, math.Abs(R[i]))
