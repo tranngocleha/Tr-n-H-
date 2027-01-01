@@ -79,6 +79,10 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.37: thêm bản quyền
+
+- Dòng bản quyền tranhait.id.vn hiện dưới tên ứng dụng và trong Properties, thẻ Details của file `.exe`. Tiếng y hệt bản 2.36.
+
 ## Bản 2.36: tự cân âm trường
 
 - Loa Xịn nghe xem phần hai bên của bài đang phát hẹp hay rộng, ở hai đầu: phần ấm dưới 500 Hz và phần thoáng trên 6 kHz. Hẹp thì nới thêm, tối đa 4,5 dB; đã rộng thì để yên.
@@ -316,3 +320,7 @@ Mọi thể loại có thêm sub và bass, Siêu bass ở mức tối đa cũng 
 ## Kiểm thử
 
 Chạy `node --test` (cần Node 22 trở lên). Bộ xử lý nằm trong thẻ `<script id="dsp">` của `index.html`.
+
+## Bản quyền
+
+© 2026–2027 tranhait.id.vn
