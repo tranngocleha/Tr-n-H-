@@ -161,7 +161,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 </section>
 <main class="amp">
   <header>
-    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>HinatechMusic <small id="ban">3.4</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
+    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>HinatechMusic <small id="ban">3.5</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
@@ -816,6 +816,7 @@ class Mic {
     this.bb = new Float64Array(8192); this.bo = [0, 1].map(() => new Float64Array(8192)); this.bi = 0; this.bv = [0, 1].map(j => ({ ta: 0, ts: 0, r: 1, d: 1, g: 0, tre: Math.round(fs * [.011, .019][j]) })); this.bm = 0; this.rm = new Float64Array(4);
     this.set({ to: 1, hut: .5, loc: .6, vang: .4, am: 1, sang: 2.5, tre: .21, lap: .3, phong: 1.6, tiNhai: .5, nen: .6 });
   }
+  nhac(v) { this.nmL = v === null ? null : Math.max(v, (this.nmL ?? -99) - 3); this.nmLuc = this.dem; } // độ to của nhạc đang ra loa, dB
   set(o) {
     this.p = o; const f = this.fs;
     [['LSC', 170, o.am, .7], ['PK', 320, -2, 1], ['PK', 3200, o.sang * .8, .8], ['HSC', 9000, o.bt ? Math.min(0, o.sang) : o.sang, .7]].forEach((s, i) => { this.mau[i].k = coef(...s, f); });
@@ -898,9 +899,11 @@ class Mic {
     if (this.dem < 9) this.nen = Math.min(e, -60); this.nen += e < this.nen ? (e - this.nen) * .12 : Math.min(e - this.nen, (this.deu ? 90 : 1) * dt);
     const giong = this.th > .5 && !this.u50, lang = this.lang = e < this.nen + 6 && !giong, k0 = 1 - Math.exp(-dt / (this.dem < 1500 ? .1 : .3)); if (lang) for (let k = 0; k < H; k++) on[k] += (P[k] - on[k]) * k0;
     this.co = e > this.nen + (giong ? 3 : 9) && e > -68; this.hat = this.co && this.l > this.muc - 20 ? Math.round(.28 / dt) : Math.max(0, this.hat - 1);
+    this.lot = false; if (this.nmL > -50 && this.dem - this.nmLuc < 150) { // biết nhạc đang to bao nhiêu: mic chỉ nghe thấy chừng đó thì là nhạc lọt từ loa, không phải giọng
+      const d = this.emu - this.nmL; this.kh ??= d; this.kh += d < this.kh ? (d - this.kh) * .02 : Math.min(d - this.kh, 1.5 * dt); this.lot = this.emu < this.nmL + this.kh + 5 && this.l < this.muc - 8; if (this.lot) this.hat = Math.min(this.hat, Math.round(.12 / dt)); }
     const day = 10 ** (-(6 + 18 * loc) / 20) , du = 1 + 1.2 * loc;
     for (let k = 0; k < H; k++) { const ga = P[k] / (on[k] * du + 1e-15), xi = .97 * tr[k] + .03 * Math.max(0, ga - 1), g = Math.max(day, xi / (1 + xi)); G[k] = g; tr[k] = Math.min(1e4, g * g * ga); }
-    const mo = this.hat || !loc ? 1 : 10 ** (-14 * loc / 20); this.cua += (mo - this.cua) * (mo > this.cua ? .6 : .02); const cu = this.cua;
+    const mo = this.hat || !loc ? 1 : 10 ** (-(this.lot ? 24 : 14) * loc / 20); this.cua += (mo - this.cua) * (mo > this.cua ? .6 : .02); const cu = this.cua;
     if (loc) for (let k = 0, t = G[0]; k < H; k++) { const g = (k ? t : G[0]) * .25 + G[k] * .5 + (k < H - 1 ? G[k + 1] : G[k]) * .25; t = G[k]; re[k] *= g; im[k] *= g; }
     // biến đổi ngược: lấy liên hợp rồi dùng lại phép xuôi
     for (let k = 0; k < H; k++) im[k] = -im[k]; for (let k = 1; k < N / 2; k++) { re[N - k] = re[k]; im[N - k] = -im[k]; }
@@ -981,7 +984,7 @@ class Mic {
     this.canGiong(); this.chinhNot(y);
     let q = 1e-12; for (let i = 0; i < M; i++) q += y[i] * y[i]; const l = 10 * Math.log10(q / M);
     // tiếng nhạc từ loa lọt vào mic nhỏ hơn giọng nhiều: lúc có nhạc thì chỉ tăng mic rất chậm, và tiếng nhỏ hơn giọng 20 dB thì khép bớt cửa
-    if (this.co && l > -62) this.muc += (l - this.muc) * (1 - Math.exp(-dt / (l > this.muc ? .12 : this.hat ? p.nhac ? 9 : 2.2 : 14))); this.l = l > this.l ? l : this.l + (l - this.l) * .1;
+    if (this.co && l > -62 && !this.lot) this.muc += (l - this.muc) * (1 - Math.exp(-dt / (l > this.muc ? .12 : this.hat ? p.nhac ? 9 : 2.2 : 14))); this.l = l > this.l ? l : this.l + (l - this.l) * .1;
     this.phat = Math.max(0, this.phat - 1.5 * dt); this.hu *= Math.exp(-dt / 2.5);
     for (const c of this.khoet) if ((c.luc += dt) > 40 && c.g < 0) { c.luc = 25; c.g = Math.min(0, c.g + 3); c.b.k = coef('PK', c.f, c.g, 12, fs); } // micro đã dời chỗ thì trả lại dần
     const dich = 10 ** ((Math.max(-32, Math.min(p.nhac ? 2 + 14 * p.hut : 4 + 22 * p.hut, -21 - this.muc)) - this.phat) / 20), g0 = this.g; this.g += (dich - this.g) * (dich < this.g ? .2 : .02);
@@ -1004,7 +1007,7 @@ class Mic {
   }
 }
 if (typeof registerProcessor === 'function') registerProcessor('mic-hay', class extends AudioWorkletProcessor {
-  constructor() { super(); this.m = new Mic(sampleRate); this.m.phat = 9; /* vào nhỏ rồi to dần, khỏi hú bất ngờ */ this.n = 0; this.z = new Float32Array(128); this.port.onmessage = e => this.m.set(e.data); }
+  constructor() { super(); this.m = new Mic(sampleRate); this.m.phat = 9; /* vào nhỏ rồi to dần, khỏi hú bất ngờ */ this.n = 0; this.z = new Float32Array(128); this.port.onmessage = e => 'mn' in e.data ? this.m.nhac(e.data.mn) : this.m.set(e.data); }
   process([i], [o]) {
     const m = this.m; m.block(i[0], o[0], o[1] || this.z);
     if (++this.n % 24 === 0) { this.port.postMessage({ v: m.vao, hat: m.hat > 0, hu: m.hu, khoet: m.khoet.filter(c => c.g < -3).map(c => Math.round(c.f)), vo: m.vo, lach: m.lach, on: m.nen, ra: m.dinh, gg: Array.from(m.gg), hoc: m.gn, not: m.not, khe: m.khe, hep: m.hep, rm: Array.from(m.rm), pv: m.phoGiong() }); m.vo = m.lach = m.dinh = m.khe = 0; }
@@ -1836,9 +1839,9 @@ function draw(at = performance.now()) {
 for (const [k, t] of Object.entries(HINH)) { const b = document.createElement('button'); b.textContent = t; b.dataset.h = k; b.onclick = () => { S.hinh = k; show(); }; $('hinh').append(b); }
 
 /* ---- karaoke: tiếng mic đi thẳng từ trang này ra loa, không vòng qua bộ xử lý nhạc nên về nhanh ---- */
-const KA = { to: 100, hut: 50, loc: 60, nhac: 80, not: 0, kieu: 'Tự động', tu: 1, mic: '', am: 0, sang: 0, dem: 0, cham: 0, pan: 0, be: 0, beKieu: 'tren', beRong: 70, rieng: 0 }; // vang để trống là theo kiểu
+const KA = { to: 100, hut: 50, loc: 60, nhac: 90, not: 30, kieu: 'Tự động', tu: 1, mic: '', am: 0, sang: 0, dem: 0, cham: 0, pan: 0, be: 0, beKieu: 'tren', beRong: 70, rieng: 0 }; // vang để trống là theo kiểu
 const KIEU = { // vang, độ ấm và sáng (dB), nhại sau (giây), nhại lặp, phòng ngân (giây), phần nhại, độ nén
-  'Karaoke': [45, 2, 3, .24, .32, 1.8, .7, .65], 'Trữ tình': [55, 3, 2, .34, .38, 2.6, .8, .6], 'Nhạc trẻ': [30, .5, 4.5, .18, .2, 1.3, .45, .8], 'Mộc': [12, 1, 2, .1, 0, .9, 0, .5], 'Nói, MC': [0, 1.5, 3.5, .1, 0, .6, 0, .85],
+  'Karaoke': [45, 2, 3, .24, .28, 1.8, .5, .65], 'Trữ tình': [55, 3, 2, .34, .38, 2.6, .8, .6], 'Nhạc trẻ': [30, .5, 4.5, .18, .2, 1.3, .45, .8], 'Mộc': [12, 1, 2, .1, 0, .9, 0, .5], 'Nói, MC': [0, 1.5, 3.5, .1, 0, .6, 0, .85],
 };
 // kiểu Tự động: giọng theo thể loại của bài đang phát
 const kaLoai = o => KIEU[o.kieu] ? o.kieu : /Nhạc trẻ|DJ|EDM|Rap|Rock/.test(S.preset) ? 'Nhạc trẻ' : /cách mạng|Dân ca|Bolero|Cải lương|Acoustic|Cổ điển/.test(S.preset) ? 'Trữ tình' : /Nói chuyện/.test(S.preset) ? 'Nói, MC' : 'Karaoke';
@@ -1846,7 +1849,7 @@ const kaS = () => { const o = { ...KA, ...S.ka }; o.loai = kaLoai(o); o.vang ??=
 const coNhac = () => NAT ? nat?.st.apps > 0 || !audio.paused : !audio.paused || !!cap;
 // tiếng mic Bluetooth về chậm sẵn, tự nó đã như một tiếng nhại: thêm nhại nữa thì rối. Phần trên 8 kHz thì mic không thu được, tăng chỉ thêm rè
 const laXa = () => !!ka && (ka.xa || ka.hep);
-function kaGui() { const o = kaS(), k = KIEU[o.loai], bt = laXa(); if (!ka?.node) return; ka.loai = o.loai; ka.node.port.postMessage({ to: o.to / 100 * (o.tu ? db2lin(ka.tg) : 1), tu: o.tu, bt, not: o.not / 100, hut: o.hut / 100, loc: o.loc / 100, vang: o.vang / 100, am: k[1] + o.am, sang: k[2] + o.sang, tre: k[3], lap: k[4], phong: k[5] * (bt || o.cham ? .75 : 1), tiNhai: bt || o.cham ? 0 : k[6], nen: k[7], nhac: ka.nhac = coNhac(), nhai: o.nhaiRieng === undefined ? undefined : bt || o.cham ? 0 : o.nhaiRieng / 100, pan: o.pan / 100, be: o.be / 100, beKieu: o.beKieu, beRong: o.beRong / 100, tong: ka.tong = tongGiong() }); }
+function kaGui() { const o = kaS(), k = KIEU[o.loai], bt = laXa(); if (!ka?.node) return; ka.loai = o.loai; ka.node.port.postMessage({ to: o.to / 100 * (o.tu ? db2lin(ka.tg) : 1), tu: o.tu, bt, not: S.ka.not === undefined && tongGiong() < 0 ? 0 : o.not / 100 /* chưa nghe ra tông bài thì chưa tự nâng nốt */, hut: o.hut / 100, loc: o.loc / 100, vang: o.vang / 100, am: k[1] + o.am, sang: k[2] + o.sang, tre: k[3], lap: k[4], phong: k[5] * (bt || o.cham ? .75 : 1), tiNhai: bt || o.cham ? 0 : k[6], nen: k[7], nhac: ka.nhac = coNhac(), nhai: o.nhaiRieng === undefined ? undefined : bt || o.cham ? 0 : o.nhaiRieng / 100, pan: o.pan / 100, be: o.be / 100, beKieu: o.beKieu, beRong: o.beRong / 100, tong: ka.tong = tongGiong() }); }
 function kaVe() {
   const o = kaS(); document.querySelectorAll('#kaKieu button').forEach(b => b.setAttribute('aria-pressed', b.textContent === o.kieu));
   $('kaTu').setAttribute('aria-pressed', !!o.tu); $('kaTu').textContent = `Tự cân giọng: ${o.tu ? 'Bật' : 'Tắt'}`;
@@ -1891,8 +1894,8 @@ const MIC_XA = /hands-?free|bluetooth|airpods|buds|\bAG Audio\b/i, MIC_AO = /ste
 const boDau = t => t.replace(/^(Default|Mặc định|Communications) - /, ''), ruot = t => ((t || '').match(/\(([^()]*(?:\([^()]*\))?[^()]*)\)\s*(?:\([\da-f]{4}:[\da-f]{4}\))?$/i)?.[1] || t || '').replace(/^\d+- /, '').replace(/\s*(hands-?free|stereo|ag audio|bluetooth)\b.*$/i, '').trim().toLowerCase();
 const loaiMic = t => MIC_AO.test(t) ? 'Tiếng của máy' : MIC_XA.test(t) ? 'Mic Bluetooth' : /usb/i.test(t) ? 'Mic cắm USB' : MIC_LIEN.test(t) ? 'Mic của máy' : 'Mic ngoài';
 function kaLoi(k) { // lời khuyên theo đúng mic đang dùng
-  const ten = k.ten;
-  return laXa() ? k.cung ? 'Mic và loa đang là cùng một thiết bị Bluetooth. Khi bật mic, Bluetooth hạ tiếng xuống mức cuộc gọi nên nhạc kém đi, dễ rè và ngắt. Nếu mic có loa riêng, giọng bạn đã phát thẳng từ mic: hãy tắt mic ở đây rồi cứ hát, nhạc vẫn được HinatechMusic xử lý.'
+  const ten = k.ten, loaBt = !k.cung && nat?.bt?.ds.find(d => d.phat);
+  return loaBt ? `Loa “${loaBt.ten}” đang nối Bluetooth nên giọng bạn ra loa chậm hơn nhạc, nghe lệch nhau dù bạn hát đúng nhịp. Hãy nối loa bằng dây, hoặc hát qua loa của máy hay tai nghe dây.` : laXa() ? k.cung ? 'Mic và loa đang là cùng một thiết bị Bluetooth. Khi bật mic, Bluetooth hạ tiếng xuống mức cuộc gọi nên nhạc kém đi, dễ rè và ngắt. Nếu mic có loa riêng, giọng bạn đã phát thẳng từ mic: hãy tắt mic ở đây rồi cứ hát, nhạc vẫn được HinatechMusic xử lý.'
     : 'Mic Bluetooth luôn làm tiếng về chậm và mỏng hơn mic dây. HinatechMusic đã bỏ tiếng nhại cho đỡ rối và tự vá chỗ rớt tiếng. Muốn hết chậm, hãy dùng mic dây hoặc mic không dây có đầu thu cắm USB.'
     : k.nhieu && !S.ka.mic ? `Đang nghe “${loaiMic(ten)}”. Bạn cầm mic khác thì bấm chọn ở hàng trên.` : MIC_LIEN.test(ten) && S.mode !== 'phone' && !/usb/i.test(ten) ? 'Đang dùng mic gắn sẵn trong máy, nằm sát loa nên dễ hú. Đeo tai nghe có dây, hoặc cắm mic cầm tay rồi để xa loa, tiếng sẽ hay hơn nhiều.' : 'Hát gần mic, và để mic quay lưng về phía loa thì tiếng rõ nhất.';
 }
@@ -1916,7 +1919,7 @@ async function kaMo(id) {
     dang().onended = () => ka === k && kaTat('Mic đã bị rút ra hoặc bị ngắt. Cắm lại rồi bấm “Bật mic”.');
     k.ctx = new AudioContext({ latencyHint: [k.xa ? 'interactive' : 0, .03, .06][k.muc = kaDem(k)] }); await k.ctx.resume(); await k.ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent($('dsp').textContent + $('hatdsp').textContent + $('micdsp').textContent)); if (bo()) return;
     k.node = new AudioWorkletNode(k.ctx, 'mic-hay', { outputChannelCount: [2], channelCount: 1, channelCountMode: 'explicit' }); k.ctx.createMediaStreamSource(k.mic).connect(k.node); k.node.connect(k.ctx.destination);
-    k.node.port.onmessage = e => kaNghe(k, e.data); k.vo = k.voLuc = k.huLuc = k.tg = k.ha = k.nhN = k.giN = k.nh = k.gi = k.canLuc = k.khe = k.kheN = k.kheLuc = 0; k.tran = 6; $('kaCan').textContent = ''; $('kaTT').lastChild.textContent = ''; $('kaTT').hidden = false; $('the').children[1].classList.add('bao'); $('kaMo').textContent = 'Tắt mic'; $('kaMo').disabled = false; $('kaMo').classList.remove('main'); kaVe(); kaGui(); datHat(true); push(); khoiVe(); ghiWeb?.noi(k.ctx, k.node);
+    k.node.port.onmessage = e => kaNghe(k, e.data); k.vo = k.voLuc = k.huLuc = k.tg = k.ha = k.nhN = k.giN = k.nh = k.gi = k.canLuc = k.khe = k.kheN = k.kheLuc = 0; k.gm = k.nm = -99; k.tran = 6; $('kaCan').textContent = ''; $('kaTT').lastChild.textContent = ''; $('kaTT').hidden = false; $('the').children[1].classList.add('bao'); $('kaMo').textContent = 'Tắt mic'; $('kaMo').disabled = false; $('kaMo').classList.remove('main'); kaVe(); kaGui(); datHat(true); push(); khoiVe(); ghiWeb?.noi(k.ctx, k.node);
     kaNote(kaLoi(k));
   } catch (e) { if (ka === k) kaTat(e.name === 'NotAllowedError' ? 'Chưa được phép dùng mic. Bấm “Bật mic” lần nữa rồi chọn Cho phép.' : e.name === 'NotFoundError' ? 'Không thấy mic nào. Cắm mic vào máy rồi bấm “Bật mic”.' : e.name === 'NotReadableError' ? 'Mic đang bị ứng dụng khác giữ. Tắt ứng dụng đó rồi bật lại.' : e.name === 'OverconstrainedError' ? 'Không mở được mic vừa chọn. Hãy bật lại.' : 'Không mở được mic: ' + e.message); }
 }
@@ -1925,20 +1928,28 @@ function kaNghe(k, m) {
   k.vo = k.vo * .97 + m.vo; if (k.vo > 60) k.voLuc = t; if (m.hu > .6) { k.huLuc = t; k.huF = m.khoet.at(-1); } if (m.hat) k.hatLuc = t;
   k.khe = k.khe * .985 + m.khe; k.kheN = k.khe < .5 ? 0 : k.kheN + m.khe; if (k.khe > 3) k.kheLuc = t; if (m.hep && !k.hep) { k.hep = true; kaGui(); kaNote(kaLoi(k)); }
   const w = k.voLuc && t - k.voLuc < 4000 ? 'Tiếng vào mic quá to nên bị vỡ. Đang vá lại, bạn vặn nhỏ mic hoặc để xa miệng hơn.' : k.huLuc && t - k.huLuc < 4000 ? `Vừa chặn tiếng hú${k.huF ? ` ở ${k.huF.toLocaleString('vi')} Hz` : ''}. Còn hú thì để mic xa loa hơn.` : k.kheLuc && t - k.kheLuc < 3000 ? `Sóng mic chập chờn, vừa vá ${k.kheN} chỗ rớt tiếng. Để mic gần máy hơn.` : t - (k.hatLuc || 0) < 700 ? 'Đang nghe giọng bạn' : 'Đang lọc ồn, chờ bạn hát';
-  const b = $('kaTT').lastChild; if (b.textContent !== w) b.textContent = w; if (coNhac() !== k.nhac || tongGiong() !== k.tong) kaGui(); const dh = t - (k.hatLuc || -9e9) < 700; if (dh !== k.dang) { k.dang = dh; push(); } phongNghe(k, m, t); diemNghe(m); if (kaS().loai !== k.loai) { kaGui(); kaVe(); }
+  const b = $('kaTT').lastChild; if (b.textContent !== w) b.textContent = w; if (coNhac() !== k.nhac || tongGiong() !== k.tong) kaGui(); const dh = t - (k.hatLuc || -9e9) < 700; k.dang = dh; phongNghe(k, m, t); diemNghe(m); if (kaS().loai !== k.loai) { kaGui(); kaVe(); }
   kaCan(k, m, t);
 }
-/* Tự cân độ to: nghe mức nhạc và mức giọng đang ra loa, đưa giọng lên ngang nhạc. Giọng đã tăng hết mức mà vẫn chìm thì hạ nhạc bớt tối đa 3 dB */
+/* Tự cân độ to: so độ to thật của giọng với nhạc ở dải 150–8000 Hz rồi để giọng nhỉnh hơn nhạc một chút. So theo đỉnh sóng thì tiếng bass làm tưởng nhạc to, giọng bị đẩy vọt ra ngoài bài.
+   Giọng đã tăng hết mức mà vẫn chìm thì hạ nhạc bớt tối đa 2 dB */
+const CAO_HON = 3; let tapM = null, binM;
+// độ to của nhạc đang ra loa, dB; không đo được (ứng dụng khác trên Android) thì null
+function mucNhac() {
+  if (NAT && audio.paused && !cap) return nat?.m?.n ?? null; if (!node || ctx.state !== 'running') return null;
+  if (!tapM) { tapM = ctx.createAnalyser(); tapM.fftSize = 8192; tapM.smoothingTimeConstant = 0; node.connect(tapM); binM = new Float32Array(tapM.frequencyBinCount); }
+  tapM.getFloatFrequencyData(binM); const hz = ctx.sampleRate / tapM.fftSize; let s = 1e-12; for (let j = Math.ceil(150 / hz); j <= 8000 / hz; j++) s += 10 ** (binM[j] / 10); return 10 * Math.log10(s * 2 / .3046);
+}
 const CAN_TEN = [['bớt ù', 'thêm ấm'], ['bớt đục', 'dày hơn'], ['bớt nghẹt mũi', 'chắc tiếng hơn'], ['bớt gắt', 'rõ lời hơn'], ['bớt xì', 'nét hơn'], ['bớt chói', 'thoáng hơn']];
 function kaCan(k, m, t) {
-  const o = kaS(), dB = v => 20 * Math.log10(v), p = NAT && audio.paused ? nat?.m : audio.paused && !cap ? null : now, nh = p ? Math.max(p.l, p.r) : 0;
-  if (nh > .02) { const x = dB(nh) + (o.tu ? k.ha : 0) - dB(Math.max(.05, o.nhac / 100)); k.nh += (x - k.nh) / Math.min(45, ++k.nhN); }
-  if (m.hat && m.ra > .003 && o.to) { const x = dB(m.ra) - (o.tu ? k.tg : 0) - dB(o.to / 100); k.gi += (x - k.gi) / Math.min(40, ++k.giN); }
+  const o = kaS(), dB = v => 20 * Math.log10(v), nh = mucNhac(); k.node.port.postMessage({ mn: nh });
+  if (nh !== null && nh > -50) { const x = nh + (o.tu ? k.ha : 0) - dB(Math.max(.05, o.nhac / 100)); k.nm = Math.max(x, k.nm - .05); if (x > k.nm - 10) k.nh += (x - k.nh) / Math.min(90, ++k.nhN); }
+  if (m.hat && m.rm[0] > 1e-6 && o.to) { const x = dB10(m.rm[0]) - (o.tu ? k.tg : 0) - dB(o.to / 100); k.gm = Math.max(x, k.gm - .05); if (x > k.gm - 10) k.gi += (x - k.gi) / Math.min(60, ++k.giN); } // khe giữa hai chữ không tính, không thì tưởng giọng nhỏ
   if (t - k.canLuc < 500) return; k.canLuc = t; let w = '';
   if (o.tu) {
     if (k.huLuc && t - k.huLuc < 1500) k.tran = Math.max(-3, k.tg - 1); else k.tran = Math.min(6, k.tran + .02); // vừa hú thì đừng tăng nữa, rất lâu sau mới thử lại
     if (k.nhN > 30 && k.giN > 20) {
-      const thieu = k.nh + dB(Math.max(.05, o.nhac / 100)) - 3.5 - k.gi, buoc = (a, b) => a + Math.max(-1, Math.min(1, b - a)), tg = buoc(k.tg, Math.max(-4, Math.min(k.tran, thieu))), ha = buoc(k.ha, Math.max(0, Math.min(3, thieu - k.tran)));
+      const thieu = k.nh + dB(Math.max(.05, o.nhac / 100)) + CAO_HON - k.gi, buoc = (a, b) => a + Math.max(-1, Math.min(1, b - a)), tg = buoc(k.tg, Math.max(-12, Math.min(k.tran, thieu))), ha = buoc(k.ha, Math.max(0, Math.min(2, thieu - k.tran)));
       if (Math.abs(tg - k.tg) > .3) { k.tg = tg; kaGui(); } if (Math.abs(ha - k.ha) > .4) { k.ha = ha; push(); }
     } else if (k.tg > k.tran) { k.tg = k.tran; kaGui(); }
     const so = x => Math.abs(x).toFixed(1).replace('.', ',') + ' dB', e = m.gg.map((x, i) => [x, CAN_TEN[i][x > 0 ? 1 : 0]]).filter(([x]) => Math.abs(x) >= .8).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 3).map(([x, n]) => `${n} ${so(x)}`);
@@ -1958,7 +1969,7 @@ document.querySelectorAll('#the button').forEach(b => b.onclick = () => the(b.da
 $('kaMo').onclick = () => ka ? kaTat() : kaMo();
 $('kaTim').onclick = () => { if (tt) ttEnd(); moYT(`${(baiDang() || $('ytQ').value).replace(/karaoke/ig, '').trim()} karaoke`.trim()); };
 /* ---- nối phần nghe nhạc với phần hát: bài đang nghe là bài để hát, bớt được giọng ca sĩ, tìm được bản karaoke của đúng bài đó ---- */
-const LA_KA = /karaoke|\bbeat\b|tone (nam|nữ)/i, baiDang = () => audio.paused ? NAT && (nat?.st.apps > 0 || nat?.bai) ? baiNay : '' : list[cur]?.name || '', coTach = () => !AND || !audio.paused;
+const LA_KA = /karaoke|\bbeat\b|\btone\b|không lời|nhạc nền|nhạc sống|hát với|song ca với|instrumental|backing track|off vocal|minus one|playback/i, baiDang = () => audio.paused ? NAT && (nat?.st.apps > 0 || nat?.bai) ? baiNay : '' : list[cur]?.name || '', coTach = () => !AND || !audio.paused;
 function hS() { return { ca: 80, tram: 0, nen: 0, sang: 0, chua: 50, bo: 'Tự động', ...S.hat }; }
 // chế độ hát: nhạc đi qua tầng Phòng mix (bớt ca sĩ, chừa chỗ cho giọng, đổi tông). Tắt thì nhạc về y như đang nghe thường
 function datHat(co) { if (hatMo !== co) { hatMo = co; push(); } baiVe(); phongVe(); }
@@ -1970,22 +1981,23 @@ const hatDo = () => (NAT && !AND && audio.paused && !cap ? nat?.hat : now.hat) |
 function tongGiong() { const h = hatDo(); return h && h.tong >= 0 && h.chac > .4 && coTieng() ? (h.tong % 12 + tongHat() + 24) % 12 + (h.tong < 12 ? 0 : 12) : -1; }
 function tongHat() { return S.tongBai[baiDang()] || 0; }
 function datTong(v) { const b = baiDang(), t = { ...S.tongBai }; v = Math.max(-6, Math.min(6, v)); delete t[b]; if (v) t[b] = v; for (const k of Object.keys(t).slice(0, -200)) delete t[k]; S.tongBai = t; if (v && !hatMo) datHat(true); push(); baiVe(); kaGui(); }
-function chuaDb() { const o = hS(), c = 8 * Math.min(100, o.chua + tuCh.chua) / 100; return kaS().rieng ? c * .8 : ka?.node ? ka.dang ? c : c * .35 : c * .5; } // mic cắm vào máy thì biết lúc nào đang hát: hát mới nhường, dạo nhạc thì trả lại
+// nhường nhẹ và đứng yên suốt bài: nhạc mà tụt xuống rồi nâng lên theo từng câu hát thì nghe như bị nén
+function chuaDb() { const o = hS(), c = 8 * (Math.min(100, o.chua + tuCh.chua) / 100) ** 2; return ka?.node || kaS().rieng ? c : c * .7; }
 function hatP() {
-  const co = hatMo && coTach(), p = { bat: co && !bypass, nghe: theNay === 'hat' || co }; if (!co) return p; const o = hS(), k = LA_KA.test(baiDang());
+  const co = hatMo && coTach(), p = { bat: co && !bypass, nghe: theNay === 'hat' || co }; if (!co) return p; const o = hS(), b = baiDang(), k = b ? LA_KA.test(b) : !tuCh.ep; // không biết đang là bài gì thì đừng bớt phần giữa (bản karaoke mà bị bớt là nhạc rỗng), trừ khi người hát tự bấm
   return { ...p, tong: tongHat(), ca: k ? 0 : Math.min(100, o.ca + (o.ca ? tuCh.ca : 0)) / 100, tram: o.tram, nen: o.nen, sang: o.sang, chua: chuaDb() };
 }
 function baiVe() {
-  const b = baiDang(), k = LA_KA.test(b), phat = coTieng() || !!b, hat = theNay === 'hat', dat = (e, t) => { if (e.textContent !== t) e.textContent = t; }, h = hatDo(), n = tongHat(), biet = phat && h && h.tong >= 0 && h.chac > .4, o = hS();
+  const b = baiDang(), k = LA_KA.test(b), phat = coTieng() || !!b, hat = theNay === 'hat', dat = (e, t) => { if (e.textContent !== t) e.textContent = t; }, h = hatDo(), n = tongHat(), biet = phat && h && h.tong >= 0 && h.chac > .4, bot = hatMo && hatP().ca > 0;
   dat($('kaTen'), b ? 'Đang phát: ' + b : phat ? 'Nhạc đang phát' : 'Chưa có nhạc để hát'); dat($('kaTim'), b && !k ? 'Tìm bản karaoke bài này' : 'Tìm bài karaoke');
   dat($('hatMo'), hatMo ? 'Dừng chế độ hát' : 'Bắt đầu hát'); $('hatMo').classList.toggle('main', !hatMo); 
   $('tongBox').hidden = !coTach(); dat($('tongTen'), !biet ? phat ? 'Tông bài: đang nghe…' : 'Tông bài' : n ? `Tông: ${tenTong(h.tong)} → ${tenTong((h.tong % 12 + n + 24) % 12 + (h.tong < 12 ? 0 : 12))}` : `Tông bài: ${tenTong(h.tong)}`); dat($('tongSo'), n > 0 ? '+' + n : n ? '−' + -n : '0'); $('tongVe').hidden = !n;
-  $('kaTach').hidden = k; $('kaTach').setAttribute('aria-pressed', hatMo && o.ca > 0);
+  $('kaTach').hidden = k; $('kaTach').setAttribute('aria-pressed', bot);
   dat($('kaBaiNote'), !phat ? 'Mở nhạc ở bất kỳ đâu, bài đó sẽ hiện ở đây để hát.' : !coTach() ? hatMo ? 'Đang nhường dải giọng cho bạn hát. Bản Android chỉ đổi tông và bớt giọng ca sĩ được với file mở ngay ở HinatechMusic.' : 'Bấm Bắt đầu hát để nhạc nhường chỗ cho giọng bạn. Muốn hát bài này, hãy tìm bản karaoke của nó.'
-    : hatMo ? k ? 'Bản karaoke đang phát, nhạc đang nhường chỗ cho giọng bạn. Cao quá thì bấm −, thấp quá thì bấm +, nhịp vẫn giữ nguyên.' : 'Đang bớt giọng ca sĩ và nhường chỗ cho giọng bạn. Cao quá thì bấm −, thấp quá thì bấm +, nhịp vẫn giữ nguyên.' : k ? 'Đang là bản karaoke. Bấm Bắt đầu hát để nhạc nhường chỗ cho giọng bạn.' : 'Bấm Bắt đầu hát: giọng ca sĩ được bớt, nhạc nhường chỗ cho bạn. Bài nào còn nghe giọng nhiều thì tìm bản karaoke của nó.');
+    : hatMo ? k ? 'Bản karaoke đang phát, nhạc đang nhường chỗ cho giọng bạn. Cao quá thì bấm −, thấp quá thì bấm +, nhịp vẫn giữ nguyên.' : (bot ? 'Đang bớt giọng ca sĩ và nhường chỗ cho giọng bạn.' : b ? 'Nhạc đang nhường chỗ cho giọng bạn, giọng ca sĩ để nguyên.' : 'Nhạc đang nhường chỗ cho giọng bạn. Chưa biết tên bài nên nhạc để nguyên; nếu nghe có ca sĩ thì bấm Bớt giọng ca sĩ.') + ' Cao quá thì bấm −, thấp quá thì bấm +, nhịp vẫn giữ nguyên.' : k ? 'Đang là bản karaoke. Bấm Bắt đầu hát để nhạc nhường chỗ cho giọng bạn.' : 'Bấm Bắt đầu hát: giọng ca sĩ được bớt, nhạc nhường chỗ cho bạn. Bài nào còn nghe giọng nhiều thì tìm bản karaoke của nó.');
   $('hatBai').hidden = hat || !phat && !hatMo; dat($('hatBai'), hatMo ? 'Dừng chế độ hát' : 'Hát bài này'); $('hatBai').setAttribute('aria-pressed', hatMo);
 }
-$('hatMo').onclick = () => { if (hatMo && ka) kaTat(); datHat(!hatMo); }; $('kaTach').onclick = () => { const co = hatMo && hS().ca > 0; S.hat = { ...S.hat, ca: co ? 0 : 80 }; if (!co) hatMo = true; push(); baiVe(); phongVe(); };
+$('hatMo').onclick = () => { if (hatMo && ka) kaTat(); datHat(!hatMo); }; $('kaTach').onclick = () => { const co = hatMo && hatP().ca > 0; tuCh.ep = !co; S.hat = { ...S.hat, ca: co ? 0 : 80 }; if (!co) hatMo = true; push(); baiVe(); phongVe(); };
 $('tongGiam').onclick = () => datTong(tongHat() - 1); $('tongTang').onclick = () => datTong(tongHat() + 1); $('tongVe').onclick = () => datTong(0);
 $('hatBai').onclick = () => { if (hatMo) { if (ka) kaTat(); return datHat(false); } the('hat'); datHat(true); };
 $('kaLoaiMic').querySelectorAll('button').forEach(b => b.onclick = () => { const v = +b.dataset.r; if (v && ka) kaTat(); kaDat({ rieng: v }); kaNote(v ? KA_RIENG : ''); });
@@ -2017,7 +2029,7 @@ function datKhoi(k, v, x, y) { // v: dB, x: trái phải −1..1, y: trầm bổ
   if (k === 'giong') { o.to = Math.round(li(t * 100, 0, 200)); if (x !== undefined) o.pan = Math.round(Math.abs(x) < .06 ? 0 : li(x, -1, 1) * 100); if (y !== undefined) { o.sang = li(Math.round(y * 9) / 2, -4.5, 4.5); o.am = -o.sang || 0; } }
   else if (k === 'be') { o.be = Math.round(li(v < -28 ? 0 : t * 100, 0, 100)); if (x !== undefined) o.beRong = Math.round(li(Math.abs(x), 0, 1) * 100); }
   else if (k === 'vang') o.vang = Math.round(li(v < -28 ? 0 : t * 45, 0, 100)); else if (k === 'nhai') o.nhai = Math.round(li(v < -28 ? 0 : t * 32, 0, 100));
-  else if (k === 'ca') h.ca = Math.round(li((1 - t) * 100, 0, 100)); else h[k] = Math.round(li(v, -12, 9));
+  else if (k === 'ca') tuCh.ep = true, h.ca = Math.round(li((1 - t) * 100, 0, 100)); else h[k] = Math.round(li(v, -12, 9));
   if (Object.keys(h).length) { S.hat = { ...S.hat, ...h, bo: '' }; if (!hatMo) datHat(true); } else S.hat = { ...S.hat, bo: '' };
   tuCh.chua = tuCh.ca = 0; kaDat(o); phongVe();
 }
@@ -2111,7 +2123,7 @@ function chamMix(o) {
   if (o.hu) tru(18, 'hu', 'Mic vừa bị hú', 'Bớt hút tiếng'); return { diem: Math.max(5, Math.round(n)), loi: loi.sort((a, b) => b[0] - a[0]) };
 }
 const SUA_MIX = {
-  chim: () => { const o = kaS(); kaDat(o.to < 180 ? { to: Math.min(200, o.to + 20) } : { nhac: Math.max(20, o.nhac - 10) }); }, troi: () => kaDat({ to: Math.max(20, kaS().to - 20) }), lan: () => { S.hat = { ...S.hat, chua: Math.min(100, hS().chua + 20) }; }, ca: () => { S.hat = { ...S.hat, ca: 100 }; },
+  chim: () => { const o = kaS(); kaDat(o.to < 180 ? { to: Math.min(200, o.to + 20) } : { nhac: Math.max(20, o.nhac - 10) }); }, troi: () => kaDat({ to: Math.max(20, kaS().to - 20) }), lan: () => { S.hat = { ...S.hat, chua: Math.min(100, hS().chua + 20) }; }, ca: () => { tuCh.ep = true; S.hat = { ...S.hat, ca: 100 }; },
   dinh: () => $('kaTim').click(), uot: () => { const o = kaS(); kaDat({ vang: Math.round(o.vang * .7), nhai: Math.round(o.nhai * .6) }); }, tram: () => { S.hat = { ...S.hat, tram: Math.max(-12, hS().tram - 2) }; }, hu: () => kaDat({ hut: Math.max(0, kaS().hut - 15) }),
 };
 const dB10 = v => 10 * Math.log10(v + 1e-12);
@@ -2121,14 +2133,14 @@ function phongNghe(k, m, t) { // mỗi lần mic báo: mức từng phần của
 }
 function phongTinh(t = performance.now()) { // nửa giây một lần
   const d = phongDo, h = hatDo(), o = kaS(), x = {}, mu = (k, v) => { d.x[k] = d.x[k] === undefined ? v : d.x[k] + (v - d.x[k]) * ((d.n[k] = (d.n[k] || 0) + 1) < 8 ? .4 : .12); }, so = {}; let tong = 0;
-  if (h && coTieng() && hatMo && (tong = h.muc.reduce((a, b) => a + b, 0)) > 1e-7) { CUA_NHAC.forEach((k, i) => mu(k, Math.max(-30, dB10(h.muc[i]) - dB10(tong)))); if (coKhoi('ca') && hS().ca) { so.ca = d.x.ca; so.dinh = h.tach < .4; } so.tram = dB10(h.muc[0]) - dB10(tong - h.muc[0]); } else CUA_NHAC.forEach(k => delete d.x[k]);
+  if (h && coTieng() && hatMo && (tong = h.muc.reduce((a, b) => a + b, 0)) > 1e-7) { CUA_NHAC.forEach((k, i) => mu(k, Math.max(-30, dB10(h.muc[i]) - dB10(tong)))); if (coKhoi('ca') && hatP().ca) { so.ca = d.x.ca; so.dinh = h.tach < .4; } so.tram = dB10(h.muc[0]) - dB10(tong - h.muc[0]); } else CUA_NHAC.forEach(k => delete d.x[k]);
   const hat = ka?.node && t - (d.coGiong || -9e9) < 8000;
-  if (hat && ka.nhN > 30 && ka.giN > 20) { so.d = ka.gi + (o.tu ? ka.tg : 0) + dbT(o.to / 100) - (ka.nh - (o.tu ? ka.ha : 0) + dbT(o.nhac / 100)); mu('giong', so.d + 1); if (tong) { const s = h.dai.reduce((a, b) => a + b, 1e-12); so.lan = dB10(h.dai[3] / s) - dB10(d.pv[3] + d.pv[4] * .3) - so.d - 3; } } else delete d.x.giong;
+  if (hat && ka.nhN > 30 && ka.giN > 20) { const hon = ka.gi + (o.tu ? ka.tg : 0) + dbT(o.to / 100) - (ka.nh - (o.tu ? ka.ha : 0) + dbT(o.nhac / 100)); so.d = hon - CAO_HON - 1; mu('giong', so.d + 3); if (tong) { const s = h.dai.reduce((a, b) => a + b, 1e-12); so.lan = dB10(h.dai[3] / s) - dB10(d.pv[3] + d.pv[4] * .3) - hon; } } else delete d.x.giong;
   if (hat) { const g = khoiMuc('giong'); for (const k of ['be', 'nhai', 'vang']) mu(k, g + d[k]); so.uot = dB10(10 ** (d.nhai / 10) + 10 ** (d.vang / 10)); so.hu = t - d.huLuc < 6000; } else ['be', 'nhai', 'vang'].forEach(k => delete d.x[k]);
   if (o.rieng && tong) { const s = h.dai.reduce((a, b) => a + b, 1e-12); so.lan = dB10(h.dai[3] / s) + 4.5; } // mic có loa riêng: máy không nghe giọng, chỉ xem nhạc đã chừa chỗ chưa
   d.so = so; d.kq = Object.keys(so).length ? chamMix(so) : null;
   if (d.kq && hS().bo === 'Tự động' && !phongKeo) { // tự sắp: nhích từng chút, hết lỗi thì trả dần
-    const co = k => d.kq.loi.find(l => l[1] === k), cu = tuCh.chua + tuCh.ca; tuCh.chua = Math.max(0, Math.min(50, tuCh.chua + (co('lan') ? 2.5 : so.lan < -4 ? -1 : 0))); tuCh.ca = Math.max(0, Math.min(20, tuCh.ca + (co('ca') ? 2 : so.ca < -18 ? -1 : 0))); if (Math.floor(cu / 5) !== Math.floor((tuCh.chua + tuCh.ca) / 5)) push();
+    const co = k => d.kq.loi.find(l => l[1] === k), cu = tuCh.chua + tuCh.ca; tuCh.chua = Math.max(0, Math.min(15, tuCh.chua + (co('lan') ? 2.5 : so.lan < -4 ? -1 : 0))); tuCh.ca = Math.max(0, Math.min(20, tuCh.ca + (co('ca') ? 2 : so.ca < -18 ? -1 : 0))); if (Math.floor(cu / 5) !== Math.floor((tuCh.chua + tuCh.ca) / 5)) push();
   }
 }
 function phongVe() {

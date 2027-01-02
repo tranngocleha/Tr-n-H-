@@ -621,6 +621,12 @@ func (e *engine) snapshot() (st status, m dsp.Meter, auto [5]float64, mix hat.Do
 	e.mu.Unlock()
 	dsp.FFT(x)
 	dsp.FFT(y)
+	s, hz := 1e-12, rate/specN // độ to thật của nhạc ở dải 150–8000 Hz, để karaoke cân giọng theo
+	for i := int(math.Ceil(150 / hz)); float64(i)*hz <= 8000 && i < specN/2; i++ {
+		a := cmplx.Abs(x[i]) / specN
+		s += a * a
+	}
+	m.N = math.Round(100*math.Log10(s*2/.3046)) / 10
 	for i := range e.smooth {
 		e.smooth[i] = e.smooth[i]*.7 + cmplx.Abs(x[i])/specN*.3
 	}

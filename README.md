@@ -79,6 +79,17 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 3.5: mic ăn nhập với nhạc, bật mic không còn nén nhạc
+
+- **Nhạc giữ nguyên độ thoáng khi bật mic.** Trước đây phần giữa của nhạc tụt gần 5 dB và lên xuống theo từng câu hát. Giờ chỉ nhường khoảng 2,5 dB (gồm cả mức hạ nhạc nền) và đứng yên suốt bài.
+- **Giọng ngồi trong nhạc.** Tự cân giọng so độ to thật ở dải 150–8000 Hz, không so đỉnh sóng nữa, nên tiếng bass không đẩy giọng vọt ra ngoài. Trong mô phỏng với bốn bài, giọng từ chỗ to hơn nhạc khoảng 10 dB còn khoảng 5 dB sau 18 giây, và còn tiến dần về mức nhỉnh hơn 3 dB.
+- **Nhạc từ loa lọt vào mic** được nhận ra và khép lại lúc nghỉ hát, không phát chồng lên nhạc gốc.
+- Bản karaoke, nhạc không lời, hoặc bài chưa biết tên thì không bớt ca sĩ nữa, nhạc không bị rỗng.
+- **Chỉnh đúng nốt** tự nâng nhẹ 30% khi đã nghe ra tông bài; kéo về 0 là tắt. Tiếng nhại của kiểu Karaoke ngắn và nhỏ hơn.
+- Loa đang nối Bluetooth thì ứng dụng báo rõ: giọng ra loa chậm hơn nhạc là do Bluetooth, phần mềm không bỏ được.
+
+Trên Android, với nhạc của ứng dụng khác máy không cho đo độ to nên phần tự cân to nhỏ chỉ chạy khi phát file ngay trong HinatechMusic.
+
 ## Bản 3.4: tablet mở to không còn bụp bụp
 
 Mở to thì mỗi cú trống chạm bộ chặn đỉnh chung, kéo cả giọng hát tụt theo rồi thả ra, nghe thành "bụp bụp". Giờ dải trầm tự giữ phần của nó. Đo bằng trống giả và một tiếng giọng đều, qua mô phỏng bộ chỉnh âm của Android: giọng bị kéo từ 2,1 dB còn 0 dB ở mức thường, từ 5,9 dB còn khoảng 1,3 dB khi để Bass Cực đại và Khuếch đại 300%. Giọng và nhạc cụ gần như không bị nén, cán cân tiếng đưa về gần bản máy tính. Âm lượng tablet quá 60% thì trầm được giữ thêm dần, cả khi chạy ngầm.

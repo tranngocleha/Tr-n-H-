@@ -156,7 +156,7 @@ func (l *limiter) run(a, b float64) (float64, float64) {
 }
 
 // Meter là đỉnh trái/phải và mức limiter kéo xuống kể từ lần đọc trước.
-type Meter struct{ L, R, G float64 }
+type Meter struct{ L, R, G, N float64 } // đỉnh trái, phải; mức chặn; N: độ to của nhạc (dB), chỉ có khi gửi ra màn hình
 
 type Engine struct {
 	fs                 float64

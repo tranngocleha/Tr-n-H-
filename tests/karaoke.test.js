@@ -102,3 +102,27 @@ test('hát chưa ổn thì bấm: nút nào cũng đổi đúng thông số có 
   assert.equal(Object.keys(FIX).length, 9); for (const [ten, cong, lam] of Object.values(FIX)) { assert.ok(ten && lam); for (const k in cong) assert.ok(MIEN[k] && (k === 'vang' || k in KA), k); } for (const k in MIEN) if (k !== 'vang') assert.ok(KA[k] >= MIEN[k][0] && KA[k] <= MIEN[k][1], k);
 });
 test('micro: đủ nhanh để chạy trực tiếp', () => { const t = performance.now(); chay(giong, kieu('Karaoke')); assert.ok(performance.now() - t < 9000 * .4); });
+/* ---- mic ăn nhập với nhạc ---- */
+const doan = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a))), dongCo = s => html.split('\n').find(l => l.startsWith(s));
+test('bật mic: nhạc chỉ nhường nhẹ và đứng yên suốt bài, không tụt lên tụt xuống theo câu hát', () => {
+  const nhuong = (chua, dang, tu = 0) => new Function('hS', 'tuCh', 'ka', 'kaS', dongCo('function chuaDb()') + ';return chuaDb()')(() => ({ chua }), { chua: tu }, { node: 1, dang }, () => ({ rieng: 0 }));
+  assert.strictEqual(nhuong(50, true), nhuong(50, false)); assert.ok(nhuong(50, true) <= 2.01 && nhuong(50, true, 15) < 3.6); assert.ok(nhuong(85, true) > 5 && nhuong(100, true) === 8); // người hát tự kéo thì vẫn đủ sức
+  assert.ok(!/if \(dh !== k\.dang\)/.test(html)); assert.ok(+html.match(/nhac: (\d+), not/)[1] >= 90);
+});
+test('bản karaoke, hoặc chưa biết tên bài, thì không bớt phần giữa của nhạc', () => {
+  const ca = (ten, ep) => new Function('baiDang', 'hS', 'tuCh', doan('const LA_KA', ', baiDang =') + ';const hatMo = true, bypass = false, theNay = "hat", coTach = () => true, tongHat = () => 0, chuaDb = () => 0;' + doan('function hatP() {', '\nfunction baiVe') + ';return hatP().ca')(() => ten, () => ({ ca: 80, tram: 0, nen: 0, sang: 0 }), { ca: 0, ep });
+  for (const t of ['', 'Duyên phận KARAOKE Tone Nữ', 'Beat chuẩn Lạc trôi', 'Nhạc sống Thành phố buồn', 'Hello (Instrumental)']) assert.strictEqual(ca(t), 0, t); assert.strictEqual(ca('Duyên phận – Như Quỳnh'), .8); assert.strictEqual(ca('', true), .8, 'chưa biết tên mà tự bấm thì vẫn bớt');
+});
+test('cân giọng theo độ to thật: bass to mấy cũng không đẩy giọng vọt ra ngoài nhạc', () => {
+  const can = (nhac, giong) => { // nhac, giong: dB; trả về giọng hơn nhạc bao nhiêu sau khi tự cân
+    let t = 0; const k = { node: { port: { postMessage() { } } }, tg: 0, ha: 0, nh: 0, nhN: 0, gi: 0, giN: 0, gm: -99, nm: -99, tran: 6, canLuc: 0 }, o = { tu: 1, nhac: 90, to: 100, kieu: 'Mộc' }, e = { textContent: '' };
+    const f = new Function('kaS', 'mucNhac', 'kaGui', 'push', '$', doan('const dB10', '\n') + ';' + doan('const CAO_HON', ';') + ';' + doan('const CAN_TEN', '\n') + '\n' + doan('function kaCan', "\n$('kaTu')") + ';return kaCan')(() => o, () => nhac === null ? null : nhac - k.ha, () => { }, () => { }, () => e);
+    for (let i = 0; i < 900; i++) f(k, { hat: 1, rm: [10 ** ((giong + k.tg - (i % 5 === 4 ? 25 : 0)) / 10)], gg: [0, 0, 0, 0, 0, 0], hoc: 999 }, t += 64); if (nhac === null) return k.tg; return giong + k.tg - (nhac - k.ha); };
+  assert.strictEqual(can(null, -20), 0, 'không đo được nhạc thì đừng đoán'); for (const [n, g] of [[-20, -18], [-26, -14], [-14, -16]]) { const d = can(n, g); assert.ok(d > 1.5 && d < 4.5, `nhạc ${n}, giọng ${g}: hơn ${d.toFixed(1)} dB`); }
+});
+test('nhạc từ loa lọt vào mic: lúc nghỉ hát thì khép lại, giọng vẫn nguyên', () => {
+  const rnd = ngau(3), nhac = giong.map((_, i) => .05 * (Math.sin(PI2 * 330 * i / FS) + Math.sin(PI2 * 495 * i / FS) + .5 * rnd()) * (.6 + .4 * Math.cos(PI2 * 2 * i / FS))), nghi = new Float64Array(2 * FS);
+  const hat = new Float64Array(3 * (giong.length + nghi.length)); for (let k = 0; k < 3; k++) hat.set(giong, k * 11 * FS + 2 * FS); const loa = hat.map((_, i) => nhac[i % nhac.length] * .5), x = hat.map((s, i) => s + loa[i]);
+  const ra = bao => { const m = new Mic(FS), y = new Float64Array(x.length), L = new Float32Array(128), R = new Float32Array(128); m.set({ ...kieu('Mộc'), vang: 0, nhac: 1 }); for (let i = 0; i + 128 <= x.length; i += 128) { if (bao && i % 3072 === 0) m.nhac(db(nhac, .2, 1.2)); m.block(x.subarray(i, i + 128), L, R); y.set(L, i); } return y; }, a = ra(false), b = ra(true);
+  const lang = y => db(y, 22.8, 23.9), co = y => db(y, 25, 27); assert.ok(lang(b) < lang(a) - 4, `lúc nghỉ: ${lang(a).toFixed(1)} → ${lang(b).toFixed(1)}`); assert.ok(Math.abs(co(a) - co(b)) < 1.5, `đang hát: ${co(a).toFixed(1)} → ${co(b).toFixed(1)}`);
+});
