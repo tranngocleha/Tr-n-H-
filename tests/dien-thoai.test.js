@@ -49,7 +49,22 @@ test('loa máy tính bảng: giọng không bị trống kéo theo, phần dư�
 }));
 test('máy tính bảng: gọi đúng tên máy, YouTube nằm ngay dưới nút phát; YouTube lỗi thì luôn có đường khác', () => {
   const doc = f => fs.readFileSync(path.join(__dirname, '../android/java/vn/loaxin', f), 'utf8'), yt = doc('KhungYT.java'), loa = doc('Loa.java');
-  assert.match(loa, /smallestScreenWidthDp >= 600/); assert.match(html, /p\.bang = AND && S\.mode === 'small' && dev\?\.bang/); assert.match(html, /before\(\$\('ytBox'\)\)/);
+  assert.match(loa, /smallestScreenWidthDp >= 600/); assert.match(html, /p\.bang = !BANG \|\| S\.mode === 'phone' \? 0/); assert.match(html, /before\(\$\('ytBox'\)\)/);
   for (const k of ['onReceivedError', 'onReceivedHttpError', 'onReceivedSslError', 'onRenderProcessGone', 'Thử lại', 'Mở bằng app YouTube', 'getCurrentWebViewPackage']) assert.ok(yt.includes(k), k);
   assert.match(yt, /h\.cancel\(\)/); assert.doesNotMatch(yt, /\.proceed\(/); // không bao giờ bỏ qua lỗi bảo mật
+});
+test('máy tính bảng không ù bùng: trầm chỉ nâng vừa, bốn nấc Bass và nút “Ù, đục” vẫn khác nhau rõ', () => {
+  const lo = (n, them) => { const g = goi({ ...thongSo('small', n), cut: 220, bang: 1, ...them }); return [160, 200, 240].reduce((s, f) => s + tai(g, f), 0) / 3; }, cu = (n, them) => { const g = goi({ ...thongSo('small', n), cut: 220, ...them }); return [160, 200, 240].reduce((s, f) => s + tai(g, f), 0) / 3; };
+  for (const n of Object.keys(PRESETS)) if (!/Nguyên bản/.test(n)) { const g = goi({ ...thongSo('small', n), cut: 220, bang: 1 }), dinh = Math.max(...g.v.filter((v, i) => g.f[i] < 500)); assert.ok(dinh < 6, `${n} ${dinh}`); assert.ok(lo(n) <= cu(n) + .1, n); }
+  const nac = [0, .35, .7, 1].map(mega => lo('Tự động', { mega })); nac.forEach((v, i) => assert.ok(!i || v > nac[i - 1] + .6, nac.join())); assert.ok(nac[1] > 1.5, 'vẫn phải dày tiếng ' + nac[1]); assert.ok(nac[3] < 6, 'Cực đại cũng không bùng ' + nac[3]);
+  const p = thongSo('small', 'Tự động'); assert.ok(lo('Tự động', { eq2: p.eq2 - 1, eq3: p.eq3 - 1.5, eq4: p.eq4 - .5 }) < nac[1] - 1);
+  const t = thongSo('mix', 'Tự động'), a = goi(t), b = goi({ ...t, bang: 2 }); assert.ok(tai(b, 60) < tai(a, 60) - 3 && tai(b, 60) > 4); assert.deepEqual(b.mbc, a.mbc);
+});
+test('hình trên Android luôn chạy khi có nhạc: chưa có phổ thì tự đánh nhịp, có phổ thật thì theo nhạc', () => {
+  const src = html.match(/let thatLuc = 0[\s\S]*?\nfunction phoNhip[\s\S]*?\n\}/)[0];
+  const M = new Function(`let nat = null, AND = true, NB = 48; const audio = { paused: true }, S = { preset: 'Tự động' };${src};return { can: (n, t) => { nat = n; return canNhip(t); }, pho: phoNhip, nhac: v => audio.paused = !v };`)();
+  const im = { st: { apps: 1 }, hinh: false }, that = { ...im, hinh: true, b: Array(80).fill(-30) }, rong = { ...im, hinh: true, b: Array(80).fill(-92) };
+  assert.equal(M.can({ st: { apps: 0 } }, 1000), false, 'không có nhạc thì đứng yên'); assert.equal(M.can(im, 1500), false); assert.equal(M.can(im, 2100), true); assert.equal(M.can(rong, 2200), true, 'cho quyền rồi mà máy trả về im lặng');
+  assert.equal(M.can(that, 3000), false); assert.equal(M.can(rong, 9000), false, 'đoạn lặng của bài'); assert.equal(M.can(rong, 24000), true); M.nhac(true); assert.equal(M.can(im, 90000), false, 'file mở trong ứng dụng dùng phổ thật');
+  const tram = Array.from({ length: 120 }, (_, k) => M.pho(4, k * 20)); assert.ok(Math.max(...tram) - Math.min(...tram) > .25, 'phải nhún thấy rõ'); for (let i = 0; i < 48; i++) for (let t = 0; t < 4000; t += 37) { const v = M.pho(i, t); assert.ok(v >= 0 && v <= 1.2, v); }
 });

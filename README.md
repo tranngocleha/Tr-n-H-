@@ -79,6 +79,11 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 3.2: tablet hết ù bùng, hình luôn chạy
+
+- **Tiếng trên máy tính bảng:** bản 3.1 đẩy dải 130–220 Hz lên tới 9 dB nên loa tablet bị vang “bùng bùng”. Nay dải đó chỉ nâng khoảng 3 dB, giọng hát vẫn to rõ như 3.1, trống bật gọn hơn. Loa ngoài nối vào tablet cũng được giảm phần nâng trầm sâu. Bốn nấc **Bass** (Tắt, Vừa, Mạnh, Cực đại) và nút **Ù, đục** vẫn khác nhau rõ. Điện thoại, tai nghe và bản Windows giữ nguyên tiếng.
+- **Hình theo nhạc trên Android:** có nhạc là hình chạy. Khi chưa cho quyền, hoặc máy không cho đọc tiếng, hình tự đánh nhịp theo thể loại (không phải nhịp thật của bài). Bấm **Cho hình theo đúng nhịp nhạc** rồi chọn Cho phép thì hình theo đúng bài; nếu trước đó đã từ chối, nút này mở thẳng trang cài đặt quyền.
+
 ## Bản 3.1: bản riêng cho máy tính bảng, biết Bluetooth đã nối chưa
 
 ### Máy tính bảng

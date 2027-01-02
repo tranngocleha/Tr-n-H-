@@ -30,7 +30,7 @@ public final class ManHinh extends Activity {
     LinearLayout doc;
     KhungYT yt;
     private boolean thay, toan;
-    private long sapLuc = -60001;
+    private long sapLuc = -60001, hoiLuc;
     private ValueCallback<Uri[]> doiFile;
     private Consumer<Boolean> doiMicro;
 
@@ -165,13 +165,19 @@ public final class ManHinh extends Activity {
     void xinMicro(Consumer<Boolean> xong) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { xong.accept(true); return; }
         doiMicro = xong;
+        hoiLuc = SystemClock.elapsedRealtime();
         requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 3);
     }
 
     @Override
     public void onRequestPermissionsResult(int ma, String[] q, int[] kq) {
         if (ma != 3 || doiMicro == null) return;
-        doiMicro.accept(kq.length > 0 && kq[0] == PackageManager.PERMISSION_GRANTED);
+        boolean duoc = kq.length > 0 && kq[0] == PackageManager.PERMISSION_GRANTED;
+        if (!duoc && kq.length > 0 && SystemClock.elapsedRealtime() - hoiLuc < 400) { // Android không hỏi nữa vì đã từ chối trước đó: nút bấm sẽ như bị hỏng, nên đưa thẳng tới chỗ bật
+            Toast.makeText(this, "Máy đang chặn quyền này. Vào Quyền, chọn Micrô, rồi chọn Cho phép.", Toast.LENGTH_LONG).show();
+            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); } catch (RuntimeException ignored) { }
+        }
+        doiMicro.accept(duoc);
         doiMicro = null;
     }
 

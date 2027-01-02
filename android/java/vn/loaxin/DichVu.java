@@ -46,6 +46,7 @@ public final class DichVu extends Service {
     Trang trang;
     private AudioManager am;
     private Visualizer hinh;
+    private int imLang; // số lần liền nghe ra im lặng
     private boolean chay, hien, goc;
     private String kieu = "", thongBaoCu = "", loaCu = "";
     private int dem;
@@ -264,12 +265,17 @@ public final class DichVu extends Service {
         }
     }
 
+    /** Vừa được cấp quyền: mở ngay, đừng chờ tới lượt thử sau. */
+    void hinhNgay() { dem = 0; guiTrangThai(); }
+
     private void moHinh() {
         try {
             hinh = new Visualizer(0);
+            if (hinh.getEnabled()) hinh.setEnabled(false); // ứng dụng khác đang dùng chung thì phải tắt mới đổi cỡ được
             hinh.setCaptureSize(Math.min(1024, Visualizer.getCaptureSizeRange()[1]));
             hinh.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED);
             hinh.setEnabled(true);
+            imLang = 0;
         } catch (RuntimeException e) {
             Log.w("LoaXin", "không đọc được phổ", e);
             dungHinh();
@@ -286,7 +292,13 @@ public final class DichVu extends Service {
     private void pho(JSONObject o) throws JSONException {
         int n = hinh.getCaptureSize();
         byte[] x = new byte[n];
-        if (hinh.getFft(x) != Visualizer.SUCCESS) return;
+        boolean co = false;
+        if (hinh.getFft(x) == Visualizer.SUCCESS) for (int i = 2; i < n && !co; i++) co = x[i] != 0;
+        if (!co) { // có nhạc mà nghe ra im lặng: thường do đầu ra vừa đổi, gắn lại sau khoảng 5 giây
+            if (++imLang >= 100) { dungHinh(); moHinh(); }
+            return;
+        }
+        imLang = 0;
         double hz = hinh.getSamplingRate() / 1000. / n;
         JSONArray a = new JSONArray(), tb = new JSONArray(); // a: đỉnh từng dải, để vẽ; tb: năng lượng trung bình, để tự chỉnh Equalizer (Visualizer nghe tiếng trước khi chỉnh)
         for (int i = 0; i < 80; i++) {

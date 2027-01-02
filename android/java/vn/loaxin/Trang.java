@@ -214,7 +214,7 @@ final class Trang {
         public void hen(boolean co) { chinh.post(() -> dv.hen(co)); }
 
         @JavascriptInterface
-        public void choHinh() { chinh.post(() -> { if (ManHinh.dangMo != null) ManHinh.dangMo.xinMicro(ok -> dv.guiTrangThai()); }); }
+        public void choHinh() { chinh.post(() -> { if (ManHinh.dangMo != null) ManHinh.dangMo.xinMicro(ok -> dv.hinhNgay()); }); }
 
         @JavascriptInterface
         public void choNen() { chinh.post(() -> { if (ManHinh.dangMo != null) ManHinh.dangMo.xinChayNen(); }); }

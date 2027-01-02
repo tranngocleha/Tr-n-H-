@@ -161,7 +161,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 </section>
 <main class="amp">
   <header>
-    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>HinatechMusic <small id="ban">3.1</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
+    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>HinatechMusic <small id="ban">3.2</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
@@ -183,7 +183,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
       <div id="hinh" role="group" aria-label="Kiểu hình"></div>
       <div class="muc"><span>Trái</span><div class="bar"><i id="mL"></i></div><span>Phải</span><div class="bar"><i id="mR"></i></div></div>
       <button class="btn" id="toNut" title="Phím F, hoặc bấm đúp vào hình">Toàn màn hình</button>
-      <button class="btn" id="hinhMo" hidden>Cho hình chạy theo nhạc</button>
+      <button class="btn" id="hinhMo" hidden>Cho hình theo đúng nhịp nhạc</button>
       <div class="den" title="Sáng khi ứng dụng đang giữ cho loa không bị rè"><i id="mG"></i>Chống rè</div>
     </div>
   </section>
@@ -1016,6 +1016,9 @@ if (typeof registerProcessor === 'function') registerProcessor('mic-hay', class 
 const $ = id => document.getElementById(id), audio = $('audio');
 // Bản Windows (HinatechMusic.exe) gắn window.NATIVE: bộ máy gốc xử lý mọi âm thanh trên máy, trang này là bảng điều khiển.
 // Bản Android (HinatechMusic.apk) cũng vậy nhưng dùng bộ chỉnh âm có sẵn của Android, nối qua window.LoaAnd.
+// trình duyệt bên trong máy bản cũ thiếu vài lệnh vẽ: tự bù để hình không đứng yên
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+if (![].at) Object.defineProperty(Array.prototype, 'at', { value(i) { return this[i < 0 ? this.length + i : i]; }, writable: true, configurable: true });
 const NAT = window.NATIVE, AND = !!NAT?.and, BANG = AND && Math.min(screen.width, screen.height) >= 600, MAY = BANG ? 'máy tính bảng' : AND ? 'điện thoại' : 'Windows', MAYHOA = MAY[0].toUpperCase() + MAY.slice(1); let nat = null;
 const RIENG = ['vom', 'deep', 'virt', 'width', 'room', 'punch', 'air', 'feed', 'tiet']; // Android không cho làm các hiệu ứng này trên tiếng của ứng dụng khác, chỉ có khi phát file trong HinatechMusic
 const KNOBS = [ // tên, nhãn, max, đơn vị, nhóm, min, các mức chọn nhanh
@@ -1133,7 +1136,7 @@ function params() {
   if (S.preset !== 'Nguyên bản') (S.bu[noi()]?.v || []).forEach((v, i) => p['eq' + i] = Math.max(-12, Math.min(12, p['eq' + i] + v))); // bù chỗ loa hoặc tai nghe này phát lệch
   if (S.preset !== 'Nguyên bản' && !trial) for (const [k, n] of Object.entries(S.sua[noi()] || {})) for (const [d, v, lo, hi] of FIX[k]?.[1] || []) p[d] = Math.max(lo, Math.min(hi, p[d] + v * n)); // các nút sửa nhanh, nhớ riêng cho từng loa
   p.sub += 4 * nhoK; p.bass += 3 * nhoK; p.treble += 2 * nhoK;
-  p.thoang = S.preset === 'Nguyên bản' ? 0 : S.thoang / 100 * (1 - p.level); p.tach = 0; p.hat = hatP(); if (hatMo && !bypass && AND && audio.paused) { const h = hS(), c = chuaDb(); for (const [i, v] of [[0, h.tram], [1, h.tram], [2, h.tram * .7], [5, -.5 * c], [6, -c], [7, -.7 * c], [9, h.sang]]) p['eq' + i] = Math.max(-12, Math.min(12, p['eq' + i] + v)); } p.cut = S.cut[noi()] || (S.mode === 'small' && dev?.low) || 0; p.bang = AND && S.mode === 'small' && dev?.bang ? 1 : 0; // chưa thử loa thì theo loại máy
+  p.thoang = S.preset === 'Nguyên bản' ? 0 : S.thoang / 100 * (1 - p.level); p.tach = 0; p.hat = hatP(); if (hatMo && !bypass && AND && audio.paused) { const h = hS(), c = chuaDb(); for (const [i, v] of [[0, h.tram], [1, h.tram], [2, h.tram * .7], [5, -.5 * c], [6, -c], [7, -.7 * c], [9, h.sang]]) p['eq' + i] = Math.max(-12, Math.min(12, p['eq' + i] + v)); } p.cut = S.cut[noi()] || (S.mode === 'small' && dev?.low) || 0; p.bang = !BANG || S.mode === 'phone' ? 0 : S.mode === 'small' && dev?.bang ? 1 : S.mode === 'small' ? 0 : 2; // chưa thử loa thì theo loại máy
   p.vol = hush ? 0 : p.vol ** 2 * trialVol * henVol * (ka?.node ? kaS().nhac / 100 * (kaS().tu ? db2lin(-ka.ha) : 1) : hatMo && kaS().rieng ? kaS().nhac / 100 : 1); return p;
 }
 function curve(p, fs = ctx ? ctx.sampleRate : 48000) {
@@ -1204,17 +1207,19 @@ async function sendNative(p) {
 /* Android: đổi thông số sang bộ chỉnh âm của máy. Nó chỉ có: đường cong theo dải, nén 4 dải, và chặn theo độ to trung bình (không chặn theo đỉnh),
    nên mức chặn để thấp hơn bản đầy đủ và phần khuếch đại đưa vào trước bộ nén, đo trên nhạc thật để đỉnh gần như không vượt */
 function goi(p) {
+  // Chống ù bùng trên máy tính bảng: loa của nó, và loa ngoài nối vào nó, tự vang ở vùng trầm nên chỉ cần nâng một phần. Equalizer và các nút sửa nhanh giữ nguyên sức.
+  if (p.bang) { const [s, b, m] = p.bang === 1 ? [.4, .45, .35] : [.6, .7, .6]; p = { ...p, sub: Math.min(p.sub, p.sub * s), bass: Math.min(p.bass, p.bass * b), mega: p.mega * m }; }
   const fs = 48000, bin = fs / 2048, st = [...toneStages({ ...p, voice: p.voice + 2 * p.thoai }), ...(p.mode === 'small' ? smallHP(p) : [])].map(s => coef(...s, fs)), f = [], v = [];
   for (let a = 0, b = 1; ; a = b, b = Math.max(b + 1, Math.round(b * 1.16))) { // mỗi dải ít nhất một vạch phổ của máy, rộng dần khoảng 1/5 quãng tám
     const c = Math.min(20000, b * bin), m = Math.sqrt(Math.max(.6, a + .5) * Math.min(b + .5, 20000 / bin)) * bin;
     f.push(+c.toFixed(1)); v.push(+Math.max(-30, st.reduce((s, k) => s + magDb(k, m, fs), 0)).toFixed(2)); if (c >= 20000) break;
   }
   // loa máy tính bảng: cắt hẳn phần dưới tầm loa để màng không đập, tiếng không vỡ
-  if (p.bang) f.forEach((b, i) => { const c = i ? Math.sqrt(b * f[i - 1]) : b * .7; if (c < 130) v[i] = +Math.max(-30, v[i] - 24 * Math.log2(130 / c)).toFixed(2); });
+  if (p.bang === 1) f.forEach((b, i) => { const c = i ? Math.sqrt(b * f[i - 1]) : b * .7; if (c < 130) v[i] = +Math.max(-30, v[i] - 24 * Math.log2(130 / c)).toFixed(2); });
   const den = Math.min(1, p.level + .7 * Math.max(0, -p.rung)), manh = Math.max(0, p.rung), tho = (p.thoang || 0) * (1 - (p.phim || 0)) * Math.max(0, Math.min(1, (4 - p.amp) / 1.5)), ep = r => 1 + (r - 1) * (1 - .5 * tho) /* thoáng: nén nhẹ tay, đổi lại nhỏ hơn 3 dB */, g = 16 * Math.log10(p.amp) + 4 * den - 3 * tho, tm = -21 - 8 * den, rm = ep(1.35 + 1.2 * den);
   /* Loa máy tính bảng: trống bass do dải trầm riêng tự giữ, bộ chặn đỉnh chung chỉ bắt phần còn sót và nhả chậm,
      nhờ vậy giọng không bị trống kéo xuống theo và cả bài to rõ hơn. */
-  if (p.bang) { const r = ep(1.55 + den), t = -17 - 8 * den; return { f, v, mbc: [[330, 30, 150, ep(3.8 - .7 * manh), -16 + 2 * manh - 6 * den, 6, g + .3], [1000, 30, 150, r, t + 1, 10, g + .3], [4200, 30, 150, r, t, 10, g + .3], [20000, 15, 150, ep(1.7 + den), t - 8, 10, g + .3]],
+  if (p.bang === 1) { const r = ep(1.55 + den), t = -17 - 8 * den; return { f, v, mbc: [[330, 30, 150, ep(3.8 - .7 * manh), -16 + 2 * manh - 6 * den, 6, g + .3], [1000, 30, 150, r, t + 1, 10, g + .3], [4200, 30, 150, r, t, 10, g + .3], [20000, 15, 150, ep(1.7 + den), t - 8, 10, g + .3]],
     lim: [1.5, 180, 20, -9.5, +Math.max(-80, 20 * Math.log10(p.vol + 1e-4)).toFixed(1)] }; }
   return { f, v, mbc: [ // tần số trên, vào ms, nhả ms, tỉ lệ, ngưỡng dB, độ mềm dB, tăng dB
     [140, 40, 90, ep(2.5 - .7 * manh), -16 + 2 * manh - 6 * den, 6, g], [500, 30, 200, rm, tm + 2, 10, g], [4000, 30, 200, rm, tm, 10, g], [20000, 15, 200, rm, tm - 8, 10, g]],
@@ -1667,15 +1672,28 @@ const MAU = { // hai màu: phần trầm, phần cao
   'DJ / Vinahouse': ['#ff3d81', '#4de1ff'], 'EDM / Remix': ['#5b7cff', '#5ff0d0'], 'Rap / Hip-hop': ['#ff7a2f', '#ffe14d'], 'Rock': ['#ff4b3a', '#ffb199'], 'Acoustic': ['#d9a066', '#bfe3b4'], 'Cổ điển / không lời': ['#8fb0ff', '#f3e3c0'], 'Nghe khuya': ['#6f7fd6', '#b9c4ff'], phim: ['#3fa7ff', '#ffb15e'],
 };
 const mauNay = () => MAU[S.preset] || (laPhim(S.preset) ? MAU.phim : MAU['']);
-const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), it = matchMedia('(prefers-reduced-motion: reduce)');
+const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), it = AND ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)'); // Android: nhiều máy tắt hoạt ảnh để tiết kiệm pin, hình theo nhạc thì vẫn phải chạy
 // màu thứ ba: xoay sắc của màu trầm, để hình có chiều sâu thay vì một tông
 function xoay(c, d) { const M = Math.max(...c), m = Math.min(...c), k = M - m || 1; let h = M === c[0] ? (c[1] - c[2]) / k : M === c[1] ? 2 + (c[2] - c[0]) / k : 4 + (c[0] - c[1]) / k; h = (h * 60 + d + 720) % 360; return [0, 8, 4].map(n => { const t = (n + h / 30) % 12; return 255 * (.62 - .34 * Math.max(-1, Math.min(t - 3, 9 - t, 1))); }); }
 function baMau(m) { const [a, b] = m.map(rgb); return [a, b, xoay(a, a[2] > a[0] ? 48 : -40)]; }
 let raf, bins, mv = { l: 0, r: 0, g: 0 }, mau = baMau(MAU['']), pho = Array(NB).fill(0), dinh = Array(NB).fill(0), vet = [], top_ = .6, bassTB = 0, day = 0, luc = 0, vetAt = 0, danh = 0, danhAt = 0;
 const css = (c, a = 1) => `rgba(${c.map(Math.round)},${a})`, tron = t => { const x = Math.max(0, Math.min(1, t)) * 2, [p, q, f] = x < 1 ? [mau[2], mau[0], x] : [mau[0], mau[1], x - 1], c = p.map((v, i) => v + (q[i] - v) * f), tb = (c[0] + c[1] + c[2]) / 3; return c.map(v => Math.max(0, Math.min(255, tb + (v - tb) * 1.35))); }; // đi qua ba màu, giữ cho khỏi xám
 // phổ 0..1 đã làm mượt, tự co giãn theo độ to của bài để nhạc nhỏ vẫn thấy chuyển động
+// Android chỉ cho nghe phổ khi có quyền, và có máy cho quyền rồi vẫn trả về im lặng. Lúc đó hình tự đánh nhịp để không đứng yên khi nhạc đang phát.
+let thatLuc = 0, daThat = false;
+const NHIP = { 'DJ / Vinahouse': 136, 'EDM / Remix': 126, 'Rap / Hip-hop': 92, 'Rock': 120, 'Nhạc trẻ': 104, 'Nhạc cách mạng': 108, 'Bolero / nhạc vàng': 72, 'Dân ca': 76, 'Cải lương / vọng cổ': 66, 'Acoustic': 84, 'Cổ điển / không lời': 70, 'Nghe khuya': 64 };
+function canNhip(t) { // có nhạc mà không có phổ thật
+  if (!AND || !audio.paused || !nat?.st.apps) { thatLuc = t; return false; }
+  if (nat.b && Math.max(...nat.b) > -85) { thatLuc = t; daThat = true; return false; }
+  return t - thatLuc > (daThat && nat.hinh ? 20000 : 1000); // đã từng nghe được thì đây là đoạn lặng của bài
+}
+function phoNhip(i, t) { // trống trầm ở phách, trống con ở phách chẵn, giai điệu trôi chậm
+  const x = i / NB, p = t / 60000 * (NHIP[S.preset] || 100), s = t / 1000, o = (c, r) => Math.exp(-(((x - c) / r) ** 2)), tr = Math.exp(-5 * (p % 1)), con = (p | 0) % 2 ? Math.exp(-7 * (p % 1)) : 0, nua = Math.exp(-9 * (p * 2 % 1));
+  return Math.max(.3, .36 + .5 * tr * o(.08, .13) + .3 * con * o(.5, .2) + .2 * nua * o(.88, .12) + .2 * o(.42 + .16 * Math.sin(s * .9), .1) * (.6 + .4 * Math.sin(s * 2.3)) + .07 * Math.sin(i * 1.7 + s * 3.1) * Math.sin(i * .6 - s * 2.2));
+}
 function docPho(dt) {
-  const live = NAT && audio.paused, raw = pho.map((_, i) => {
+  const t = performance.now(), gia = canNhip(t), live = NAT && audio.paused, raw = pho.map((_, i) => {
+    if (gia) return phoNhip(i, t);
     const a0 = 32 * 500 ** (i / NB), b0 = 32 * 500 ** ((i + 1) / NB), tilt = i / NB * 14; let m = -200;
     if (live) { if (nat?.b) { const n = nat.b.length, p = f => Math.log(f / 20) / Math.log(1000) * n, a = p(a0), b = p(b0); for (let j = a | 0; j <= b && j < n; j++) m = Math.max(m, nat.b[j]); } }
     else if (tap) { if (!i) { bins ||= new Float32Array(tap.frequencyBinCount); tap.getFloatFrequencyData(bins); } const hz = ctx.sampleRate / tap.fftSize; for (let j = Math.round(a0 / hz); j <= Math.max(Math.round(a0 / hz), b0 / hz) && j < bins.length; j++) m = Math.max(m, bins[j]); }
@@ -1799,7 +1817,7 @@ for (const b of $('presets').children) { const n = b.dataset.n, m = n === 'Xem p
 new IntersectionObserver(e => eqThay = e.at(-1).isIntersecting).observe($('eqHop'));
 function draw(at = performance.now()) {
   cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
-  const dt = Math.min(.1, Math.max(.001, (at - veAt) / 1000)); if (at - veAt < 100) { cham += ((at - veAt > 26 ? 1 : 0) - cham) * Math.min(1, dt / 3); if (cham > .8 && netMax > (dangToan() ? .7 : 1)) { netMax = netMax > 1 ? 1 : .7; cham = 0; } } veAt = at; const [w, h] = khung(cv, g), k = 1 - Math.exp(-dt / .4);
+  const dt = Math.min(.1, Math.max(.001, (at - veAt) / 1000)); if (at - veAt < 100) { cham += ((at - veAt > 26 ? 1 : 0) - cham) * Math.min(1, dt / 3); if (cham > .8 && netMax > (AND || dangToan() ? .7 : 1)) { netMax = netMax > 1 ? 1 : .7; cham = 0; } } veAt = at; const [w, h] = khung(cv, g), k = 1 - Math.exp(-dt / .4);
   baMau(mauNay()).forEach((c, i) => { mau[i] = mau[i].map((v, j) => v + (c[j] - v) * k); });
   docPho(dt); if (at - vetAt > 32) { vetAt = at; vet.unshift([...pho]); vet.length = Math.min(vet.length, 44); }
   veHinh(w, h, at / 1000, dt);
