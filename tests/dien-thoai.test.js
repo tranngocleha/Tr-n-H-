@@ -41,3 +41,15 @@ test('Thoáng: phần nén của điện thoại nhẹ tay hơn, không đẩy t
   if (n === 'Tự động') assert.ok(b.mbc[0][3] < a.mbc[0][3] - .5 && b.mbc[0][6] < a.mbc[0][6] - 1);
 }));
 test('“Nguyên bản” tắt hẳn bộ chỉnh âm, mọi thể loại khác thì bật', () => moi((m, n) => assert.equal(phang(thongSo(m, n)), n === 'Nguyên bản', m + n)));
+test('loa máy tính bảng: giọng không bị trống kéo theo, phần dưới tầm loa được cắt, điện thoại giữ nguyên', () => moi((m, n) => {
+  if (m !== 'small') return; const p = thongSo(m, n), a = goi(p), b = goi({ ...p, cut: 220, bang: 1 }), so = [...b.f, ...b.v, ...b.mbc.flat(), ...b.lim];
+  assert.ok(so.every(Number.isFinite), n); assert.deepEqual(b.f, a.f); assert.deepEqual(goi({ ...p, bang: 0 }), a);
+  assert.deepEqual(b.mbc.map(x => x[0]), [330, 1000, 4200, 20000]); assert.ok(b.mbc.every(x => x[1] > 0 && x[2] > x[1] && x[3] >= 1 && x[3] <= 50 && x[4] < 0));
+  assert.ok(b.mbc[0][3] > b.mbc[1][3], 'dải trầm tự giữ phần của nó'); assert.ok(b.lim[4] === a.lim[4] && b.lim[0] < 3 && b.lim[3] > a.lim[3]); assert.ok(tai(b, 60) <= -18 && tai(b, 60) <= tai(a, 60), `${n} ${tai(b, 60)} ${tai(a, 60)}`);
+}));
+test('máy tính bảng: gọi đúng tên máy, YouTube nằm ngay dưới nút phát; YouTube lỗi thì luôn có đường khác', () => {
+  const doc = f => fs.readFileSync(path.join(__dirname, '../android/java/vn/loaxin', f), 'utf8'), yt = doc('KhungYT.java'), loa = doc('Loa.java');
+  assert.match(loa, /smallestScreenWidthDp >= 600/); assert.match(html, /p\.bang = AND && S\.mode === 'small' && dev\?\.bang/); assert.match(html, /before\(\$\('ytBox'\)\)/);
+  for (const k of ['onReceivedError', 'onReceivedHttpError', 'onReceivedSslError', 'onRenderProcessGone', 'Thử lại', 'Mở bằng app YouTube', 'getCurrentWebViewPackage']) assert.ok(yt.includes(k), k);
+  assert.match(yt, /h\.cancel\(\)/); assert.doesNotMatch(yt, /\.proceed\(/); // không bao giờ bỏ qua lỗi bảo mật
+});

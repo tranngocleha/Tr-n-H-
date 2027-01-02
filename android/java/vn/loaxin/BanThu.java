@@ -34,7 +34,7 @@ final class BanThu {
                 v.put(MediaStore.Audio.Media.IS_PENDING, 1);
                 uri = c.getContentResolver().insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
                 ra = c.getContentResolver().openOutputStream(uri);
-                noi = "thư mục Music/HinatechMusic của điện thoại";
+                noi = "thư mục Music/HinatechMusic của máy";
             } else {
                 File f = new File(c.getExternalFilesDir(Environment.DIRECTORY_MUSIC), new File(ten).getName());
                 uri = null;

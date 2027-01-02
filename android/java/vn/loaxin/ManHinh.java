@@ -11,12 +11,15 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 
 import java.util.function.Consumer;
 
@@ -27,6 +30,7 @@ public final class ManHinh extends Activity {
     LinearLayout doc;
     KhungYT yt;
     private boolean thay, toan;
+    private long sapLuc = -60001;
     private ValueCallback<Uri[]> doiFile;
     private Consumer<Boolean> doiMicro;
 
@@ -91,9 +95,36 @@ public final class ManHinh extends Activity {
     }
 
     void xemYT(String link) {
-        if (yt == null) yt = new KhungYT(this);
-        yt.mo(link);
+        try {
+            if (yt == null) yt = new KhungYT(this);
+            yt.mo(link);
+        } catch (RuntimeException e) { // máy không dựng được trình duyệt bên trong
+            Log.w("LoaXin", "không dựng được khung YouTube", e);
+            moNgoai(link);
+            return;
+        }
         if (DichVu.may != null) DichVu.may.guiTrangThai();
+    }
+
+    /** Trang YouTube sập vì máy thiếu bộ nhớ: tự mở lại một lần, vẫn sập thì nói rõ và đưa nút mở bằng app. */
+    void ytSap(String link) {
+        dongYT();
+        boolean lai = SystemClock.elapsedRealtime() - sapLuc > 60000;
+        sapLuc = SystemClock.elapsedRealtime();
+        new Handler(getMainLooper()).postDelayed(() -> {
+            if (isDestroyed() || yt != null) return;
+            xemYT(link);
+            if (!lai && yt != null) yt.hong("Máy không đủ bộ nhớ để mở YouTube trong khung này. Hãy tắt bớt ứng dụng rồi bấm Thử lại, hoặc mở bằng app YouTube. Tiếng vẫn được HinatechMusic chỉnh.", "sập hai lần");
+        }, 800);
+    }
+
+    /** Mở bằng app YouTube của máy, không có thì bằng trình duyệt. */
+    void moNgoai(String link) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException e) {
+            Toast.makeText(this, "Máy chưa có app YouTube hay trình duyệt nào để mở.", Toast.LENGTH_LONG).show();
+        }
     }
 
     void dongYT() {

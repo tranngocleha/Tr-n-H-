@@ -71,6 +71,7 @@ type server struct {
 	eng   *engine
 	yt    *youtube
 	ten   *tenBai
+	bt    blue
 	ghi   *ghiAm
 	file  string
 	mu    sync.Mutex
@@ -150,7 +151,7 @@ func (s *server) events(rw http.ResponseWriter, r *http.Request) {
 	}()
 	for {
 		st, m, auto, mix, bands, vao := s.eng.snapshot()
-		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "hat": mix, "b": bands, "v": vao, "dev": s.eng.device(), "vol": s.eng.volume(), "yt": s.yt.state(), "bai": s.ten.state(), "ghi": s.ghi.state()})
+		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "hat": mix, "b": bands, "v": vao, "dev": s.eng.device(), "vol": s.eng.volume(), "yt": s.yt.state(), "bai": s.ten.state(), "bt": s.bt.state(), "ghi": s.ghi.state()})
 		if _, err := fmt.Fprintf(rw, "data: %s\n\n", b); err != nil || http.NewResponseController(rw).Flush() != nil {
 			return
 		}
@@ -243,7 +244,7 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("HinatechMusic 3.0, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("HinatechMusic 3.1, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}
@@ -269,11 +270,13 @@ func machine() {
 	mux.HandleFunc("POST "+root+"bye", func(http.ResponseWriter, *http.Request) { srv.mu.Lock(); srv.bye = true; srv.mu.Unlock() })
 	mux.HandleFunc("POST "+root+"youtube", tube.handle)
 	mux.HandleFunc("POST "+root+"nhac", srv.ten.nhac)
+	mux.HandleFunc("POST "+root+"caidat", moCaiDat)
 	mux.HandleFunc("POST "+root+"ghi", srv.ghi.handle)
 	mux.HandleFunc("GET "+root+"ghi.wav", srv.ghi.nghe)
 	go http.Serve(ln, mux)
 	go tube.watch()
 	go srv.ten.canh()
+	go srv.bt.canh(srv.ten.docSong)
 	link := "http://" + ln.Addr().String() + root
 
 	go eng.run()

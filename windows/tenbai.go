@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -266,13 +267,30 @@ func tenMain() {
 	if err := combase.NewProc("RoInitialize").Find(); err != nil {
 		loi("Windows quá cũ", err)
 	}
-	combase.NewProc("RoInitialize").Call(1) // nhiều luồng
-	ten, _ := windows.UTF16FromString("Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager")
-	var h uintptr
-	taoChuoi.Call(uintptr(unsafe.Pointer(&ten[0])), uintptr(len(ten)-1), uintptr(unsafe.Pointer(&h)))
-	var nha *com
-	if r, _, _ := combase.NewProc("RoGetActivationFactory").Call(h, uintptr(unsafe.Pointer(&iidQuanLy)), uintptr(unsafe.Pointer(&nha))); int32(r) < 0 || nha == nil {
-		loi("Windows không có bảng điều khiển nhạc", fmt.Sprintf("mã 0x%08X", uint32(r)))
+	combase.NewProc("RoInitialize").Call(1)                       // nhiều luồng
+	dai, err := nhaMay("Windows.Devices.Radios.Radio", &iidRadio) // Bluetooth bật hay tắt
+	if err != nil {
+		fmt.Println("không hỏi được Bluetooth", err)
+	}
+	song := -1
+	hoiSong := func() {
+		if dai == nil {
+			return
+		}
+		s, err := docSong(dai)
+		if err != nil {
+			fmt.Println("không hỏi được Bluetooth", err)
+			dai = nil
+		}
+		if s != song {
+			song = s
+			fmt.Println("song", s)
+		}
+	}
+	hoiSong()
+	nha, err := nhaMay("Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager", &iidQuanLy)
+	if err != nil {
+		loi("Windows không có bảng điều khiển nhạc", err)
 	}
 	viec, err := nha.lay(6) // RequestAsync
 	if err != nil {
@@ -284,7 +302,10 @@ func tenMain() {
 	}
 	fmt.Println("san")
 	cu, nghi := bai{}, time.Duration(0)
-	for hong := 0; ; {
+	for hong, lan := 0, 1; ; lan++ {
+		if lan%3 == 0 {
+			hoiSong()
+		}
 		select {
 		case v := <-viecMoi:
 			raLenh(ql, v)
@@ -314,7 +335,12 @@ type tenBai struct {
 	mu sync.Mutex
 	b  *bai
 	in io.Writer
+
+	song int // bộ Bluetooth: xem loa.SongBat
 }
+
+func (t *tenBai) datSong(s int) { t.mu.Lock(); t.song = s; t.mu.Unlock() }
+func (t *tenBai) docSong() int  { t.mu.Lock(); defer t.mu.Unlock(); return t.song }
 
 // nhac nhận lệnh từ ba nút điều khiển và đồng hồ hẹn giờ.
 func (t *tenBai) nhac(rw http.ResponseWriter, r *http.Request) {
@@ -362,6 +388,9 @@ func (t *tenBai) canh() {
 				} else {
 					t.dat(nil)
 				}
+			} else if s, ok := strings.CutPrefix(sc.Text(), "song "); ok {
+				n, _ := strconv.Atoi(s)
+				t.datSong(n)
 			} else {
 				log.Print("tên bài: ", sc.Text())
 			}
@@ -372,6 +401,7 @@ func (t *tenBai) canh() {
 		err := c.Wait()
 		in.Close()
 		t.dat(nil)
+		t.datSong(0)
 		log.Print("tên bài: dừng, ", err)
 		if c.ProcessState.ExitCode() == 3 && time.Since(bat) < 3*time.Second { // máy không có chức năng này
 			return

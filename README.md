@@ -43,7 +43,7 @@ Tự đóng gói lại (cần Go): `sh windows/build.sh`. Kiểm thử: `cd wind
 
 Mở HinatechMusic một lần là nhạc từ YouTube, Spotify, Zalo, TikTok... trên điện thoại đều được chỉnh. Tắt màn hình, chuyển ứng dụng hay vuốt bỏ cửa sổ thì vẫn chạy; thông báo nhỏ trên thanh trạng thái có nút **Nghe tiếng gốc** và **Tắt hẳn**. Cần Android 9 trở lên.
 
-**Cài đặt:** mở `HinatechMusic.apk` trên điện thoại, cho phép "Cài ứng dụng không rõ nguồn gốc" cho trình duyệt đang dùng. Play Protect có thể cảnh báo vì ứng dụng không nằm trên CH Play: chọn **Thông tin chi tiết** rồi **Vẫn cài đặt**.
+**Cài đặt:** mở `HinatechMusic.apk` trên điện thoại hoặc máy tính bảng, cho phép "Cài ứng dụng không rõ nguồn gốc" cho trình duyệt đang dùng. Play Protect có thể cảnh báo vì ứng dụng không nằm trên CH Play: chọn **Thông tin chi tiết** rồi **Vẫn cài đặt**.
 
 **Để không bị máy tự tắt:** bấm **Cho phép chạy ngầm** trong ứng dụng. Xiaomi, Oppo, Vivo, Realme cần thêm: Thông tin ứng dụng, Pin, chọn Không hạn chế.
 
@@ -78,6 +78,24 @@ Mở một bài bạn thuộc rồi bấm **Chỉnh theo tai bạn**. Ứng dụ
 Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, **Chói, mệt tai**, **Rè**, **Khác tiếng gốc ít quá**. Mỗi lần bấm chỉnh thêm một nấc (tối đa 5) và nghe được ngay. Ứng dụng nhớ riêng cho từng loa, từng tai nghe. **Bỏ chỉnh** để quay lại như đầu.
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
+
+## Bản 3.1: bản riêng cho máy tính bảng, biết Bluetooth đã nối chưa
+
+### Máy tính bảng
+
+- **Tiếng:** ứng dụng tự nhận ra máy tính bảng (màn hình rộng từ 600 dp) và chỉnh riêng cho loa của nó. Trống bass có dải riêng tự giữ, nên không còn kéo giọng hát nhỏ xuống theo; phần trầm dưới tầm loa được cắt để loa khỏi rè. Đo trên bảy bài mẫu, mô phỏng đúng bộ chỉnh âm của Android: lời hát to hơn khoảng 1 dB (bài vinahouse gần 3 dB), độ “nhún” của giọng giảm hơn một nửa. Điện thoại, tai nghe và loa ngoài giữ nguyên như cũ.
+- **YouTube:** ô tìm YouTube nằm ngay dưới nút phát, mở ứng dụng là thấy. Khung YouTube không mở được thì nói rõ vì sao (mất mạng, sai ngày giờ, Android System WebView quá cũ, thiếu bộ nhớ) kèm nút **Thử lại** và **Mở bằng app YouTube**; xem bằng app YouTube thì tiếng vẫn được chỉnh.
+
+### Bluetooth
+
+Dưới hàng thẻ có một dòng báo Bluetooth, thấy được ở mọi thẻ:
+
+- **Đã nối, nhạc đang ra đó:** hiện màu xanh kèm tên loa, tai nghe hoặc mic.
+- **Đã nối nhưng nhạc ra chỗ khác:** hiện màu vàng, có nút **Chọn nơi phát** mở cài đặt âm thanh.
+- **Chưa nối** hoặc **đang tắt:** có nút mở thẳng trang Bluetooth của máy.
+- **Vừa nối hoặc vừa ngắt:** dòng này đổi màu vài giây để dễ thấy.
+
+Thẻ **Hát karaoke** cũng cho biết nhạc đã ra loa của mic chưa. Ứng dụng chỉ đọc tình trạng, không tự nối hay ngắt thiết bị nào. Mic dùng đầu thu cắm USB không phải Bluetooth nên không hiện ở dòng này. Trình duyệt không cho trang web biết việc này, nên chỉ bản Windows và Android mới có.
 
 ## Bản 3.0: đổi tên HinatechMusic, karaoke có Phòng mix
 

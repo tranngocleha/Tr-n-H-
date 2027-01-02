@@ -86,7 +86,7 @@ h3{color:var(--ink-2)}
 #presets .btn[aria-pressed=true]{background:linear-gradient(140deg,var(--a),var(--b)) border-box;color:var(--den);font-weight:700;box-shadow:0 8px 28px color-mix(in srgb,var(--a) 45%,#0000)}#presets .btn[aria-pressed=true] svg{stroke:var(--den)}
 #nhun{position:absolute;right:12px;top:12px;height:26px;display:flex;gap:3px;align-items:flex-end}#nhun i{width:5px;height:26px;border-radius:2px;background:var(--den);transform:scaleY(.15);transform-origin:bottom;will-change:transform}
 #about{font-size:16px;color:var(--ink);margin-top:14px}#autoNote{margin-top:2px;min-height:1.45em}#canBox{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}#devNote .btn{margin-left:10px}
-#filmBox,#ca,#thuBox,#tt{margin-top:14px;padding:16px;border:1px solid var(--c1);border-radius:16px;background:#0003}#filmBox h3{margin:0 0 10px;color:var(--ink)}#kinds{margin-bottom:14px}#ca p,#thuBox p,#tt p{margin:0}#ca .row,#thuBox .row,#tt .row{margin-top:10px}#thuHet{min-height:52px;flex:1 1 200px}#volNote{font-size:16px;margin:8px 0 0}#ca [data-c]{min-height:48px;flex:1 1 90px}#devNote{font-size:16px;margin:12px 0 0}#devNote:empty{display:none}
+#filmBox,#ca,#thuBox,#tt{margin-top:14px;padding:16px;border:1px solid var(--c1);border-radius:16px;background:#0003}#filmBox h3{margin:0 0 10px;color:var(--ink)}#kinds{margin-bottom:14px}#ca p,#thuBox p,#tt p{margin:0}#ca .row,#thuBox .row,#tt .row{margin-top:10px}#thuHet{min-height:52px;flex:1 1 200px}#volNote{font-size:16px;margin:8px 0 0}#bt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:8px 16px;min-height:48px;border:1px solid #ffffff1a;border-radius:16px;background:#12151ccc;font-size:16px;color:var(--ink-2);transition:border-color .4s,background .4s}#bt[hidden]{display:none}#bt svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}#bt span{flex:1 1 200px;color:var(--ink);line-height:1.4}#bt.ok{border-color:#4fe0a066}#bt.ok svg{color:#4fe0a0}#bt.khac{border-color:#ffd16666}#bt.khac svg{color:#ffd166}#bt.moi{background:#1f3a30}#bt.mat{background:#3d2a1c}#bt .btn{min-height:44px;color:var(--ink)}#kaBt{margin:10px 0 0}#ca [data-c]{min-height:48px;flex:1 1 90px}#devNote{font-size:16px;margin:12px 0 0}#devNote:empty{display:none}
 .fix{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}.fix .btn{min-height:56px;font-size:16px}#fixNote,#kaFixNote{font-size:16px;margin:12px 0 0}#fixNote .btn,#kaFixNote .btn{margin-left:10px}#tuDong{margin-top:18px}#henBox{padding-bottom:4px}#ttDone{margin-top:8px}#ttDone:empty{display:none}#ttDone button{margin-left:8px}
 .hint{color:var(--ink-2);font-size:14px;margin:8px 0 0;max-width:75ch}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:4px 44px;margin-top:16px;align-items:start}
@@ -135,7 +135,7 @@ body.drop .amp{outline:4px dashed var(--c1);outline-offset:8px;border-radius:22p
 .xem #phongHai{grid-template-columns:1fr}@media(max-width:820px){#phongHai{grid-template-columns:1fr}#phong canvas{height:290px}#kaTach{margin-left:0}#hatMo{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .and #hinhMo{background:#ffffff1c;border-color:#ffffff40;color:#fff}
-.and .muc,.and .den{display:none}
+.and .muc,.and .den{display:none}body.bang:not(.toan) .glass{height:250px}
 .xem{--cot:430px;padding:0 0 0 calc(100% - var(--cot))}.xem.to{--cot:0px}.xem.to .amp{visibility:hidden}
 #ytKhung{position:fixed;inset:0 var(--cot) 0 0;z-index:2;display:flex;flex-direction:column;background:#0b0c10}
 #ytThanh{display:flex;gap:8px;align-items:center;padding:8px;background:var(--o)}#ytThanh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3efe8;padding:0 6px}
@@ -161,7 +161,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 </section>
 <main class="amp">
   <header>
-    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>HinatechMusic <small id="ban">3.0</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
+    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>HinatechMusic <small id="ban">3.1</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
@@ -173,6 +173,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
     <button data-t="am"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v9M6 17v3M12 4v3M12 11v9M18 4v11M18 19v1M4 15h4M10 9h4M16 17h4"/></svg><span>Chỉnh âm</span></button>
     <button data-t="loa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5"/><circle cx="12" cy="14.5" r="3"/><path d="M12 7h.01"/></svg><span>Loa, tai nghe</span></button>
   </nav>
+  <div id="bt" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5 17 16.5 12 21V3l5 4.5L6.5 16.5"/></svg><span></span><button class="btn" hidden></button></div>
   <p id="msg" role="status" hidden></p>
 
   <section class="glass" aria-label="Màn hình">
@@ -263,6 +264,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
   </section>
   <section class="block" data-the="hat" id="kaBox">
     <div class="row"><h2 style="margin-right:auto">Mic của bạn</h2><div class="seg" id="kaLoaiMic" role="group" aria-label="Cách nối mic"><button data-r="0">Mic cắm vào máy</button><button data-r="1">Mic có loa riêng</button></div><button class="btn main" id="kaMo">Bật mic</button></div>
+    <p class="hint" id="kaBt" hidden></p>
     <p id="kaTT" hidden><span id="kaMuc" aria-hidden="true"><i></i></span><b></b></p>
     <div id="kaMicBox" hidden><h3>Hát vào mic nào?</h3><div class="row" id="kaMic" role="group" aria-label="Chọn mic"></div></div>
     <p class="hint" id="kaNote" role="status"></p>
@@ -1014,7 +1016,7 @@ if (typeof registerProcessor === 'function') registerProcessor('mic-hay', class 
 const $ = id => document.getElementById(id), audio = $('audio');
 // Bản Windows (HinatechMusic.exe) gắn window.NATIVE: bộ máy gốc xử lý mọi âm thanh trên máy, trang này là bảng điều khiển.
 // Bản Android (HinatechMusic.apk) cũng vậy nhưng dùng bộ chỉnh âm có sẵn của Android, nối qua window.LoaAnd.
-const NAT = window.NATIVE, AND = !!NAT?.and, MAY = AND ? 'điện thoại' : 'Windows'; let nat = null;
+const NAT = window.NATIVE, AND = !!NAT?.and, BANG = AND && Math.min(screen.width, screen.height) >= 600, MAY = BANG ? 'máy tính bảng' : AND ? 'điện thoại' : 'Windows', MAYHOA = MAY[0].toUpperCase() + MAY.slice(1); let nat = null;
 const RIENG = ['vom', 'deep', 'virt', 'width', 'room', 'punch', 'air', 'feed', 'tiet']; // Android không cho làm các hiệu ứng này trên tiếng của ứng dụng khác, chỉ có khi phát file trong HinatechMusic
 const KNOBS = [ // tên, nhãn, max, đơn vị, nhóm, min, các mức chọn nhanh
   ['amp', 'Khuếch đại', 500, '%', 'boost', 100, [['100%', 100], ['200%', 200], ['300%', 300], ['500%', 500]]],
@@ -1081,7 +1083,7 @@ const ABOUT = {
 };
 const AND_HINT = {
   phone: 'Tai nghe phát được tiếng trầm rất sâu, nên sub được đẩy thẳng.',
-  small: 'Loa điện thoại không phát nổi tiếng trầm sâu. Ứng dụng bỏ phần đó cho loa đỡ rè, rồi dồn sức vào dải trầm mà loa phát được để tiếng dày hơn.',
+  small: 'Loa trong máy không phát nổi tiếng trầm sâu. Ứng dụng bỏ phần đó cho loa đỡ rè, rồi dồn sức vào dải trầm mà loa phát được để tiếng dày hơn.',
   mix: 'Đẩy trầm ở mức hợp với cả loa có sub lẫn loa không có sub.',
 };
 const MODES = {
@@ -1131,7 +1133,7 @@ function params() {
   if (S.preset !== 'Nguyên bản') (S.bu[noi()]?.v || []).forEach((v, i) => p['eq' + i] = Math.max(-12, Math.min(12, p['eq' + i] + v))); // bù chỗ loa hoặc tai nghe này phát lệch
   if (S.preset !== 'Nguyên bản' && !trial) for (const [k, n] of Object.entries(S.sua[noi()] || {})) for (const [d, v, lo, hi] of FIX[k]?.[1] || []) p[d] = Math.max(lo, Math.min(hi, p[d] + v * n)); // các nút sửa nhanh, nhớ riêng cho từng loa
   p.sub += 4 * nhoK; p.bass += 3 * nhoK; p.treble += 2 * nhoK;
-  p.thoang = S.preset === 'Nguyên bản' ? 0 : S.thoang / 100 * (1 - p.level); p.tach = 0; p.hat = hatP(); if (hatMo && !bypass && AND && audio.paused) { const h = hS(), c = chuaDb(); for (const [i, v] of [[0, h.tram], [1, h.tram], [2, h.tram * .7], [5, -.5 * c], [6, -c], [7, -.7 * c], [9, h.sang]]) p['eq' + i] = Math.max(-12, Math.min(12, p['eq' + i] + v)); } p.cut = S.cut[noi()] || (S.mode === 'small' && dev?.low) || 0; // chưa thử loa thì theo loại máy
+  p.thoang = S.preset === 'Nguyên bản' ? 0 : S.thoang / 100 * (1 - p.level); p.tach = 0; p.hat = hatP(); if (hatMo && !bypass && AND && audio.paused) { const h = hS(), c = chuaDb(); for (const [i, v] of [[0, h.tram], [1, h.tram], [2, h.tram * .7], [5, -.5 * c], [6, -c], [7, -.7 * c], [9, h.sang]]) p['eq' + i] = Math.max(-12, Math.min(12, p['eq' + i] + v)); } p.cut = S.cut[noi()] || (S.mode === 'small' && dev?.low) || 0; p.bang = AND && S.mode === 'small' && dev?.bang ? 1 : 0; // chưa thử loa thì theo loại máy
   p.vol = hush ? 0 : p.vol ** 2 * trialVol * henVol * (ka?.node ? kaS().nhac / 100 * (kaS().tu ? db2lin(-ka.ha) : 1) : hatMo && kaS().rieng ? kaS().nhac / 100 : 1); return p;
 }
 function curve(p, fs = ctx ? ctx.sampleRate : 48000) {
@@ -1207,7 +1209,13 @@ function goi(p) {
     const c = Math.min(20000, b * bin), m = Math.sqrt(Math.max(.6, a + .5) * Math.min(b + .5, 20000 / bin)) * bin;
     f.push(+c.toFixed(1)); v.push(+Math.max(-30, st.reduce((s, k) => s + magDb(k, m, fs), 0)).toFixed(2)); if (c >= 20000) break;
   }
+  // loa máy tính bảng: cắt hẳn phần dưới tầm loa để màng không đập, tiếng không vỡ
+  if (p.bang) f.forEach((b, i) => { const c = i ? Math.sqrt(b * f[i - 1]) : b * .7; if (c < 130) v[i] = +Math.max(-30, v[i] - 24 * Math.log2(130 / c)).toFixed(2); });
   const den = Math.min(1, p.level + .7 * Math.max(0, -p.rung)), manh = Math.max(0, p.rung), tho = (p.thoang || 0) * (1 - (p.phim || 0)) * Math.max(0, Math.min(1, (4 - p.amp) / 1.5)), ep = r => 1 + (r - 1) * (1 - .5 * tho) /* thoáng: nén nhẹ tay, đổi lại nhỏ hơn 3 dB */, g = 16 * Math.log10(p.amp) + 4 * den - 3 * tho, tm = -21 - 8 * den, rm = ep(1.35 + 1.2 * den);
+  /* Loa máy tính bảng: trống bass do dải trầm riêng tự giữ, bộ chặn đỉnh chung chỉ bắt phần còn sót và nhả chậm,
+     nhờ vậy giọng không bị trống kéo xuống theo và cả bài to rõ hơn. */
+  if (p.bang) { const r = ep(1.55 + den), t = -17 - 8 * den; return { f, v, mbc: [[330, 30, 150, ep(3.8 - .7 * manh), -16 + 2 * manh - 6 * den, 6, g + .3], [1000, 30, 150, r, t + 1, 10, g + .3], [4200, 30, 150, r, t, 10, g + .3], [20000, 15, 150, ep(1.7 + den), t - 8, 10, g + .3]],
+    lim: [1.5, 180, 20, -9.5, +Math.max(-80, 20 * Math.log10(p.vol + 1e-4)).toFixed(1)] }; }
   return { f, v, mbc: [ // tần số trên, vào ms, nhả ms, tỉ lệ, ngưỡng dB, độ mềm dB, tăng dB
     [140, 40, 90, ep(2.5 - .7 * manh), -16 + 2 * manh - 6 * den, 6, g], [500, 30, 200, rm, tm + 2, 10, g], [4000, 30, 200, rm, tm, 10, g], [20000, 15, 200, rm, tm - 8, 10, g]],
     lim: [15, 110, 20, -11, +Math.max(-80, 20 * Math.log10(p.vol + 1e-4)).toFixed(1)] };
@@ -1577,7 +1585,7 @@ function judge(x, fs) {
 $('mic').onclick = async () => {
   if (measuring) return; if (ka) kaTat(); if (ca) caEnd(); if (thu) thuEnd(); if (tt) ttEnd();
   const note = t => $('devNote').textContent = t; let mic, own, src, rec, res, err = '';
-  measuring = true; $('mic').disabled = true; note(`${AND ? 'Điện thoại' : MAY} sẽ hỏi quyền dùng micro, hãy bấm Cho phép. Tiếng thu chỉ dùng để đo, không lưu và không gửi đi đâu.`);
+  measuring = true; $('mic').disabled = true; note(`${MAYHOA} sẽ hỏi quyền dùng micro, hãy bấm Cho phép. Tiếng thu chỉ dùng để đo, không lưu và không gửi đi đâu.`);
   try {
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     audio.pause(); hush = true; push(); // tắt nhạc trong lúc đo
@@ -1869,7 +1877,7 @@ function kaLoi(k) { // lời khuyên theo đúng mic đang dùng
 let kaVan = ''; // mic kiêm loa mà người hát vẫn muốn bật
 async function kaMo(id) {
   if (measuring) return; if (ca) caEnd(); if (thu) thuEnd(); if (tt) ttEnd(); if (ka) kaTat();
-  const k = ka = {}; $('kaMo').disabled = true; kaNote(`${AND ? 'Điện thoại' : MAY} sẽ hỏi quyền dùng mic, hãy bấm Cho phép. Tiếng mic chỉ phát ra loa của bạn, chỉ lưu lại khi bạn bấm Thu âm, và không gửi đi đâu.`);
+  const k = ka = {}; $('kaMo').disabled = true; kaNote(`${MAYHOA} sẽ hỏi quyền dùng mic, hãy bấm Cho phép. Tiếng mic chỉ phát ra loa của bạn, chỉ lưu lại khi bạn bấm Thu âm, và không gửi đi đâu.`);
   const lay = id => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, latency: { ideal: 0 }, ...(id && { deviceId: { exact: id } }) } }), bo = () => { if (ka === k) return false; k.mic?.getTracks().forEach(t => t.stop()); k.ctx?.close(); return true; };
   try {
     k.mic = await lay(id); if (bo()) return;
@@ -1951,7 +1959,7 @@ function baiVe() {
   dat($('hatMo'), hatMo ? 'Dừng chế độ hát' : 'Bắt đầu hát'); $('hatMo').classList.toggle('main', !hatMo); 
   $('tongBox').hidden = !coTach(); dat($('tongTen'), !biet ? phat ? 'Tông bài: đang nghe…' : 'Tông bài' : n ? `Tông: ${tenTong(h.tong)} → ${tenTong((h.tong % 12 + n + 24) % 12 + (h.tong < 12 ? 0 : 12))}` : `Tông bài: ${tenTong(h.tong)}`); dat($('tongSo'), n > 0 ? '+' + n : n ? '−' + -n : '0'); $('tongVe').hidden = !n;
   $('kaTach').hidden = k; $('kaTach').setAttribute('aria-pressed', hatMo && o.ca > 0);
-  dat($('kaBaiNote'), !phat ? 'Mở nhạc ở bất kỳ đâu, bài đó sẽ hiện ở đây để hát.' : !coTach() ? hatMo ? 'Đang nhường dải giọng cho bạn hát. Điện thoại chỉ đổi tông và bớt giọng ca sĩ được với file mở ngay ở HinatechMusic.' : 'Bấm Bắt đầu hát để nhạc nhường chỗ cho giọng bạn. Muốn hát bài này, hãy tìm bản karaoke của nó.'
+  dat($('kaBaiNote'), !phat ? 'Mở nhạc ở bất kỳ đâu, bài đó sẽ hiện ở đây để hát.' : !coTach() ? hatMo ? 'Đang nhường dải giọng cho bạn hát. Bản Android chỉ đổi tông và bớt giọng ca sĩ được với file mở ngay ở HinatechMusic.' : 'Bấm Bắt đầu hát để nhạc nhường chỗ cho giọng bạn. Muốn hát bài này, hãy tìm bản karaoke của nó.'
     : hatMo ? k ? 'Bản karaoke đang phát, nhạc đang nhường chỗ cho giọng bạn. Cao quá thì bấm −, thấp quá thì bấm +, nhịp vẫn giữ nguyên.' : 'Đang bớt giọng ca sĩ và nhường chỗ cho giọng bạn. Cao quá thì bấm −, thấp quá thì bấm +, nhịp vẫn giữ nguyên.' : k ? 'Đang là bản karaoke. Bấm Bắt đầu hát để nhạc nhường chỗ cho giọng bạn.' : 'Bấm Bắt đầu hát: giọng ca sĩ được bớt, nhạc nhường chỗ cho bạn. Bài nào còn nghe giọng nhiều thì tìm bản karaoke của nó.');
   $('hatBai').hidden = hat || !phat && !hatMo; dat($('hatBai'), hatMo ? 'Dừng chế độ hát' : 'Hát bài này'); $('hatBai').setAttribute('aria-pressed', hatMo);
 }
@@ -2105,7 +2113,7 @@ function phongVe() {
   const o = hS(), q = phongDo.kq, dat = (e, t) => { if (e.textContent !== t) e.textContent = t; }; $('bo').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.textContent === o.bo));
   dat($('gonSo'), q ? `${q.diem} / 100` : '–'); $('gonThanh').style.transform = `scaleX(${q ? q.diem / 100 : 0})`;
   const loi = q ? q.loi.slice(0, 3) : [], ma = loi.map(l => l[1]).join(); if (phongVe.cu !== ma) { phongVe.cu = ma; $('gonLoi').replaceChildren(...loi.map(([, k, t, n]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = `${t}: ${n.toLowerCase()}`; b.onclick = () => { S.hat = { ...S.hat, bo: '' }; SUA_MIX[k](); phongDo.x = {}; push(); khoiVe(); phongVe(); }; return b; })); }
-  dat($('phongNote'), !coTach() && AND ? 'Điện thoại chỉ tách được từng phần nhạc khi phát file ngay trong HinatechMusic. Các khối của giọng bạn thì luôn kéo được khi bật mic.' : !hatMo ? 'Bấm Bắt đầu hát ở trên, hoặc kéo một khối bất kỳ, là nghe thấy thay đổi ngay.' : o.bo ? BO[o.bo][2] : 'Đang theo chỗ bạn đã xếp. Muốn ứng dụng tự lo thì bấm Tự động.');
+  dat($('phongNote'), !coTach() && AND ? 'Bản Android chỉ tách được từng phần nhạc khi phát file ngay trong HinatechMusic. Các khối của giọng bạn thì luôn kéo được khi bật mic.' : !hatMo ? 'Bấm Bắt đầu hát ở trên, hoặc kéo một khối bất kỳ, là nghe thấy thay đổi ngay.' : o.bo ? BO[o.bo][2] : 'Đang theo chỗ bạn đã xếp. Muốn ứng dụng tự lo thì bấm Tự động.');
 }
 /* ---- chấm điểm hát: không có bản nhạc của bài nên chấm theo độ đúng nốt trong tông và độ vững của giọng ---- */
 class ChamHat {
@@ -2151,7 +2159,7 @@ function ghiVe(t) {
   if (!t.dang && !ghep && !xong) {
     const web = !GHI_MAY, coTrang = !audio.paused || cap || ka; $('ghiNhac').disabled = web && AND && !coTrang; $('ghiNhac').hidden = !!ka;
     ghiChu($('ghiNhac').lastElementChild, GHI_MAY ? 'Lưu đúng tiếng đang ra loa, đã được HinatechMusic xử lý' : AND ? 'Chỉ thu được bài mở ngay trong HinatechMusic' : 'Thu bài đang phát trong HinatechMusic');
-    ghiChu($('ghiHat').lastElementChild, ka ? 'Mic đang bật, giọng bạn được thu cùng nhạc' : GHI_MAY ? 'Mic của máy nghe bạn hát rồi tự ghép vào nhạc. Mic có loa riêng vẫn thu được' : `Dùng mic ${AND ? 'điện thoại' : 'của máy'} thu cả nhạc ngoài loa và giọng bạn`);
+    ghiChu($('ghiHat').lastElementChild, ka ? 'Mic đang bật, giọng bạn được thu cùng nhạc' : GHI_MAY ? 'Mic của máy nghe bạn hát rồi tự ghép vào nhạc. Mic có loa riêng vẫn thu được' : `Dùng mic ${AND ? MAY : 'của máy'} thu cả nhạc ngoài loa và giọng bạn`);
   }
 }
 function ghiMo(co) { $('ghiBox').hidden = !co; $('ghi').setAttribute('aria-expanded', co); }
@@ -2289,6 +2297,27 @@ function natLayout() {
   const empty = !list.length, chuyen = !ngoai || !(AND && nat.yt); $('play').hidden = empty && !ngoai; $('prev').hidden = $('next').hidden = empty && !ngoai || !chuyen; $('seek').hidden = empty || ngoai; $('spacer').hidden = !$('seek').hidden; label();
   if (AND && andTrong !== empty) { andTrong = empty; $('auto').hidden = $('autoNote').hidden = empty; $('riengNote').hidden = !empty; for (const k of RIENG) ui[k].el.hidden = empty; if (ui.eq) show(); }
 }
+/* Bluetooth: máy báo đang nối gì, nói lại thật gọn và đưa đúng nút cần bấm */
+function btNoi(bt, ra) { // bt: { song, ds: [{ ten, loa, mic, phat, goi }] }, ra: tên nơi nhạc đang ra
+  const ds = bt.ds, p = ds.find(d => d.phat), l = ds.find(d => d.loa), t = d => `“${d.ten}”`, them = d => { const k = ds.filter(x => x !== d); return k.length ? ` Cũng đang nối ${k.map(t).join(', ')}.` : ''; };
+  if (p?.goi) return { kieu: 'khac', chu: `Bluetooth: ${t(p)} đang ở chế độ cuộc gọi nên nhạc kém hẳn. Chọn lại ngõ nghe nhạc của nó.`, nut: 'Chọn nơi phát', mo: 'tieng' };
+  if (p) return { kieu: 'ok', chu: `Bluetooth: đã nối ${t(p)}, nhạc đang ra đó.${them(p)}` };
+  if (l) return { kieu: 'khac', chu: `Bluetooth: đã nối ${t(l)}, nhưng nhạc đang ra ${ra ? `“${ra}”` : 'nơi khác'}.`, nut: 'Chọn nơi phát', mo: 'tieng' };
+  if (ds.length) return { kieu: 'khac', chu: ds[0].mic ? `Bluetooth: đã nối mic ${t(ds[0])}, chỉ thu tiếng chứ không phát nhạc.` : `Bluetooth: đã nối ${t(ds[0])}, nhưng chưa phát được nhạc. Ngắt rồi nối lại thiết bị.`, nut: 'Mở Bluetooth', mo: 'bluetooth' };
+  return bt.song === 2 ? { kieu: 'tat', chu: 'Bluetooth đang tắt.', nut: 'Bật Bluetooth', mo: 'bluetooth' } : bt.song === 3 ? { kieu: 'khong', chu: 'Máy này không có Bluetooth.' } : { kieu: 'cho', chu: 'Bluetooth: chưa nối loa, tai nghe hay mic nào.', nut: 'Nối Bluetooth', mo: 'bluetooth' };
+}
+let btCu = null, btLuc = 0, btBao = '', btMa = '';
+function btVe(bt) {
+  if (!bt) return; const ten = bt.ds.map(d => d.ten), t = performance.now(), ma = JSON.stringify(bt);
+  if (ma !== btMa) { // vừa nối hay vừa ngắt thì báo rõ vài giây
+    const moi = btCu && ten.find(x => !btCu.includes(x)), mat = btCu?.find(x => !ten.includes(x)); btMa = ma; btCu = ten;
+    if (moi || mat) { btLuc = t; btBao = moi ? '' : `“${mat}” vừa ngắt kết nối. `; $('bt').classList.toggle('moi', !!moi); $('bt').classList.toggle('mat', !moi); }
+  }
+  if (btLuc && t - btLuc > 7000) { btLuc = 0; btBao = ''; $('bt').classList.remove('moi', 'mat'); }
+  const o = btNoi(bt, dev?.name), b = $('bt').lastElementChild, s = $('bt').querySelector('span'), c = btBao + o.chu; $('bt').hidden = false; for (const k of ['ok', 'khac']) $('bt').classList.toggle(k, o.kieu === k);
+  if (s.textContent !== c) s.textContent = c; b.hidden = !o.nut; if (o.nut && b.textContent !== o.nut) b.textContent = o.nut; b.onclick = () => AND ? LoaAnd.moBlue() : fetch('caidat', { method: 'POST', body: o.mo });
+  const p = bt.ds.find(d => d.phat), r = kaS().rieng, k = ka ? '' : r && !p ? 'Nhạc chưa ra thiết bị Bluetooth nào. Hãy nối mic với máy như nối một chiếc loa Bluetooth; mic nối bằng dây thì cứ hát bình thường.' : r ? `Nhạc đang ra “${p.ten}”. Mở bài rồi cầm mic hát thôi.` : p ? `Nhạc đang ra “${p.ten}” qua Bluetooth. Nếu đó là mic có loa riêng, hãy bấm “Mic có loa riêng”.` : ''; if ($('kaBt').textContent !== k) $('kaBt').textContent = k; $('kaBt').hidden = !k;
+}
 if (NAT) {
   for (const id of ['capture', 'apoBox']) $(id).hidden = true;
   $('open').textContent = 'Mở file nhạc'; $('open').classList.remove('main'); $('title').textContent = 'Đang chuẩn bị…'; natLayout();
@@ -2296,7 +2325,7 @@ if (NAT) {
   const nhan = d => {
     clearTimeout(lost); nat = d; const { on, apps, chung } = nat.st, x = AND && !chung ? on ? 'Máy này chỉ cho chỉnh riêng từng ứng dụng nhạc, nên một số ứng dụng như YouTube có thể không được chỉnh.' : 'Máy này không cho chỉnh âm chung cho mọi ứng dụng. HinatechMusic sẽ tự nhận từng ứng dụng nhạc khi bạn mở nhạc. File mở ngay trong HinatechMusic vẫn được xử lý đầy đủ.' : nat.st.err || '';
     if (x !== err) say(err = x);
-    follow(nat.dev); if (xemNho()) push(); const v = nat.vol; $('volNote').hidden = nhoK < .1 && (AND || !(v >= 0 && v < .6) || S.mode === 'small'); // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
+    follow(nat.dev); btVe(nat.bt); if (xemNho()) push(); const v = nat.vol; $('volNote').hidden = nhoK < .1 && (AND || !(v >= 0 && v < .6) || S.mode === 'small'); // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
     const cg = nat.st?.cg; if (cg) $('volNote').hidden = false; const vt = cg ? `Mic Bluetooth “${cg}” đang được một chương trình mở, nên Windows hạ loa Bluetooth xuống mức cuộc gọi: nhạc bí, mất trầm và tiếng cao. Tắt chương trình đang dùng mic (Zalo, Zoom, ghi âm…) thì nhạc trong lại.` : nhoK >= .1 ? `Đang vặn nhỏ nên ứng dụng tự thêm trầm và sáng cho nhạc vẫn đầy.` : `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`; if ($('volNote').textContent !== vt) $('volNote').textContent = vt;
     if (!AND) xemYT(nat.yt);
     if (!AND) ghiVe(nat.ghi);
@@ -2319,7 +2348,8 @@ if (NAT) {
     addEventListener('pagehide', () => navigator.sendBeacon('bye'));
   }
   if (AND) {
-    document.body.classList.add('and'); document.querySelector('#modes [data-m=small]').textContent = 'Loa điện thoại / loa nhỏ';
+    document.body.classList.add('and'); document.querySelector('#modes [data-m=small]').textContent = `Loa ${MAY} / loa nhỏ`;
+    if (BANG) { document.body.classList.add('bang'); $('boost').closest('.block').before($('ytBox')); } // màn hình rộng: đưa YouTube lên ngay dưới nút phát, mở ứng dụng là thấy
     $('ytApp').hidden = false; $('hinhMo').onclick = () => LoaAnd.choHinh(); $('nenMo').onclick = () => LoaAnd.choNen();
   }
 }

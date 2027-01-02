@@ -194,6 +194,19 @@ final class Trang {
             });
         }
 
+        /** Mở trang Bluetooth trong cài đặt của điện thoại. */
+        @JavascriptInterface
+        public void moBlue() {
+            chinh.post(() -> {
+                Context c = ManHinh.dangMo != null ? ManHinh.dangMo : dv;
+                try {
+                    c.startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (RuntimeException e) {
+                    Log.w("LoaXin", "không mở được cài đặt Bluetooth", e);
+                }
+            });
+        }
+
         @JavascriptInterface
         public void nhac(String viec) { chinh.post(() -> dv.nhac(viec)); }
 

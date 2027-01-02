@@ -253,7 +253,7 @@ public final class DichVu extends Service {
         try {
             boolean bat = hieuUng.dangXuLy(), nhac = am.isMusicActive();
             JSONObject st = new JSONObject().put("on", hieuUng.chung || hieuUng.soPhien() > 0).put("bat", bat).put("chung", hieuUng.chung).put("apps", nhac ? 1 : 0);
-            JSONObject o = new JSONObject().put("st", st).put("dev", Loa.dangPhat(am)).put("m", new JSONObject().put("l", 0).put("r", 0).put("g", 1))
+            JSONObject o = new JSONObject().put("st", st).put("dev", Loa.dangPhat(am)).put("bt", Loa.blue(this, am)).put("m", new JSONObject().put("l", 0).put("r", 0).put("g", 1))
                     .put("vol", am.getStreamVolume(AudioManager.STREAM_MUSIC) / (double) Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)))
                     .put("hinh", hinh != null).put("nen", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()));
             if (ManHinh.dangMo != null && ManHinh.dangMo.yt != null) o.put("yt", new JSONObject().put("bai", ManHinh.dangMo.yt.bai()));
