@@ -81,7 +81,7 @@ Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350
 
 ## Bản 3.6: mic cắm dây chạy thẳng trong bộ máy Windows
 
-- **Giọng ra loa nhanh hơn.** Mic không còn đi vòng qua trang giao diện. Đo trên cùng một dàn máy ảo: đường cũ chậm 104 ms, đường mới 35 ms. Trên máy thật, số ước lượng hiện ngay dưới nút mic.
+- **Giọng ra loa nhanh hơn.** Mic không còn đi vòng qua trang giao diện. Đo trên cùng một dàn máy ảo: đường cũ chậm 104 ms, đường mới 35–41 ms (hai lần đo). Trên máy thật, số ước lượng hiện ngay dưới nút mic.
 - **Bật mic không đụng tới nhạc.** Nhạc không hạ, không khoét, không tự bớt ca sĩ; lúc bật và lúc tắt mic nhạc giống nhau từng mẫu. Muốn bớt giọng ca sĩ thì bấm nút **Bớt giọng ca sĩ**.
 - **Mic yếu vẫn hát được.** Mic dây cắm jack thường rất nhỏ. Ứng dụng nhận ra giọng rồi nâng thẳng đầu vào; mic yếu hơn 40 dB vẫn cho giọng to gần như mic khỏe (lệch dưới 3 dB).
 - **Lấy tiếng mic thô**, bỏ qua bộ lọc ồn, khử vọng mà trình điều khiển gắn sẵn (nếu thiết bị cho phép).
