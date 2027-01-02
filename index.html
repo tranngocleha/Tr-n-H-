@@ -155,7 +155,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 </section>
 <main class="amp">
   <header>
-    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn <small id="ban">2.38</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
+    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Loa Xịn <small id="ban">2.39</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
@@ -208,6 +208,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
   </section>
 
   <section class="block" data-the="nghe">
+    <div class="row" id="ktBox"><h2>Kiểu tiếng</h2><div class="seg" id="kt" role="group" aria-label="Kiểu tiếng"></div><p class="hint" id="ktNote" style="flex:1 1 260px;margin:0"></p></div>
     <div class="ctl boost" id="boost"></div>
     <p id="volNote" hidden></p>
   </section>
@@ -418,7 +419,7 @@ class LoaXin {
     this.rf = 0; this.rs = 0; this.rg2 = 0; [this.k5, this.k200, this.k300, this.k1500] = [.005, .2, .3, 1.5].map(s => 1 - Math.exp(-1 / (fs * s)));
     this.fd = [new Delay(fs * .00028), new Delay(fs * .00028)]; this.flp = [0, 0]; this.fk = 1 - Math.exp(-2 * Math.PI * 700 / fs);
     this.rhp = B('HPQ', 220, .7); this.rd = ROOM.map(s => new Delay(s * fs)); this.rg = ROOM.map(s => Math.pow(10, -3 * s / .9) / Math.sqrt(8)); this.rl = Array(8).fill(0); this.rm = Array(8).fill(0); this.ra = [.0048, .0073, .0113].map(s => new Delay(s * fs)); this.rk = 1 - Math.exp(-2 * Math.PI * 4500 / fs);
-    this.lenv = 0; this.aenv = 0; this.lowe = 0; this.ak = 1 - Math.exp(-1 / (fs * .3)); this.ar = 1 - Math.exp(-1 / (fs * 12));
+    this.lenv = 0; this.pB = this.pM = this.tB = this.tM = 0; this.tho = this.thb = this.cho = 1; this.te = 0; this.an = .022; this.aenv = 0; this.lowe = 0; this.k80 = 1 - Math.exp(-1 / (fs * 80)); this.ak = 1 - Math.exp(-1 / (fs * .3)); this.ar = 1 - Math.exp(-1 / (fs * 12));
     // giữ bass trong khuôn: tách dải trầm (LR4), nén riêng để giọng không bị kéo xuống theo
     const X = f => [0, 1].map(() => [B('LPQ', f, .7071), B('LPQ', f, .7071), B('HPQ', f, .7071), B('HPQ', f, .7071)]);
     this.xo = { big: X(140), small: X(260) }; this.hold = 0; this.hd = Math.exp(-1 / (fs * .12)); this.hq = Math.exp(-1 / (fs * .06)); this.bg = 1; this.bk = 1 - Math.exp(-1 / (fs * .0015)); this.br = 1 - Math.exp(-1 / (fs * .08));
@@ -440,7 +441,7 @@ class LoaXin {
     this.atk = 1 - Math.exp(-1 / (fs * .004)); this.rls = 1 - Math.exp(-1 / (fs * .08)); this.lk = 1 - Math.exp(-1 / (fs * .15));
     this.m = { l: 0, r: 0, g: 1 };
   }
-  set(p) { this.t = { ...p, tach: p.tach || 0, on: p.bypass ? 0 : 1, small: p.mode === 'small' ? 1 : 0, gan: { small: 1, mix: .7, big: .7 }[p.mode] || 0, soft: Math.max(0, Math.min(1, (p.treble + p.voice) / 4 + p.air + p.auto * .5)), hug: Math.max(0, Math.min(1, (p.sub + p.bass + Math.max(0, p.eq0, p.eq1, p.eq2, p.eq3)) / 4 + p.deep + p.virt + p.level + p.mega * 2 + Math.max(0, p.amp - 1) + p.auto)), feed: p.mode === 'phone' ? p.feed : 0 }; if (!this.p) { this.p = { ...this.t }; this.update(); } }
+  set(p) { this.t = { ...p, tach: p.tach || 0, thoang: p.thoang || 0, on: p.bypass ? 0 : 1, small: p.mode === 'small' ? 1 : 0, gan: { small: 1, mix: .7, big: .7 }[p.mode] || 0, soft: Math.max(0, Math.min(1, (p.treble + p.voice) / 4 + p.air + p.auto * .5)), hug: Math.max(0, Math.min(1, (p.sub + p.bass + Math.max(0, p.eq0, p.eq1, p.eq2, p.eq3)) / 4 + p.deep + p.virt + p.level + p.mega * 2 + Math.max(0, p.amp - 1) + p.auto)), feed: p.mode === 'phone' ? p.feed : 0 }; if (!this.p) { this.p = { ...this.t }; this.update(); } }
   update() { toneStages({ ...this.p, mode: this.t.mode, cut: this.t.cut }).forEach((s, i) => { this.tone[0][i].k = this.tone[1][i].k = coef(s[0], s[1], s[2], s[3], this.fs); });
     // loa nhỏ: họa âm của bass ảo chỉ nằm trong 140–210 Hz, lọc dốc để không lẫn vào giọng (lẫn vào là nghe méo)
     const small = this.t.mode === 'small', c = catLoa(this.t); if (small) smallHP({ cut: this.t.cut, mega: this.p.mega }).forEach((s, i) => { this.hp[0][i].k = this.hp[1][i].k = coef(...s, this.fs); });
@@ -452,7 +453,7 @@ class LoaXin {
     if (e[1] / N > 1e-6) {
       this.aS = 0; this.aT += dt; const k = dt / Math.min(this.aT, 8);
       for (let j = 0; j < 4; j++) A[j] += (e[j] / N - A[j]) * k;
-    } else if ((this.aS += dt) > 1.2) this.aT = 0; // im lặng: coi như sang bài mới
+    } else if ((this.aS += dt) > 1.2) { this.aT = 0; this.an = Math.max(this.an, .022); } // im lặng: coi như sang bài mới
     const t = this.t, c = this.ac, on = this.p.auto, s = dt / .8;
     if (this.tm > 1e-6) this.mo += (Math.max(0, Math.min(1, (-14 - 10 * Math.log10(this.ts / this.tm + 1e-9)) / 8)) - this.mo) * dt / 3;
     for (const b of this.rn) { // năng lượng cộng dồn, quên dần sau 4 giây
@@ -593,11 +594,13 @@ class LoaXin {
       const lv = v('level'); this.lenv += ((l * l + r * r) * .5 - this.lenv) * this.lk;
       const over = 10 * Math.log10(this.lenv + 1e-9) + 30, gdb = lv * (8 - Math.max(0, over) * .65);
       // khuếch đại theo độ to của cả bài (không theo từng nhịp) để giữ nguyên chỗ nhẹ, chỗ mạnh; không bao giờ làm giọng nhỏ hơn bản gốc
-      const amp = v('amp'), mega = v('mega'), mm = Math.min(mega, .55) /* bass có to nữa thì giọng cũng không nhỏ thêm */, en = (l * l + r * r) * .5 / (1 + .3 * this.gn[0].g) ** 2; this.aenv += (en - this.aenv) * (en > this.aenv ? ak : ar);
-      const eb2 = (bl * bl + br * br) * .5; this.lowe += (eb2 - this.lowe) * (eb2 > this.lowe ? ak : ar);
-      const lv0 = Math.exp(gdb * .11512925464970228), room4 = Math.min((.19 + .04 * amp - .1 * mm - .05 * v('small')) / (Math.sqrt(this.aenv) * lv0 + 1e-9), (.7 - .45 * v('small') + .06 * amp + .12 * mega) / (Math.sqrt(this.lowe) * lv0 + 1e-9)); // vế sau: chừa chỗ cho bass, không để bass bị ép còn giọng thì tăng
+      const amp = v('amp'), mega = v('mega'), thg = v('thoang') * (1 - phim) * Math.max(0, Math.min(1, (4 - amp) / 1.5)), al = ar === this.ar ? ar * (1 - .7 * thg) : ar, mm = Math.min(mega, .55) /* bass có to nữa thì giọng cũng không nhỏ thêm */, en = (l * l + r * r) * .5 / (1 + .3 * this.gn[0].g) ** 2; this.aenv += (en - this.aenv) * (en > this.aenv ? ak : al);
+      const eb2 = (bl * bl + br * br) * .5; this.lowe += (eb2 - this.lowe) * (eb2 > this.lowe ? ak : al);
+      // bài mới mở đầu nhẹ: chưa vội nâng, chờ xem điệp khúc to cỡ nào; nhẹ mãi thì nâng dần. Nhờ vậy tới điệp khúc nhạc vẫn bùng lên
+      const tg = this.aenv + .15 * this.lowe; if (tg > this.an) this.an = tg; else if (al) this.an += (tg - this.an) * this.k80; this.cho += ((thg > 0 ? Math.pow(Math.min(1.7, Math.sqrt(this.an / (tg + 1e-9))), thg) : 1) - this.cho) * this.k300; const cho = this.cho;
+      const lv0 = Math.exp(gdb * .11512925464970228), room4 = 1 / cho * Math.min((.19 + .04 * amp - .1 * mm - .05 * v('small')) / (Math.sqrt(this.aenv) * lv0 + 1e-9), (.7 - .45 * v('small') + .06 * amp + .12 * mega) / (Math.sqrt(this.lowe) * lv0 + 1e-9)); // vế sau: chừa chỗ cho bass, không để bass bị ép còn giọng thì tăng
       const bs = Math.min(1, 1.5 * this.lowe / (this.lowe + this.aenv + 1e-9)); // phần trầm chiếm bao nhiêu: phần nào gây ép thì phần đó nhường
-      const pb = Math.pow(pre, -Math.max(0, Math.min(1, (amp - 1) * 2 + mega))), lg = lv0 * vol * (1 - 2.5 * Math.min(.2, Math.max(0, this.gs - .05)) * (1 - phim) * v('small') * (1 - bs)) * Math.min(amp * (al0 + (al1 - al0) * z) * pb, (1 - .1 * (1 - phim) * Math.max(0, Math.min(1, (amp - 1) * 2 + mega))) * Math.max(Math.pow(pb, Math.min(1, .8 + .3 * mega + .2 * phim)), room4)); // bài đã to: lùi 0,9 dB để cú trống có chỗ bật, nhạc không bí; // pb: bù phần đã hạ để chừa chỗ cho bass
+      const pb = Math.pow(pre, -Math.max(0, Math.min(1, (amp - 1) * 2 + mega))), lg = this.tho * lv0 * vol * (1 - 2.5 * Math.min(.2, Math.max(0, this.gs - .05)) * (1 - phim) * v('small') * (1 - bs)) * Math.min(amp * (al0 + (al1 - al0) * z) * pb, (1 - .1 * (1 - phim) * Math.max(0, Math.min(1, (amp - 1) * 2 + mega))) * Math.max(Math.pow(pb, Math.min(1, .8 + .3 * mega + .2 * phim)), room4)); // bài đã to: lùi 0,9 dB để cú trống có chỗ bật, nhạc không bí; // pb: bù phần đã hạ để chừa chỗ cho bass
 
       this.rf += (eb2 - this.rf) * (eb2 > this.rf ? this.k20 : this.k200); this.rs += (eb2 - this.rs) * this.k1500; // tiếng nổ: trầm bật lên hẳn so với vài giây vừa rồi
       { const g = this.rf > 1e-6 ? Math.max(0, Math.min(1, (this.rf / (this.rs + 1e-9) - 5) / 5)) : 0; this.rg2 += (g - this.rg2) * (g > this.rg2 ? this.k5 : this.k200); const b = 1 + .6 * v('rung') * this.rg2; bl *= b; br *= b; }
@@ -605,11 +608,17 @@ class LoaXin {
       { const b = 1 + .8 * Math.max(this.gn[0].g, this.gn[1].g); bl *= b; br *= b; } // giọng tiến lên thì trầm đi theo một chút, để độ dày giữ nguyên
       a = Math.max(Math.abs(bl), Math.abs(br)) * lg;
       const bh = (.7 - .08 * v('small') + .05 * (mega + mm)) * (1 - (.32 - .07 * (mega + mm)) * (1 - v('small')));
+      // thoáng: bài to quá thì hạ từ từ cả bài, một phần do âm lượng chung, một phần do tiếng trầm, để trống và bass khỏi bị bóp vào trần; giọng với trầm vẫn cân như cũ
+      if (thg > 0) {
+        this.pB = Math.max(a / this.tho, this.pB * this.hd); this.pM = Math.max(Math.max(Math.abs(l), Math.abs(r)) * lg / this.tho, this.pM * this.hd);
+        this.tB += (this.pB - this.tB) * (this.pB > this.tB ? this.ak : al); this.tM += (this.pM - this.tM) * (this.pM > this.tM ? this.ak : al);
+      }
+      { const e = thg > 0 ? -Math.log(Math.max(1, Math.min(5, this.tB * cho / ((1 - .28 * thg) * (bh + Math.max(0, Math.min(.85 * bh, 1.02 - this.tM * cho * this.tho - bh))))))) * Math.min(1, 2 * thg) * p.hug : 0; this.te += (e - this.te) * this.k300; /* làm mượt hai lần: bass ngân không được rung sang giọng */ const tc = .3 * Math.max(-.95, this.te); /* giọng chỉ lùi tới đó, quá nữa thì riêng tiếng trầm lùi */ this.tho += (Math.exp(tc) - this.tho) * this.k150; this.thb += (Math.exp(this.te - tc) - this.thb) * this.k150; bl *= this.thb; br *= this.thb; a *= this.thb; }
       this.dh = Math.max(a, this.dh * this.hd); this.sh += (this.dh - this.sh) * (this.dh > this.sh ? this.k120 : this.k1400);
       { const g = this.sh > 1.45 * bh ? 1 - (1 - Math.pow(1.45 * bh / this.sh, .85 * p.hug)) * (1 - phim) : 1; bl *= g; br *= g; a *= g; }
       if (a >= this.hold) { this.hold = a; this.hn = 0; } else if (++this.hn > this.fs * .03) this.hold *= this.hq; // giữ đỉnh qua nửa chu kỳ bass
       this.mh = Math.max(Math.max(Math.abs(l), Math.abs(r)) * lg, this.mh * this.hd); // giọng, đàn đang chiếm bao nhiêu; còn trống bao nhiêu thì cú trống trầm được dùng, không lấn sang làm giọng phập phồng
-      const bq = bh + Math.max(0, Math.min(.85 * bh, 1.02 - this.mh - bh)) * (1 - phim), bt = this.hold > bq ? Math.pow(bq / this.hold, .85 * p.hug) : 1; this.bg += (bt - this.bg) * (bt < this.bg ? this.bk : this.br);
+      const bq = bh + Math.max(0, Math.min(.85 * bh, 1.02 - .16 * thg - this.mh - bh)) * (1 - phim), bt = this.hold > bq ? Math.pow(bq / this.hold, .85 * p.hug) : 1; this.bg += (bt - this.bg) * (bt < this.bg ? this.bk : this.br);
       // giữ đỉnh 12 ms để chỉ nghe theo cú đánh, không rung theo từng gợn sóng của tiếng trầm
       a = Math.max(Math.abs(l * phim + bl), Math.abs(r * phim + br)); if (a >= this.ph) { this.ph = a; this.pn = 0; } else if (++this.pn > this.fs * .012) this.ph += (a - this.ph) * this.k20; a = this.ph; this.pf += (a - this.pf) * (a > this.pf ? this.k1 : this.k50); this.ps += (a - this.ps) * (a > this.ps ? this.kp : this.k50);
       const pt = 1 + v('punch') * (.1 * (1 - phim) + Math.min(.6, Math.max(0, this.pf / (this.ps + 1e-6) - 1.25) * .9)); this.pg += (pt - this.pg) * (pt > this.pg ? this.k1 : this.k20); const og = lg * (phim > .5 ? this.pg : Math.max(1, Math.min(this.pg, (1 - this.mh) / (this.hold * this.bg + 1e-9)))); // cú trống chỉ nhấn trong phần chỗ còn trống, không ép giọng tụt theo
@@ -921,9 +930,9 @@ const MODES = {
 // loa nhỏ: vốn nhỏ tiếng nên to thêm; Siêu bass dừng ở 35% vì loa quá nhỏ, đẩy nữa là rè
 const theoLoa = (m, n) => { const p = { ...TONE, ...PRESETS[n][0] }; return m === 'small' && n !== 'Nguyên bản' ? { amp: p.amp + 50, mega: Math.min(p.mega, 35) } : {}; };
 const VER = 37; // tăng lên mỗi khi đổi mức có sẵn của các thể loại
-let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {}, hinh: 'loa', theoTen: 1, day: 1, eqTu: 1, nho: {}, nhoCa: {}, ka: {} };
+let S = { mode: 'phone', preset: 'Tự động', vol: 80, virt: 0, feed: 18, ver: VER, ...TONE, ...PRESETS['Tự động'][0], eq: [...F], taste: {}, tay: {}, mic: {}, sua: {}, bu: {}, cut: {}, hinh: 'loa', theoTen: 1, day: 1, eqTu: 1, nho: {}, nhoCa: {}, ka: {}, thoang: 100 };
 // bản cũ: giữ thiết bị, âm lượng và những gì đã chỉnh tay; thể loại thì lấy mức mới
-try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, hinh: o.hinh || 'loa', theoTen: o.theoTen ?? 1, day: o.day ?? 1, eqTu: o.eqTu ?? 1, nho: o.nho || {}, nhoCa: o.nhoCa || {}, ka: o.ka || {}, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0, tiet: 0 }), ...o, ver: VER }; } } catch { }
+try { const o = NAT ? NAT.s || { ...S, vol: 100 } : JSON.parse(localStorage.loaXin); if (MODES[o.mode] && o.eq.length === 10) { const old = o.ver !== VER, n = PRESETS[o.preset] ? o.preset : 'Tự động'; S = old && ('auto' in o ? o.preset : 1) ? { ...S, ...MODES[o.mode][0], ...PRESETS[n][0], eq: [...PRESETS[n][1]], preset: n, mode: o.mode, vol: o.vol, taste: o.taste || {}, tay: o.tay || {}, mic: o.mic || {}, sua: o.sua || {}, bu: o.bu || {}, cut: o.cut || {}, hinh: o.hinh || 'loa', theoTen: o.theoTen ?? 1, day: o.day ?? 1, eqTu: o.eqTu ?? 1, thoang: o.thoang ?? 100, nho: o.nho || {}, nhoCa: o.nhoCa || {}, ka: o.ka || {}, ...theoLoa(o.mode, n) } : { ...S, ...(old && { air: 0, punch: 0, tiet: 0 }), ...o, ver: VER }; } } catch { }
 let dev = null, measuring = false, tach = false, micNote = '', ka = null, ca = null, thu = null, tt = null, bypass = false, ctx, node, tap, tapV, elSrc, cap, list = [], cur = -1, now = { l: 0, r: 0, g: 1 }, ready;
 
 /* ---- thông số gửi xuống bộ xử lý ---- */
@@ -934,7 +943,7 @@ const FIX = {
   duc: ['Ù, đục', [['eq2', -1, -12, 12], ['eq3', -1.5, -12, 12], ['eq4', -.5, -12, 12], ['room', -.03, 0, 1], ['voice', .5, 0, 9]], 'bớt ù'],
   giong: ['Giọng bị chìm', [['voice', 1.5, 0, 9], ['eq3', -.5, -12, 12], ['width', -.05, 0, 1]], 'giọng nổi hơn'],
   choi: ['Chói, mệt tai', [['treble', -1.5, -12, 12], ['eq7', -1, -12, 12], ['air', -.08, 0, 1], ['tiet', -.12, 0, 1]], 'bớt chói'],
-  bi: ['Bị nén, bí', [['amp', -.3, 1, 5], ['punch', -.1, 0, 1], ['mega', -.05, 0, 1], ['level', -.1, 0, 1]], 'thả cho nhạc thoáng hơn, tiếng sẽ nhỏ đi một chút'],
+  bi: ['Bị nén, bí', [['amp', -.3, 1, 5], ['punch', -.1, 0, 1], ['mega', -.05, 0, 1], ['level', -.1, 0, 1]], 'thả cho nhạc thoáng hơn'],
   re: ['Rè', [['amp', -.25, 1, 5], ['mega', -.08, 0, 1], ['sub', -1.5, 0, 15], ['eq1', -1, -12, 12]], 'bớt rè'],
   khac: ['Khác tiếng gốc ít quá', [['amp', .4, 1, 5], ['mega', .06, 0, 1], ['width', .12, 0, 1], ['treble', .6, -12, 12], ['punch', .1, 0, 1], ['tiet', .08, 0, 1]], 'đậm hơn'],
 };
@@ -959,7 +968,7 @@ function params() {
   if (S.preset !== 'Nguyên bản') (S.bu[noi()]?.v || []).forEach((v, i) => p['eq' + i] = Math.max(-12, Math.min(12, p['eq' + i] + v))); // bù chỗ loa hoặc tai nghe này phát lệch
   if (S.preset !== 'Nguyên bản' && !trial) for (const [k, n] of Object.entries(S.sua[noi()] || {})) for (const [d, v, lo, hi] of FIX[k]?.[1] || []) p[d] = Math.max(lo, Math.min(hi, p[d] + v * n)); // các nút sửa nhanh, nhớ riêng cho từng loa
   p.sub += 4 * nhoK; p.bass += 3 * nhoK; p.treble += 2 * nhoK;
-  p.tach = tach ? 1 : 0; p.cut = S.cut[noi()] || (S.mode === 'small' && dev?.low) || 0; // chưa thử loa thì theo loại máy
+  p.thoang = S.preset === 'Nguyên bản' ? 0 : S.thoang / 100 * (1 - p.level); p.tach = tach ? 1 : 0; p.cut = S.cut[noi()] || (S.mode === 'small' && dev?.low) || 0; // chưa thử loa thì theo loại máy
   p.vol = hush ? 0 : p.vol ** 2 * trialVol * henVol * (ka?.node ? kaS().nhac / 100 * (kaS().tu ? db2lin(-ka.ha) : 1) : 1); return p;
 }
 function curve(p, fs = ctx ? ctx.sampleRate : 48000) {
@@ -1035,9 +1044,9 @@ function goi(p) {
     const c = Math.min(20000, b * bin), m = Math.sqrt(Math.max(.6, a + .5) * Math.min(b + .5, 20000 / bin)) * bin;
     f.push(+c.toFixed(1)); v.push(+Math.max(-30, st.reduce((s, k) => s + magDb(k, m, fs), 0)).toFixed(2)); if (c >= 20000) break;
   }
-  const den = Math.min(1, p.level + .7 * Math.max(0, -p.rung)), manh = Math.max(0, p.rung), g = 16 * Math.log10(p.amp) + 4 * den, tm = -21 - 8 * den, rm = 1.35 + 1.2 * den;
+  const den = Math.min(1, p.level + .7 * Math.max(0, -p.rung)), manh = Math.max(0, p.rung), tho = (p.thoang || 0) * (1 - (p.phim || 0)) * Math.max(0, Math.min(1, (4 - p.amp) / 1.5)), ep = r => 1 + (r - 1) * (1 - .5 * tho) /* thoáng: nén nhẹ tay, đổi lại nhỏ hơn 3 dB */, g = 16 * Math.log10(p.amp) + 4 * den - 3 * tho, tm = -21 - 8 * den, rm = ep(1.35 + 1.2 * den);
   return { f, v, mbc: [ // tần số trên, vào ms, nhả ms, tỉ lệ, ngưỡng dB, độ mềm dB, tăng dB
-    [140, 40, 90, 2.5 - .7 * manh, -16 + 2 * manh - 6 * den, 6, g], [500, 30, 200, rm, tm + 2, 10, g], [4000, 30, 200, rm, tm, 10, g], [20000, 15, 200, rm, tm - 8, 10, g]],
+    [140, 40, 90, ep(2.5 - .7 * manh), -16 + 2 * manh - 6 * den, 6, g], [500, 30, 200, rm, tm + 2, 10, g], [4000, 30, 200, rm, tm, 10, g], [20000, 15, 200, rm, tm - 8, 10, g]],
     lim: [15, 110, 20, -11, +Math.max(-80, 20 * Math.log10(p.vol + 1e-4)).toFixed(1)] };
 }
 const phang = p => p.amp === 1 && !p.level && !p.rung && !p.thoai && p.vol === 1 && toneStages(p).every(s => !s[2]);
@@ -1182,7 +1191,11 @@ $('demo').onclick = () => { let i = list.findIndex(t => t.demo); if (i < 0) i = 
 
 /* ---- thanh trượt, EQ, nút chọn ---- */
 const ui = {};
+// độ thoáng: nhạc to tới đâu thì trống và bass bắt đầu bị bóp
+const KT = [['Thoáng', 100, 'Trống, bass, điệp khúc bật gần như bản gốc, ít bị nén nhất. Muốn to hơn thì tăng âm lượng máy.'], ['Vừa', 50, 'Vừa to vừa giữ được độ bật của trống và bass.'], ['To', 0, 'To nhất có thể. Bài nào thu sẵn đã to thì trống và bass sẽ bị nén lại.']];
+for (const [ten, v] of KT) { const b = document.createElement('button'); b.textContent = ten; b.dataset.v = v; b.onclick = () => { S.thoang = v; if (S.preset === 'Nguyên bản') pick('Tự động'); show(); }; $('kt').append(b); }
 function show() {
+  document.querySelectorAll('#kt button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === S.thoang && S.preset !== 'Nguyên bản')); $('ktNote').textContent = S.preset === 'Nguyên bản' ? 'Đang để nguyên bản, không xử lý.' : laPhim(S.preset) ? 'Xem phim có cách giữ độ bật riêng, nút này dành cho nhạc.' : S.amp >= 400 ? 'Khuếch đại đang quá cao nên nhạc vẫn bị nén. Hạ xuống 200% thì thoáng lại.' : KT.find(k => k[1] === S.thoang)?.[2] || '';
   for (const [k, , max, u, , min = 0, quick] of KNOBS) { const { el, inp, val } = ui[k]; inp.value = S[k]; el.style.setProperty('--v', (S[k] - min) / (max - min)); quick?.forEach(([, v], i) => el.querySelectorAll('.quick button')[i].setAttribute('aria-pressed', v === S[k])); val.textContent = u === 'dB' ? `${S[k] > 0 ? '+' : ''}${(+S[k]).toLocaleString('vi')} dB` : `${Math.round(S[k])}%`; inp.setAttribute('aria-valuetext', val.textContent); }
   const off = S.mode !== 'phone'; ui.feed.el.classList.toggle('off', off); ui.feed.el.querySelectorAll('input,button').forEach(x => x.disabled = off);
   $('eqTu').setAttribute('aria-pressed', !!coTuEQ()); $('eqTu').textContent = coTuEQ() ? 'Đang tự chỉnh' : 'Tự chỉnh'; veEQ();
@@ -1925,7 +1938,7 @@ if (NAT) {
     clearTimeout(lost); nat = d; const { on, apps, chung } = nat.st, x = AND && !chung ? on ? 'Máy này chỉ cho chỉnh riêng từng ứng dụng nhạc, nên một số ứng dụng như YouTube có thể không được chỉnh.' : 'Máy này không cho chỉnh âm chung cho mọi ứng dụng. Loa Xịn sẽ tự nhận từng ứng dụng nhạc khi bạn mở nhạc. File mở ngay trong Loa Xịn vẫn được xử lý đầy đủ.' : nat.st.err || '';
     if (x !== err) say(err = x);
     follow(nat.dev); if (xemNho()) push(); const v = nat.vol; $('volNote').hidden = nhoK < .1 && (AND || !(v >= 0 && v < .6) || S.mode === 'small'); // loa nhỏ mà đẩy âm lượng lên cao thì dễ rè
-    const vt = nhoK >= .1 ? `Đang vặn nhỏ nên ứng dụng tự thêm trầm và sáng cho nhạc vẫn đầy.` : `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`; if ($('volNote').textContent !== vt) $('volNote').textContent = vt;
+    const cg = nat.st?.cg; if (cg) $('volNote').hidden = false; const vt = cg ? `Mic Bluetooth “${cg}” đang được một chương trình mở, nên Windows hạ loa Bluetooth xuống mức cuộc gọi: nhạc bí, mất trầm và tiếng cao. Tắt chương trình đang dùng mic (Zalo, Zoom, ghi âm…) thì nhạc trong lại.` : nhoK >= .1 ? `Đang vặn nhỏ nên ứng dụng tự thêm trầm và sáng cho nhạc vẫn đầy.` : `Âm lượng ${MAY} đang ${Math.round(v * 100)}%. Tăng lên thì bass có thêm lực, rồi hạ thanh “Âm lượng” ở đây nếu thấy to.`; if ($('volNote').textContent !== vt) $('volNote').textContent = vt;
     if (!AND) xemYT(nat.yt);
     if (!AND) ghiVe(nat.ghi);
     nutNhac(); ngheEQ(); if (Date.now() - henLuc > 500) { henLuc = Date.now(); henNhip(); }

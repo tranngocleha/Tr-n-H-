@@ -79,6 +79,16 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 2.39: nhạc không còn bị nén
+
+Đo lại thì có hai chỗ ép nhạc: tiếng trầm bị ghìm vào trần ở bài thu sẵn đã to, và đoạn nhẹ được nâng lên gần bằng điệp khúc nên điệp khúc không còn bùng lên.
+
+- Nút **Kiểu tiếng** ở màn hình đầu: **Thoáng** (mặc định), **Vừa**, **To** (như bản 2.38).
+- Thoáng hạ từ từ cả bài khi nhạc quá to, thay vì bóp từng cú trống. Đoạn nhẹ được giữ nhẹ tới khi điệp khúc vào.
+- Đổi lại, bài thu to sẽ nhỏ hơn bản 2.38 khoảng 1 đến 4 dB. Muốn to hơn thì tăng âm lượng máy; kéo Khuếch đại từ 250% trở lên thì Thoáng giảm tác dụng dần, tới 400% thì hết.
+- Xem phim và Nguyên bản không đổi.
+- Trên Windows, nếu mic Bluetooth đang bị một chương trình khác mở thì ứng dụng báo ngay: lúc đó Windows thường hạ loa Bluetooth xuống mức cuộc gọi, nhạc nào cũng bí.
+
 ## Bản 2.38: thu âm, nối karaoke với nhạc đang nghe, tiếng thoáng hơn
 
 **Thu âm** (nút chấm đỏ dưới màn hình nhạc):

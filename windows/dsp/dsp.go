@@ -25,12 +25,13 @@ const (
 	Ta   // sáng
 	Punch
 	Air
-	Vom   // vòm rạp phim
-	Thoai // nâng thoại khi có người nói
-	Rung  // nhấn cảnh nổ, va đập
-	Phim  // 1 = đang xem phim: dải giữa không nhỏ hơn bản gốc
-	Tiet  // nâng chi tiết nhỏ
-	Tach  // bớt giọng ca sĩ để hát đè
+	Vom    // vòm rạp phim
+	Thoai  // nâng thoại khi có người nói
+	Rung   // nhấn cảnh nổ, va đập
+	Phim   // 1 = đang xem phim: dải giữa không nhỏ hơn bản gốc
+	Tiet   // nâng chi tiết nhỏ
+	Tach   // bớt giọng ca sĩ để hát đè
+	Thoang // 1 = nhường độ to để trống và bass không bị bóp
 	Eq0
 	on       = Eq0 + 10
 	smallAmt = on + 1
@@ -40,7 +41,7 @@ const (
 	count    = on + 5
 )
 
-var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega", "auto", "tl", "tp", "ta", "punch", "air", "vom", "thoai", "rung", "phim", "tiet", "tach",
+var Names = []string{"vol", "pre", "sub", "bass", "deep", "virt", "voice", "treble", "width", "feed", "room", "level", "amp", "mega", "auto", "tl", "tp", "ta", "punch", "air", "vom", "thoai", "rung", "phim", "tiet", "tach", "thoang",
 	"eq0", "eq1", "eq2", "eq3", "eq4", "eq5", "eq6", "eq7", "eq8", "eq9"}
 
 // Params là thông số do giao diện gửi xuống.
@@ -200,25 +201,27 @@ type Engine struct {
 		s       [2]biquad
 		M, S, g float64
 	} // âm trường: đo trên bản gốc, hai bên hẹp thì nới phần ấm và phần thoáng, chừa dải giọng
-	nq                 biquad // loa nhỏ: bồi âm của tiếng trầm
-	ne, nv, ng         float64
-	k5, k200           float64
-	k300, k1500, k150  float64
-	xd                 *delay
-	xf, xw             float64
-	xh                 biquad
-	mf, ms, mg         float64
-	gs, k6000          float64 // limiter đang phải ghìm bao nhiêu
-	xs                 [2][5]biquad
-	xe                 [2]float64
-	pf, ps, pg         float64
-	k1, k20, k30, k50  float64
-	aenv, ak, ar, lowe float64
-	lenv, atk, rls, lk float64
-	xo                 [2][2][4]biquad
-	tc                 [4]biquad // tách phần giữa 150–8500 Hz
-	tcM, tcS           float64
-	ct                 [3]struct {
+	nq                       biquad // loa nhỏ: bồi âm của tiếng trầm
+	ne, nv, ng               float64
+	k5, k200                 float64
+	k300, k1500, k150        float64
+	xd                       *delay
+	xf, xw                   float64
+	xh                       biquad
+	mf, ms, mg               float64
+	gs, k6000                float64 // limiter đang phải ghìm bao nhiêu
+	xs                       [2][5]biquad
+	xe                       [2]float64
+	pf, ps, pg               float64
+	k1, k20, k30, k50        float64
+	aenv, ak, ar, lowe       float64
+	pB, pM, tB, tM, tho, thb float64 // tầng thoáng
+	an, k80, te, cho         float64 // bài này có thể to tới cỡ nào
+	lenv, atk, rls, lk       float64
+	xo                       [2][2][4]biquad
+	tc                       [4]biquad // tách phần giữa 150–8500 Hz
+	tcM, tcS                 float64
+	ct                       [3]struct {
 		q                [2][2]biquad
 		e, s, f, w, h, g float64
 	} // chi tiết nhỏ và tiếng vừa bật ra, ba dải
@@ -251,7 +254,7 @@ type Engine struct {
 
 func New(fs float64) *Engine {
 	b := func(t string, f, q float64) biquad { return biquad{k: coef(t, f, 0, q, fs)} }
-	e := &Engine{fs: fs, ff: 1, bg: 1, eg: 1, al: 1, alp: 1, pg: 1, au: [3]float64{9, 9, 9}, M: Meter{G: 1}}
+	e := &Engine{fs: fs, ff: 1, bg: 1, tho: 1, thb: 1, cho: 1, an: .022, k80: 1 - math.Exp(-1/(fs*80)), eg: 1, al: 1, alp: 1, pg: 1, au: [3]float64{9, 9, 9}, M: Meter{G: 1}}
 	for i := range e.hp {
 		e.hp[i] = [2]biquad{b("HPQ", 100, .541), b("HPQ", 100, 1.307)}
 		e.eb[i] = [2]biquad{b("HPQ", 5200, .6), b("LPQ", 9500, .6)}
@@ -343,6 +346,7 @@ func (e *Engine) adapt(s [4]float64, N int) {
 		}
 	} else if e.aS += dt; e.aS > 1.2 {
 		e.aT = 0
+		e.an = math.Max(e.an, .022)
 	}
 	c, on, k := &e.AutoGain, e.p[Auto], dt/.8
 	if e.tm > 1e-6 {
@@ -877,20 +881,37 @@ func (e *Engine) Process(L, R []float64) {
 		mega, gg := v(Mega), 1+.3*e.gn[0].g
 		mm := math.Min(mega, .55) // bass có to nữa thì giọng cũng không nhỏ thêm
 		en := (l*l + r*r) * .5 / (gg * gg)
+		thg := v(Thoang) * (1 - phim) * math.Max(0, math.Min(1, (4-v(Amp))/1.5))
+		cham := ar // bài đã vào guồng thì nhả chậm hơn để đoạn nhẹ vẫn nhẹ
+		if ar == e.ar {
+			cham = ar * (1 - .7*thg)
+		}
 		if en > e.aenv {
 			e.aenv += (en - e.aenv) * ak
 		} else {
-			e.aenv += (en - e.aenv) * ar
+			e.aenv += (en - e.aenv) * cham
 		}
 		eb := (bl*bl + br*br) * .5
 		if eb > e.lowe {
 			e.lowe += (eb - e.lowe) * ak
 		} else {
-			e.lowe += (eb - e.lowe) * ar
+			e.lowe += (eb - e.lowe) * cham
 		}
+		// bài mới mở đầu nhẹ: chưa vội nâng, chờ xem điệp khúc to cỡ nào; nhẹ mãi thì nâng dần
+		tg, chm := e.aenv+.15*e.lowe, 1.
+		if tg > e.an {
+			e.an = tg
+		} else if cham != 0 {
+			e.an += (tg - e.an) * e.k80
+		}
+		if thg > 0 {
+			chm = math.Pow(math.Min(1.7, math.Sqrt(e.an/(tg+1e-9))), thg)
+		}
+		e.cho += (chm - e.cho) * e.k300
+		cho := e.cho
 		bs := math.Min(1, 1.5*e.lowe/(e.lowe+e.aenv+1e-9)) // phần trầm chiếm bao nhiêu
 		pb := math.Pow(pre, -math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))
-		lg := lv0 * vol * (1 - 2.5*math.Min(.2, math.Max(0, e.gs-.05))*(1-phim)*v(smallAmt)*(1-bs)) * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, (1-.1*(1-phim)*math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))*math.Max(math.Pow(pb, math.Min(1, .8+.3*mega+.2*phim)), math.Min((.19+.04*v(Amp)-.1*mm-.05*v(smallAmt))/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.45*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
+		lg := e.tho * lv0 * vol * (1 - 2.5*math.Min(.2, math.Max(0, e.gs-.05))*(1-phim)*v(smallAmt)*(1-bs)) * math.Min(v(Amp)*(al0+(al1-al0)*z)*pb, (1-.1*(1-phim)*math.Max(0, math.Min(1, (v(Amp)-1)*2+mega)))*math.Max(math.Pow(pb, math.Min(1, .8+.3*mega+.2*phim)), 1/cho*math.Min((.19+.04*v(Amp)-.1*mm-.05*v(smallAmt))/(math.Sqrt(e.aenv)*lv0+1e-9), (.7-.45*v(smallAmt)+.06*v(Amp)+.12*mega)/(math.Sqrt(e.lowe)*lv0+1e-9))))
 
 		if eb > e.rf {
 			e.rf += (eb - e.rf) * e.k20
@@ -918,6 +939,27 @@ func (e *Engine) Process(L, R []float64) {
 		a = math.Max(math.Abs(bl), math.Abs(br)) * lg
 		// tầng chậm: hạ cả tiếng bass ngân lẫn trống như nhau, nên cú trống vẫn đấm
 		bh, bt := (.7-.08*v(smallAmt)+.05*(mega+mm))*(1-(.32-.07*(mega+mm))*(1-v(smallAmt))), 1.
+		// thoáng: bài to quá thì hạ từ từ cả bài, một phần do âm lượng chung, một phần do tiếng trầm, để trống và bass khỏi bị bóp vào trần
+		ex := 0.
+		if thg > 0 {
+			e.pB = math.Max(a/e.tho, e.pB*e.hd)
+			e.pM = math.Max(math.Max(math.Abs(l), math.Abs(r))*lg/e.tho, e.pM*e.hd)
+			kB, kM := cham, cham
+			if e.pB > e.tB {
+				kB = e.ak
+			}
+			if e.pM > e.tM {
+				kM = e.ak
+			}
+			e.tB += (e.pB - e.tB) * kB
+			e.tM += (e.pM - e.tM) * kM
+			ex = -math.Log(math.Max(1, math.Min(5, e.tB*cho/((1-.28*thg)*(bh+math.Max(0, math.Min(.85*bh, 1.02-e.tM*cho*e.tho-bh))))))) * math.Min(1, 2*thg) * p[hug]
+		}
+		e.te += (ex - e.te) * e.k300    // làm mượt hai lần: bass ngân không được rung sang giọng
+		tc := .3 * math.Max(-.95, e.te) // giọng chỉ lùi tới đó, quá nữa thì riêng tiếng trầm lùi
+		e.tho += (math.Exp(tc) - e.tho) * e.k150
+		e.thb += (math.Exp(e.te-tc) - e.thb) * e.k150
+		bl, br, a = bl*e.thb, br*e.thb, a*e.thb
 		e.dh = math.Max(a, e.dh*e.hd)
 		if e.dh > e.sh {
 			e.sh += (e.dh - e.sh) * e.k120
@@ -935,7 +977,7 @@ func (e *Engine) Process(L, R []float64) {
 		}
 		// giọng, đàn đang chiếm bao nhiêu; còn trống bao nhiêu thì cú trống trầm được dùng, không lấn sang làm giọng phập phồng
 		e.mh = math.Max(math.Max(math.Abs(l), math.Abs(r))*lg, e.mh*e.hd)
-		bq := bh + math.Max(0, math.Min(.85*bh, 1.02-e.mh-bh))*(1-phim)
+		bq := bh + math.Max(0, math.Min(.85*bh, 1.02-.16*thg-e.mh-bh))*(1-phim)
 		if e.hold > bq {
 			bt = math.Pow(bq/e.hold, .85*p[hug])
 		}

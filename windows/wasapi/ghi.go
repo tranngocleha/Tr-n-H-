@@ -61,3 +61,40 @@ func Mics(en *Obj) (ds []*Obj, in []loa.Info) {
 	}
 	return
 }
+
+// MicBan trả về tên mic Bluetooth đang được một chương trình nào đó mở, rỗng nếu không có.
+func MicBan(en *Obj) (ten string) {
+	ds, in := Mics(en)
+	for i, d := range ds {
+		if ten == "" && loa.CuocGoi(in[i]) && dangMo(d) {
+			ten = in[i].Name
+		}
+		d.Release()
+	}
+	return
+}
+
+func dangMo(d *Obj) (mo bool) {
+	m, err := activate(d, iidManager2)
+	if err != nil {
+		return
+	}
+	defer m.Release()
+	var se *Obj
+	if m.call(5, uintptr(unsafe.Pointer(&se))) != nil || se == nil {
+		return
+	}
+	defer se.Release()
+	var n int32
+	se.call(3, uintptr(unsafe.Pointer(&n)))
+	for j := int32(0); j < n && !mo; j++ {
+		var c *Obj
+		if se.call(4, uintptr(j), uintptr(unsafe.Pointer(&c))) != nil || c == nil {
+			continue
+		}
+		var v int32
+		mo = c.call(3, uintptr(unsafe.Pointer(&v))) == nil && v == 1
+		c.Release()
+	}
+	return
+}

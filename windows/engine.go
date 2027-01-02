@@ -53,6 +53,7 @@ type status struct {
 	On   bool   `json:"on"`
 	Apps int    `json:"apps"`
 	Err  string `json:"err,omitempty"`
+	Cg   string `json:"cg,omitempty"` // loa Bluetooth đang bị hạ xuống mức cuộc gọi: tên mic gây ra
 }
 
 type engine struct {
@@ -63,6 +64,7 @@ type engine struct {
 	meter  dsp.Meter
 	auto   [5]float64
 	dev    loa.Guess // thiết bị đang phát
+	bt     bool      // thiết bị đó là Bluetooth
 	vol    float64   // âm lượng Windows 0..1, -1 = không đọc được
 	spec   [specN]float64
 	vao    [specN]float64 // tiếng chưa xử lý, để tự chỉnh Equalizer
@@ -101,7 +103,7 @@ func (e *engine) look(dev *w.Obj) {
 	g := loa.Detect(in)
 	e.mu.Lock()
 	old := e.dev
-	e.dev, e.vol = g, vol
+	e.dev, e.vol, e.bt = g, vol, loa.CuocGoi(in)
 	e.mu.Unlock()
 	if g != old {
 		log.Printf("nhận biết: %+v -> %s, chắc chắn: %v (%s)", in, g.Mode, g.Sure, g.Why)
@@ -111,6 +113,12 @@ func (e *engine) device() loa.Guess {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.dev
+}
+
+func (e *engine) blue() bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.bt
 }
 
 func (e *engine) volume() float64 {
@@ -264,16 +272,25 @@ func (e *engine) play(en, dev *w.Obj, gain, limit float64) error {
 		restore(en)
 		e.status(func(s *status) { s.On, s.Apps = false, 0 })
 	}()
-	lastMuted, checked := 0., time.Now()
+	lastMuted, checked, cg := 0., time.Now(), ""
 	for tick := 0; ; tick++ {
 		apps := d.update(en)
-		e.status(func(s *status) { *s = status{On: true, Apps: apps} })
+		e.status(func(s *status) { *s = status{On: true, Apps: apps, Cg: cg} })
 		if time.Since(checked) > 4*time.Second {
 			m := p.Muted()
 			if m-lastMuted > 3 {
 				return errStuck
 			}
 			lastMuted, checked = m, time.Now()
+		}
+		if tick%20 == 0 { // mic Bluetooth đang mở thì loa Bluetooth chỉ còn tiếng cỡ cuộc gọi, bộ xử lý không cứu được: báo cho người nghe
+			cu := cg
+			if cg = ""; e.blue() {
+				cg = w.MicBan(en)
+			}
+			if cg != cu {
+				log.Printf("mic Bluetooth đang mở: %q", cg)
+			}
 		}
 		if tick%7 == 0 {
 			cur, err := w.DefaultDevice(en)

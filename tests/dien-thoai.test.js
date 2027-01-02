@@ -35,4 +35,9 @@ test('phim: thoại rõ hơn, cảnh mạnh có lực, xem khuya thì đều ti�
   const p = n => goi(thongSo('phone', n)), khong = goi(thongSo('phone', 'Xem phim', { thoai: 0, rung: 0 }));
   assert.ok(tai(p('Xem phim'), 2800) > tai(khong, 2800) + .8); assert.ok(p('Phim hành động').mbc[0][3] < khong.mbc[0][3]); assert.ok(p('Phim xem khuya').mbc[1][3] > khong.mbc[1][3] + .5);
 });
+test('Thoáng: phần nén của điện thoại nhẹ tay hơn, không đẩy to thêm', () => moi((m, n) => {
+  const p = { ...thongSo(m, n), phim: PRESETS[n][0].phim || 0 }, a = goi(p), b = goi({ ...p, thoang: 1 });
+  a.mbc.forEach((x, i) => { const y = b.mbc[i]; assert.ok(y.every(Number.isFinite) && y[3] >= 1 && y[3] <= x[3] && y[6] <= x[6], m + n); });
+  if (n === 'Tự động') assert.ok(b.mbc[0][3] < a.mbc[0][3] - .5 && b.mbc[0][6] < a.mbc[0][6] - 1);
+}));
 test('“Nguyên bản” tắt hẳn bộ chỉnh âm, mọi thể loại khác thì bật', () => moi((m, n) => assert.equal(phang(thongSo(m, n)), n === 'Nguyên bản', m + n)));

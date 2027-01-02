@@ -7,10 +7,16 @@ import "strings"
 func ChonMic(ds []Info) int {
 	for i, d := range ds {
 		n := strings.ToLower(d.Name)
-		if strings.HasPrefix(strings.ToUpper(d.Bus), "BTH") || has(n, "hands-free", "handsfree", "bluetooth", "ag audio", "airpod", "buds", "stereo mix", "stereomix", "what u hear", "loopback", "virtual", "cable output") {
+		if CuocGoi(d) || has(n, "bluetooth", "airpod", "buds", "stereo mix", "stereomix", "what u hear", "loopback", "virtual", "cable output") {
 			continue
 		}
 		return i
 	}
 	return -1
+}
+
+// CuocGoi: cổng này là Bluetooth. Mic Bluetooth đang mở, hoặc loa mang tên "Hands-Free", nghĩa là cả thiết bị đang ở chế độ cuộc gọi: một kênh, mất tiếng cao và tiếng trầm.
+func CuocGoi(d Info) bool {
+	n := strings.ToLower(d.Name)
+	return strings.HasPrefix(strings.ToUpper(d.Bus), "BTH") || has(n, "hands-free", "handsfree", "ag audio")
 }
