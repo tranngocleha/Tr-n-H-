@@ -25,7 +25,7 @@ import (
 )
 
 /*
-Khung YouTube nằm ngay trong cửa sổ Loa Xịn. Đây là tiến trình riêng ("--yt") do tiến trình mẹ mở, nên:
+Khung YouTube nằm ngay trong cửa sổ HinatechMusic. Đây là tiến trình riêng ("--yt") do tiến trình mẹ mở, nên:
   - tiếng của nó được xử lý như mọi ứng dụng khác (xem youtube.go);
   - nó có hỏng thì bộ xử lý và giao diện vẫn chạy.
 
@@ -267,7 +267,7 @@ func (k *khungYT) dat() {
 
 func (k *khungYT) proc(h, m, w, l uintptr) uintptr {
 	switch m {
-	case 0x02: // WM_DESTROY: người dùng đóng khung hoặc đóng cả Loa Xịn
+	case 0x02: // WM_DESTROY: người dùng đóng khung hoặc đóng cả HinatechMusic
 		user32.NewProc("PostQuitMessage").Call(0)
 		return 0
 	case 0x05: // WM_SIZE
@@ -364,7 +364,7 @@ func (k *khungYT) dung() {
 	}
 	k.dat()
 	if g, _, _ := rootOf.Call(k.h, 2); g != k.ui {
-		k.hong("khung không gắn được vào cửa sổ Loa Xịn", nil)
+		k.hong("khung không gắn được vào cửa sổ HinatechMusic", nil)
 	}
 	log.Printf("khung %d trong cửa sổ %d %q, chỗ %v", k.h, k.ui, title(windows.HWND(k.ui)), k.o)
 	fmt.Println("khung", k.h)

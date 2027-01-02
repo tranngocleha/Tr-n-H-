@@ -18,6 +18,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"loaxin/dsp"
+	"loaxin/hat"
 	"loaxin/loa"
 	"loaxin/pipe"
 	w "loaxin/wasapi"
@@ -60,6 +61,8 @@ type engine struct {
 	mu     sync.Mutex
 	st     status
 	params *dsp.Params
+	mix    hat.Params // phòng mix karaoke
+	mixDo  hat.Do
 	dirty  bool
 	meter  dsp.Meter
 	auto   [5]float64
@@ -83,13 +86,13 @@ func newEngine() *engine {
 	return &engine{vol: -1, meter: dsp.Meter{G: 1}, rate: 48000, first: make(chan struct{}), quit: make(chan struct{}), finished: make(chan struct{})}
 }
 
-func (e *engine) set(p dsp.Params) {
+func (e *engine) set(p dsp.Params, mix hat.Params) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.params == nil {
 		close(e.first)
 	}
-	e.params, e.dirty = &p, true
+	e.params, e.mix, e.dirty = &p, mix, true
 }
 func (e *engine) status(f func(*status)) {
 	e.mu.Lock()
@@ -205,7 +208,7 @@ func (e *engine) run() {
 			return
 		}
 		if errors.Is(err, errStuck) {
-			fail("Có một ứng dụng không cho giảm tiếng nên đã trả lại âm thanh gốc. Đóng ứng dụng đó rồi mở lại Loa Xịn", err)
+			fail("Có một ứng dụng không cho giảm tiếng nên đã trả lại âm thanh gốc. Đóng ứng dụng đó rồi mở lại HinatechMusic", err)
 			return
 		}
 		log.Print("mở lại luồng: ", err)
@@ -318,7 +321,7 @@ func (e *engine) play(en, dev *w.Obj, gain, limit float64) error {
 
 func (e *engine) renderer(out *w.Stream, p *pipe.Pipe) func() error {
 	const N = 128
-	proc := dsp.New(float64(out.Rate))
+	proc, mix := dsp.New(float64(out.Rate)), hat.New(float64(out.Rate))
 	var l, r, vao [N]float64
 	pos := N
 	goal := min(out.Buf, out.Rate/50+N) // giữ khoảng 20 ms chờ phát
@@ -337,6 +340,7 @@ func (e *engine) renderer(out *w.Stream, p *pipe.Pipe) func() error {
 					e.mu.Lock()
 					if e.dirty {
 						proc.Set(*e.params)
+						mix.Set(e.mix)
 						e.dirty = false
 					}
 					e.mu.Unlock()
@@ -344,12 +348,13 @@ func (e *engine) renderer(out *w.Stream, p *pipe.Pipe) func() error {
 					for j := range l {
 						vao[j] = (l[j] + r[j]) / 2
 					}
+					mix.Process(l[:], r[:])
 					proc.Process(l[:], r[:])
 					e.mu.Lock()
 					m := &proc.M
 					e.meter = dsp.Meter{L: max(e.meter.L, m.L), R: max(e.meter.R, m.R), G: min(e.meter.G, m.G)}
 					*m = dsp.Meter{G: 1}
-					e.auto = proc.AutoGain
+					e.auto, e.mixDo = proc.AutoGain, mix.Do
 					for j := range l {
 						e.spec[e.specI] = (l[j] + r[j]) / 2
 						e.vao[e.specI] = vao[j]
@@ -442,7 +447,7 @@ func (d *ducker) release() {
 	}
 }
 
-// restore trả mức cho mọi phiên còn ở đúng mức hạ của Loa Xịn. Không cần nhớ gì từ lần chạy trước.
+// restore trả mức cho mọi phiên còn ở đúng mức hạ của HinatechMusic. Không cần nhớ gì từ lần chạy trước.
 func restore(en *w.Obj) {
 	list, err := w.Sessions(en)
 	if err != nil {
@@ -603,10 +608,10 @@ func bringBack() {
 
 /* ---- phổ cho màn hình ---- */
 
-func (e *engine) snapshot() (st status, m dsp.Meter, auto [5]float64, bands, vao []int) {
+func (e *engine) snapshot() (st status, m dsp.Meter, auto [5]float64, mix hat.Do, bands, vao []int) {
 	x, y := make([]complex128, specN), make([]complex128, specN)
 	e.mu.Lock()
-	st, m, auto, e.meter = e.st, e.meter, e.auto, dsp.Meter{G: 1}
+	st, m, auto, mix, e.meter = e.st, e.meter, e.auto, e.mixDo, dsp.Meter{G: 1}
 	rate := float64(e.rate)
 	for i := range x {
 		z := 2 * math.Pi * float64(i) / specN
@@ -634,5 +639,5 @@ func (e *engine) snapshot() (st status, m dsp.Meter, auto [5]float64, bands, vao
 		}
 		bands[i] = int(20 * math.Log10(v+1e-10))
 	}
-	return st, m, auto, bands, dsp.PhoTB(y, rate, bandsN)
+	return st, m, auto, mix, bands, dsp.PhoTB(y, rate, bandsN)
 }

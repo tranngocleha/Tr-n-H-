@@ -108,7 +108,7 @@ type youtube struct {
 
 type ytState struct {
 	Bai   string `json:"bai"`
-	Trong bool   `json:"trong"` // nằm trong cửa sổ Loa Xịn
+	Trong bool   `json:"trong"` // nằm trong cửa sổ HinatechMusic
 	Loi   string `json:"loi,omitempty"`
 }
 
@@ -173,7 +173,7 @@ func shut(list []windows.HWND) {
 func (y *youtube) ui() (ui windows.HWND) {
 	var to int64
 	for _, h := range windowsOf(uint32(os.Getpid())) {
-		if strings.HasPrefix(title(h), "Loa Xịn") { // tên trang giao diện
+		if strings.HasPrefix(title(h), "HinatechMusic") { // tên trang giao diện
 			return h
 		}
 		var r rect
@@ -279,7 +279,7 @@ func (y *youtube) handle(rw http.ResponseWriter, r *http.Request) {
 		lenh += "mo " + yt.URL(*in.Q) + "\n"
 	case len(in.O) == 6: // muốn nhúng nhưng không thấy cửa sổ để gắn vào: báo, không tự nhảy sang cửa sổ khác
 		y.mu.Lock()
-		y.h, y.loi = 0, "không tìm thấy cửa sổ Loa Xịn"
+		y.h, y.loi = 0, "không tìm thấy cửa sổ HinatechMusic"
 		y.mu.Unlock()
 		log.Print(y.loi)
 		return
@@ -299,7 +299,7 @@ func (y *youtube) handle(rw http.ResponseWriter, r *http.Request) {
 	}
 	if _, err := io.WriteString(y.out, lenh); err != nil {
 		log.Print("không gửi được yêu cầu mở YouTube: ", err)
-		http.Error(rw, "hãy đóng rồi mở lại Loa Xịn", 500)
+		http.Error(rw, "hãy đóng rồi mở lại HinatechMusic", 500)
 		return
 	}
 	if in.Q == nil {

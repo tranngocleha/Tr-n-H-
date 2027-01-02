@@ -84,7 +84,7 @@ func (g *ghiAm) state() ghiTT {
 }
 func (g *ghiAm) sua(f func(t *ghiTT)) { g.mu.Lock(); f(&g.tt); g.mu.Unlock() }
 
-// thuMuc là thư mục lưu bản thu: Nhạc\Loa Xịn.
+// thuMuc là thư mục lưu bản thu: Nhạc\HinatechMusic.
 func (g *ghiAm) thuMuc() (string, error) {
 	p, err := windows.KnownFolderPath(windows.FOLDERID_Music, 0)
 	if err != nil {
@@ -92,7 +92,7 @@ func (g *ghiAm) thuMuc() (string, error) {
 			return "", err
 		}
 	}
-	p = filepath.Join(p, "Loa Xịn")
+	p = filepath.Join(p, "HinatechMusic")
 	return p, os.MkdirAll(p, 0o755)
 }
 

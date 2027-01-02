@@ -106,7 +106,7 @@ test('tự cân: dân ca vốn ít trầm thì không bị thêm trầm như DJ'
   const x = record(f => f < 200 ? -7 : 0); assert.ok(autoOf(x, { tl: -7 })[0] < .5); assert.ok(autoOf(x, { tl: 3 })[0] > 3);
 });
 test('mọi đoạn mã trong trang đúng cú pháp, thể loại nào cũng có mô tả', () => {
-  const all = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]); assert.equal(all.length, 3); for (const c of all) new Function(c);
+  const all = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]); assert.equal(all.length, 4); for (const c of all) new Function(c);
   const names = Object.keys(require('./do-am-thanh.js').PRESETS), about = html.match(/const ABOUT = \{[\s\S]*?\n\};/)[0]; for (const n of names) assert.ok(about.includes(`'${n}':`), n);
 });
 test('Siêu bass Cực đại: trầm sâu mạnh thêm mà không ù, giọng và tiếng sáng không tụt', () => {
@@ -124,7 +124,7 @@ test('Siêu bass Cực đại: trầm sâu mạnh thêm mà không ù, giọng v
 });
 test('số phiên bản hiện trên màn hình khớp với bản Windows và Android', () => {
   const doc = f => require('fs').readFileSync(require('path').join(__dirname, '..', f), 'utf8'), v = html.match(/id="ban">([\d.]+)</)[1];
-  assert.ok(['"file_version": "' + v + '.0.0"', '"FileVersion": "' + v + '.0"'].every(s => doc('windows/winres/winres.json').includes(s))); assert.ok(doc('windows/main.go').includes(`Loa Xịn ${v},`)); assert.ok(doc('android/build.sh').includes(`--version-name ${v} `));
+  assert.ok(['"file_version": "' + v + '.0.0"', '"FileVersion": "' + v + '.0"'].every(s => doc('windows/winres/winres.json').includes(s))); assert.ok(doc('windows/main.go').includes(`HinatechMusic ${v},`)); assert.ok(doc('android/build.sh').includes(`--version-name ${v} `));
 });
 test('giữ chỗ nhẹ – chỗ mạnh: điệp khúc vẫn to hơn hẳn đoạn hát nhỏ', () => {
   const x = record(() => 0, 1, 14); for (let i = 0; i < x.length; i++) { const t = i / FS; if (t > 6 && t < 11) x[i] *= .316; } // nhỏ đi 10 dB trong 5 giây

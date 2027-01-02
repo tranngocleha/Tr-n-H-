@@ -1,6 +1,6 @@
 //go:build windows
 
-// Loa Xịn cho Windows: xử lý mọi âm thanh đang phát trên máy khi ứng dụng mở, trả lại như cũ khi đóng.
+// HinatechMusic cho Windows: xử lý mọi âm thanh đang phát trên máy khi ứng dụng mở, trả lại như cũ khi đóng.
 package main
 
 import (
@@ -27,6 +27,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	"loaxin/dsp"
+	"loaxin/hat"
 )
 
 //go:embed index.html
@@ -34,7 +35,7 @@ var page []byte
 
 func say(msg string) {
 	t, _ := windows.UTF16PtrFromString(msg)
-	c, _ := windows.UTF16PtrFromString("Loa Xịn")
+	c, _ := windows.UTF16PtrFromString("HinatechMusic")
 	windows.MessageBox(0, t, c, windows.MB_OK|windows.MB_ICONINFORMATION|windows.MB_SETFOREGROUND)
 }
 
@@ -109,7 +110,17 @@ func (s *server) set(rw http.ResponseWriter, r *http.Request) {
 	}
 	p.Cut, _ = in.P["cut"].(float64)
 	p.V[dsp.Vol], p.V[dsp.Pre] = max(0, min(1, p.V[dsp.Vol])), max(0, min(1, p.V[dsp.Pre]))
-	s.eng.set(p)
+	// phòng mix karaoke: thiếu hay hỏng thì coi như không bật
+	var x struct{ P struct{ Hat hat.Params } }
+	if json.Unmarshal(b, &x) != nil {
+		x.P.Hat = hat.Params{}
+	}
+	h := &x.P.Hat
+	h.Tong, h.Ca, h.Chua = max(-6, min(6, h.Tong)), max(0, min(1, h.Ca)), max(0, min(12, h.Chua))
+	for _, v := range []*float64{&h.Tram, &h.Nen, &h.Sang} {
+		*v = max(-24, min(12, *v))
+	}
+	s.eng.set(p, *h)
 	s.mu.Lock()
 	s.saved = in.S
 	s.mu.Unlock()
@@ -138,8 +149,8 @@ func (s *server) events(rw http.ResponseWriter, r *http.Request) {
 		s.mu.Unlock()
 	}()
 	for {
-		st, m, auto, bands, vao := s.eng.snapshot()
-		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "b": bands, "v": vao, "dev": s.eng.device(), "vol": s.eng.volume(), "yt": s.yt.state(), "bai": s.ten.state(), "ghi": s.ghi.state()})
+		st, m, auto, mix, bands, vao := s.eng.snapshot()
+		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "a": auto}, "hat": mix, "b": bands, "v": vao, "dev": s.eng.device(), "vol": s.eng.volume(), "yt": s.yt.state(), "bai": s.ten.state(), "ghi": s.ghi.state()})
 		if _, err := fmt.Fprintf(rw, "data: %s\n\n", b); err != nil || http.NewResponseController(rw).Flush() != nil {
 			return
 		}
@@ -208,7 +219,7 @@ func main() {
 	mtx, err := windows.CreateMutex(nil, true, windows.StringToUTF16Ptr("LoaXin-dang-chay"))
 	if err == windows.ERROR_ALREADY_EXISTS { // bản trước có thể đang đóng dở
 		if r, _ := windows.WaitForSingleObject(mtx, 5000); r != windows.WAIT_OBJECT_0 && r != windows.WAIT_ABANDONED {
-			say("Loa Xịn đang chạy rồi. Bạn tìm cửa sổ của nó ở thanh tác vụ nhé.\n\nNếu vừa tải bản mới: hãy đóng cửa sổ Loa Xịn đang mở, đợi vài giây rồi mở lại file mới.")
+			say("HinatechMusic đang chạy rồi (bản cũ có tên là Loa Xịn). Bạn tìm cửa sổ của nó ở thanh tác vụ nhé.\n\nNếu vừa tải bản mới: hãy đóng cửa sổ đang mở, đợi vài giây rồi mở lại file mới.")
 			return
 		}
 	}
@@ -232,7 +243,7 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("Loa Xịn 2.39, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("HinatechMusic 3.0, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}

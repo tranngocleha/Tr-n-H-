@@ -14,7 +14,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 
-/** Lưu bản thu âm vào thư mục Nhạc/Loa Xịn của máy. Android 9 chưa cho ghi thẳng vào đó nên lưu trong thư mục riêng của ứng dụng. */
+/** Lưu bản thu âm vào thư mục Nhạc/HinatechMusic của máy. Android 9 chưa cho ghi thẳng vào đó nên lưu trong thư mục riêng của ứng dụng. */
 final class BanThu {
     private final Context c;
     private OutputStream ra;
@@ -30,11 +30,11 @@ final class BanThu {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.Audio.Media.DISPLAY_NAME, ten);
                 v.put(MediaStore.Audio.Media.MIME_TYPE, "audio/x-wav");
-                v.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Loa Xịn");
+                v.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/HinatechMusic");
                 v.put(MediaStore.Audio.Media.IS_PENDING, 1);
                 uri = c.getContentResolver().insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
                 ra = c.getContentResolver().openOutputStream(uri);
-                noi = "thư mục Music/Loa Xịn của điện thoại";
+                noi = "thư mục Music/HinatechMusic của điện thoại";
             } else {
                 File f = new File(c.getExternalFilesDir(Environment.DIRECTORY_MUSIC), new File(ten).getName());
                 uri = null;

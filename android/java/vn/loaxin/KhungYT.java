@@ -22,7 +22,7 @@ import android.widget.Toast;
 import java.util.Locale;
 
 /**
- * Xem YouTube ngay trong ứng dụng: trang YouTube nguyên bản trong một trình duyệt riêng, không có cầu nối nào tới Loa Xịn.
+ * Xem YouTube ngay trong ứng dụng: trang YouTube nguyên bản trong một trình duyệt riêng, không có cầu nối nào tới HinatechMusic.
  * Tiếng của nó đi qua đầu ra chung của máy nên được chỉnh như mọi ứng dụng khác.
  */
 final class KhungYT {
@@ -59,7 +59,7 @@ final class KhungYT {
                 Uri u = r.getUrl();
                 if (choVao(u.getScheme(), u.getHost())) return false;
                 if (!r.hasGesture()) return !"accounts.google.com".equals(u.getHost()); // YouTube tự ghé trang này để hỏi trạng thái rồi quay về
-                if ("accounts.google.com".equals(u.getHost())) Toast.makeText(m, "Google không cho đăng nhập trong khung này. Muốn dùng tài khoản của bạn, bấm “Mở app YouTube” trong Loa Xịn.", Toast.LENGTH_LONG).show();
+                if ("accounts.google.com".equals(u.getHost())) Toast.makeText(m, "Google không cho đăng nhập trong khung này. Muốn dùng tài khoản của bạn, bấm “Mở app YouTube” trong HinatechMusic.", Toast.LENGTH_LONG).show();
                 else if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) try { // đường dẫn ngoài YouTube: mở bằng trình duyệt của máy
                     m.startActivity(new Intent(Intent.ACTION_VIEW, u));
                 } catch (RuntimeException ignored) {

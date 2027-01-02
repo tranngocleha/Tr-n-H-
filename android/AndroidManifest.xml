@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <application android:label="Loa Xịn" android:icon="@mipmap/icon" android:theme="@style/Giao" android:allowBackup="true">
+    <application android:label="HinatechMusic" android:icon="@mipmap/icon" android:theme="@style/Giao" android:allowBackup="true">
         <activity android:name=".ManHinh" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
             <intent-filter>
@@ -20,7 +20,7 @@
             </intent-filter>
         </activity>
         <service android:name=".DichVu" android:exported="false" android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Giữ bộ chỉnh âm cho nhạc của các ứng dụng khác khi Loa Xịn ở nền" />
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Giữ bộ chỉnh âm cho nhạc của các ứng dụng khác khi HinatechMusic ở nền" />
         </service>
     </application>
 </manifest>

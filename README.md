@@ -1,4 +1,4 @@
-# Loa Xịn
+# HinatechMusic
 
 Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble, EQ 10 dải, âm trường, chống rè. Chạy ngay trên máy, không cần cài đặt, nhạc không bị gửi đi đâu. Chỉ mục YouTube mới cần mạng.
 
@@ -12,7 +12,7 @@ Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble
 
 **YouTube, Spotify web...:** bấm **Lấy tiếng từ tab trình duyệt**, chọn tab đang phát và bật chia sẻ âm thanh. Chỉ có trên Chrome/Edge máy tính. Nội dung có bảo vệ bản quyền (DRM) có thể không lấy được.
 
-**Mọi ứng dụng trên Windows:** dùng `LoaXin.exe` (xem bên dưới). Cách khác là cài [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), bấm **Tải cấu hình Equalizer APO**, chép `loa-xin.txt` vào thư mục `config` của nó, rồi thêm dòng `Include: loa-xin.txt` vào `config.txt`. File chỉ gồm sub, bass, giọng, treble và EQ. Khi dùng cách này, chọn kiểu "Nguyên bản" trong trang để không bị xử lý hai lần.
+**Mọi ứng dụng trên Windows:** dùng `HinatechMusic.exe` (xem bên dưới). Cách khác là cài [Equalizer APO](https://sourceforge.net/projects/equalizerapo/), bấm **Tải cấu hình Equalizer APO**, chép `loa-xin.txt` vào thư mục `config` của nó, rồi thêm dòng `Include: loa-xin.txt` vào `config.txt`. File chỉ gồm sub, bass, giọng, treble và EQ. Khi dùng cách này, chọn kiểu "Nguyên bản" trong trang để không bị xử lý hai lần.
 
 ## Lưu ý
 
@@ -22,7 +22,7 @@ Trình phát nhạc có bộ xử lý âm thanh: sub, bass, giọng hát, treble
 
 ## Bản .exe cho Windows: xử lý mọi âm thanh trên máy
 
-Mở `LoaXin.exe` là mọi tiếng đang phát (YouTube, Spotify, game, phim...) được xử lý rồi mới ra loa hoặc tai nghe. Thu nhỏ cửa sổ thì vẫn chạy, đóng cửa sổ thì âm thanh trở lại như cũ. Không cần driver, không cần quyền quản trị. Cần Windows 10 bản 2004 trở lên hoặc Windows 11, và có Edge hoặc Chrome.
+Mở `HinatechMusic.exe` là mọi tiếng đang phát (YouTube, Spotify, game, phim...) được xử lý rồi mới ra loa hoặc tai nghe. Thu nhỏ cửa sổ thì vẫn chạy, đóng cửa sổ thì âm thanh trở lại như cũ. Không cần driver, không cần quyền quản trị. Cần Windows 10 bản 2004 trở lên hoặc Windows 11, và có Edge hoặc Chrome.
 
 **Cách hoạt động:** ứng dụng hạ tiếng gốc của từng chương trình xuống -50 dB, bắt lại tiếng đó, bù đúng mức, xử lý rồi phát ra thiết bị mặc định. Thanh trượt trong Volume Mixer không bị đổi. Trước khi can thiệp, nó tự đo thử bằng một tiếng rất nhỏ; máy nào không đạt thì nó báo và không đụng gì.
 
@@ -30,7 +30,7 @@ Mở `LoaXin.exe` là mọi tiếng đang phát (YouTube, Spotify, game, phim...
 - Tiếng trễ thêm vài chục mili giây; chơi nhạc cụ hoặc game nhịp điệu có thể nhận ra.
 - Mọi tiếng đều dồn về thiết bị phát mặc định.
 - Ứng dụng chiếm riêng loa (WASAPI exclusive, ASIO) không xử lý được.
-- Nếu sau khi mất điện đột ngột có ứng dụng bị nhỏ tiếng: mở ứng dụng đó, mở Loa Xịn rồi đóng lại, mức cũ sẽ được trả về.
+- Nếu sau khi mất điện đột ngột có ứng dụng bị nhỏ tiếng: mở ứng dụng đó, mở HinatechMusic rồi đóng lại, mức cũ sẽ được trả về.
 - Đừng dùng cùng lúc với file cấu hình Equalizer APO xuất từ trang web, tiếng sẽ bị xử lý hai lần.
 
 Nhật ký ở `%LocalAppData%\LoaXin\log.txt`. Muốn gỡ thì đóng ứng dụng, xóa file `.exe` và thư mục đó.
@@ -41,9 +41,9 @@ Tự đóng gói lại (cần Go): `sh windows/build.sh`. Kiểm thử: `cd wind
 
 ## Bản .apk cho Android: chỉnh âm mọi ứng dụng, chạy ngầm
 
-Mở Loa Xịn một lần là nhạc từ YouTube, Spotify, Zalo, TikTok... trên điện thoại đều được chỉnh. Tắt màn hình, chuyển ứng dụng hay vuốt bỏ cửa sổ thì vẫn chạy; thông báo nhỏ trên thanh trạng thái có nút **Nghe tiếng gốc** và **Tắt hẳn**. Cần Android 9 trở lên.
+Mở HinatechMusic một lần là nhạc từ YouTube, Spotify, Zalo, TikTok... trên điện thoại đều được chỉnh. Tắt màn hình, chuyển ứng dụng hay vuốt bỏ cửa sổ thì vẫn chạy; thông báo nhỏ trên thanh trạng thái có nút **Nghe tiếng gốc** và **Tắt hẳn**. Cần Android 9 trở lên.
 
-**Cài đặt:** mở `LoaXin.apk` trên điện thoại, cho phép "Cài ứng dụng không rõ nguồn gốc" cho trình duyệt đang dùng. Play Protect có thể cảnh báo vì ứng dụng không nằm trên CH Play: chọn **Thông tin chi tiết** rồi **Vẫn cài đặt**.
+**Cài đặt:** mở `HinatechMusic.apk` trên điện thoại, cho phép "Cài ứng dụng không rõ nguồn gốc" cho trình duyệt đang dùng. Play Protect có thể cảnh báo vì ứng dụng không nằm trên CH Play: chọn **Thông tin chi tiết** rồi **Vẫn cài đặt**.
 
 **Để không bị máy tự tắt:** bấm **Cho phép chạy ngầm** trong ứng dụng. Xiaomi, Oppo, Vivo, Realme cần thêm: Thông tin ứng dụng, Pin, chọn Không hạn chế.
 
@@ -51,10 +51,10 @@ Mở Loa Xịn một lần là nhạc từ YouTube, Spotify, Zalo, TikTok... tr�
 - Mọi nút thể loại, Khuếch đại, Bass, Trầm sâu, Trầm ấm, Giọng, Treble, EQ 10 dải, chế độ phim (thoại rõ, cảnh mạnh).
 - Tự nhận loa điện thoại, tai nghe dây, Bluetooth, và nhớ mức riêng cho từng thiết bị.
 - Xem YouTube ngay trong ứng dụng (từ bản 2.19). Bấm **Chỉnh âm** để chia đôi màn hình: YouTube một nửa, các nút chỉnh một nửa. Google không cho đăng nhập trong khung này; muốn dùng tài khoản của bạn thì bấm **Mở app YouTube**.
-- Mở file nhạc trong Loa Xịn thì có đủ mọi hiệu ứng như bản máy tính.
+- Mở file nhạc trong HinatechMusic thì có đủ mọi hiệu ứng như bản máy tính.
 
 **Giới hạn**
-- Android không cho ứng dụng thường lấy tiếng của ứng dụng khác ra xử lý, nên Loa Xịn dùng bộ chỉnh âm có sẵn trong máy. Độ rộng, vòm rạp, không gian phòng, lực trống, bass ảo và tự cân theo từng bài chỉ có khi phát file trong Loa Xịn.
+- Android không cho ứng dụng thường lấy tiếng của ứng dụng khác ra xử lý, nên HinatechMusic dùng bộ chỉnh âm có sẵn trong máy. Độ rộng, vòm rạp, không gian phòng, lực trống, bass ảo và tự cân theo từng bài chỉ có khi phát file trong HinatechMusic.
 - Một số máy không cho gắn vào đầu ra chung; khi đó ứng dụng báo và chỉ chỉnh được những ứng dụng nhạc có hỗ trợ. Cuộc gọi và một số game không đi qua bộ chỉnh âm.
 - Nếu máy đang bật Dolby Atmos hoặc bộ chỉnh âm khác, nên tắt một trong hai.
 - YouTube tự dừng khi tắt màn hình hoặc rời ứng dụng; muốn nghe YouTube ở nền thì cần app YouTube và gói Premium.
@@ -78,6 +78,27 @@ Mở một bài bạn thuộc rồi bấm **Chỉnh theo tai bạn**. Ứng dụ
 Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, **Chói, mệt tai**, **Rè**, **Khác tiếng gốc ít quá**. Mỗi lần bấm chỉnh thêm một nấc (tối đa 5) và nghe được ngay. Ứng dụng nhớ riêng cho từng loa, từng tai nghe. **Bỏ chỉnh** để quay lại như đầu.
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
+
+## Bản 3.0: đổi tên HinatechMusic, karaoke có Phòng mix
+
+**Tên mới:** Loa Xịn nay là **HinatechMusic**. Thiết lập cũ được giữ nguyên, bản Android cài đè được lên bản cũ. Bản thu mới nằm trong thư mục Nhạc, mục `HinatechMusic`; bản thu cũ vẫn ở mục `Loa Xịn`. Trong các phần bên dưới, “Loa Xịn” là tên cũ của ứng dụng này.
+
+Thẻ **Hát karaoke** bấm **Bắt đầu hát** là xong. Có thêm:
+
+- **Phòng mix:** mỗi âm thanh là một khối kéo được. Lại gần là to lên, ra xa là nhỏ đi; giọng bạn còn kéo được sang trái, phải. Các khối: giọng bạn, bè, nhại, vang, ca sĩ gốc, trống bass, nhạc nền, tiếng sáng. Ai không quen kéo thì dùng thanh trượt bên dưới.
+- **Sáu bố cục bấm là xong:** Tự động, Giọng nổi, Hòa vào nhạc, Sân khấu lớn, Phòng trà, Có bè.
+- **Độ gọn:** chấm bản mix từ tiếng đang phát, chỉ ra chỗ cần sửa và có nút sửa luôn.
+- **Đổi tông:** tăng giảm tới 6 nửa cung, nhịp giữ nguyên. Ứng dụng tự nghe ra tông bài và nhớ tông đã chọn cho từng bài.
+- **Bớt giọng ca sĩ** sạch hơn bản 2.39 và giữ nhạc nhiều hơn. Bài thu một kênh thì không tách được, ứng dụng báo rõ.
+- **Nhạc nhường giọng:** hạ riêng dải lời hát trong nhạc khi bạn hát, tiếng trầm giữ nguyên.
+- **Bè tự động:** giọng bè cao, thấp, hai bè, nhân đôi hoặc thấp một quãng tám, hát đúng tông của bài.
+- **Chấm điểm hát** theo độ đúng nốt trong tông và độ vững của giọng. Ứng dụng không có bản nhạc của bài, nên đây không phải là chấm đúng giai điệu từng câu.
+
+Cần biết:
+
+- **Mic có loa riêng:** giọng không đi qua máy, nên bè, vang và chấm điểm không dùng được. Các phần về nhạc (đổi tông, bớt ca sĩ, nhạc nhường giọng, trống bass) vẫn dùng đủ.
+- Khi bật chế độ hát, nhạc trễ thêm khoảng 43 ms để xử lý. Dừng chế độ hát thì nhạc về như khi nghe thường.
+- Trên Android, đổi tông và bớt ca sĩ chỉ có với file mở trong HinatechMusic, vì Android không cho lấy tiếng của ứng dụng khác ra xử lý.
 
 ## Bản 2.39: nhạc không còn bị nén
 
