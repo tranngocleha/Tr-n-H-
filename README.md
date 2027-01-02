@@ -79,6 +79,12 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 3.4: tablet mở to không còn bụp bụp
+
+Mở to thì mỗi cú trống chạm bộ chặn đỉnh chung, kéo cả giọng hát tụt theo rồi thả ra, nghe thành "bụp bụp". Giờ dải trầm tự giữ phần của nó. Đo bằng trống giả và một tiếng giọng đều, qua mô phỏng bộ chỉnh âm của Android: giọng bị kéo từ 2,1 dB còn 0 dB ở mức thường, từ 5,9 dB còn khoảng 1,3 dB khi để Bass Cực đại và Khuếch đại 300%. Giọng và nhạc cụ gần như không bị nén, cán cân tiếng đưa về gần bản máy tính. Âm lượng tablet quá 60% thì trầm được giữ thêm dần, cả khi chạy ngầm.
+
+Bộ xử lý đầy đủ như bản máy tính chỉ chạy được với file nhạc mở ngay trong ứng dụng. Android không cho ứng dụng nào xử lý toàn phần tiếng của ứng dụng khác, và YouTube khóa trang không cho gắn thêm bộ xử lý, nên phần đó dùng bộ chỉnh âm có sẵn của Android.
+
 ## Bản 3.3: loa tablet hết tẹt, hết rè
 
 Bản 3.2 chữa ù bằng cách cắt trầm quá tay, lại để tiếng to sát trần, nên loa tablet nghe tẹt và rè. Bản này dựng lại cách chỉnh: thân tiếng quanh 300–500 Hz dày hơn, vùng chói dịu lại, gần như không nén và luôn chừa khoảng trống dưới trần. Đo trên sáu bài mẫu, mô phỏng đúng bộ chỉnh âm của Android: bài thu to nhất có tiếng rè ở vùng giọng giảm khoảng 20 dB so với 3.2, kể cả khi vặn Khuếch đại 500% cũng sạch hơn hẳn. Hình theo nhạc vẽ nhẹ hơn để tablet yếu không bị giật tiếng. Điện thoại, tai nghe và bản Windows giữ nguyên tiếng.

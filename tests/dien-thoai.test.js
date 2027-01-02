@@ -44,7 +44,7 @@ test('“Nguyên bản” tắt hẳn bộ chỉnh âm, mọi thể loại khác
 test('loa máy tính bảng: giọng không bị trống kéo theo, phần dưới tầm loa được cắt, điện thoại giữ nguyên', () => moi((m, n) => {
   if (m !== 'small') return; const p = thongSo(m, n), a = goi(p), b = goi({ ...p, cut: 250, bang: 1 }), so = [...b.f, ...b.v, ...b.mbc.flat(), ...b.lim];
   assert.ok(so.every(Number.isFinite), n); assert.deepEqual(b.f, a.f); assert.deepEqual(goi({ ...p, bang: 0 }), a);
-  assert.deepEqual(b.mbc.map(x => x[0]), [330, 1000, 4200, 20000]); assert.ok(b.mbc.every(x => x[1] > 0 && x[2] > x[1] && x[3] >= 1 && x[3] <= 50 && x[4] < 0));
+  assert.deepEqual(b.mbc.map(x => x[0]), [200, 1000, 4200, 20000]); assert.ok(b.mbc.every(x => x[1] > 0 && x[2] > x[1] && x[3] >= 1 && x[3] <= 50 && x[4] < 0));
   assert.ok(b.mbc[0][3] > b.mbc[1][3], 'dải trầm tự giữ phần của nó'); assert.ok(b.lim[4] === a.lim[4] && b.lim[0] < 3 && b.lim[3] <= a.lim[3]); assert.ok(tai(b, 60) <= -18 && tai(b, 60) <= tai(a, 60), `${n} ${tai(b, 60)} ${tai(a, 60)}`);
 }));
 test('máy tính bảng: gọi đúng tên máy, YouTube nằm ngay dưới nút phát; YouTube lỗi thì luôn có đường khác', () => {
@@ -73,4 +73,14 @@ test('máy tính bảng không tẹt, không rè: thân tiếng dày hơn vùng 
   assert.ok(than > 1.5 && than > tai(g, 3000) + 1.5, `thân ${than} chói ${tai(g, 3000)}`);
   for (const n of Object.keys(PRESETS)) for (const amp of [1, 2, 5]) { const a = goi({ ...p(n), amp }), cu = goi({ ...p(n), bang: 0, amp }); assert.ok(a.lim[3] <= -11 && a.lim[0] <= 1, n); a.mbc.slice(1, 3).forEach(x => assert.ok(x[3] <= 1.3 || PRESETS[n][0].level || PRESETS[n][0].rung < 0 || PRESETS[n][0].phim, n + x[3])); assert.ok(a.mbc[2][6] <= cu.mbc[2][6], n); }
   assert.ok(goi({ ...p('Tự động'), amp: 5 }).mbc[1][6] > g.mbc[1][6] + 1.5, 'Khuếch đại vẫn phải to thêm');
+});
+test('máy tính bảng mở to không “bụp bụp”: trống tự giữ phần của nó, không kéo giọng; vặn âm lượng máy lên cao thì trầm được giữ thêm', () => {
+  for (const n of Object.keys(PRESETS)) { if (n === 'Nguyên bản') continue; const p = { ...thongSo('small', n), cut: 250, bang: 1, thoang: 1, phim: PRESETS[n][0].phim || 0 }, a = goi(p), to = goi({ ...p, lon: 1 }), cu = goi({ ...p, bang: 0 });
+    assert.ok(a.mbc[0][0] <= 200 && a.mbc[0][1] <= 10 && a.mbc[0][4] < cu.mbc[0][4] - 2.5, n); // dải trầm giữ sớm và nhanh hơn hẳn cách của điện thoại
+    assert.ok(a.mbc[0][3] > a.mbc[1][3] + .8, n); assert.ok(to.mbc[0][4] <= a.mbc[0][4] - 3 && to.mbc[0][3] > a.mbc[0][3], n);
+    assert.deepEqual([to.v, to.mbc.slice(1), to.lim], [a.v, a.mbc.slice(1), a.lim], 'vặn to chỉ đụng tới trầm, giọng giữ nguyên'); }
+  const ham = html.match(/let lonCu = 0; const lonMay = [\s\S]*?\nfunction xemLon\(\) \{.*\}/)[0], F = (BANG, dev, vol) => new Function('BANG', 'dev', 'nat', ham + ';return { k: lonMay(), x: [xemLon(), xemLon()] }')(BANG, dev, { vol });
+  assert.equal(F(true, { bang: true }, .5).k, 0); assert.equal(F(true, { bang: true }, 1).k, 1); assert.deepEqual(F(true, { bang: true }, 1).x, [true, undefined], 'chỉ gửi lại khi âm lượng thật sự đổi');
+  assert.deepEqual(F(true, { bang: false }, 1).x, [undefined, undefined]); assert.deepEqual(F(false, { bang: true }, 1).x, [undefined, undefined]);
+  assert.match(fs.readFileSync(path.join(__dirname, '../android/java/vn/loaxin/DichVu.java'), 'utf8'), /registerContentObserver\(Settings\.System\.CONTENT_URI, true, doiTo\)/); // chạy ngầm cũng phải biết
 });

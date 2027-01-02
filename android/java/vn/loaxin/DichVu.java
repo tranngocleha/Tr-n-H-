@@ -13,6 +13,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.database.ContentObserver;
 import android.graphics.drawable.Icon;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
@@ -26,6 +27,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.KeyEvent;
 
@@ -69,6 +71,7 @@ public final class DichVu extends Service {
         IntentFilter f = new IntentFilter(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION);
         f.addAction(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(phien, f, Context.RECEIVER_EXPORTED); else registerReceiver(phien, f);
+        getContentResolver().registerContentObserver(Settings.System.CONTENT_URI, true, doiTo);
         chay = true;
         chinh.post(() -> trang = new Trang(this)); // dựng giao diện sau cùng: trên máy yếu mất nhiều giây, Android tưởng dịch vụ bị treo
     }
@@ -108,6 +111,7 @@ public final class DichVu extends Service {
         am.unregisterAudioPlaybackCallback(coNhac);
         imLang(false);
         unregisterReceiver(phien);
+        getContentResolver().unregisterContentObserver(doiTo);
         dungHinh();
         hieuUng.tat();
         if (trang != null) trang.huy();
@@ -213,6 +217,20 @@ public final class DichVu extends Service {
             hieuUng.ganLai(); // đầu ra mới có thể là luồng khác
             guiTrangThai();
         };
+    };
+
+    /** Nút âm lượng của máy: báo cho trang cả khi đang chạy ngầm, để loa máy tính bảng tự giữ trầm lúc vặn to. */
+    private final ContentObserver doiTo = new ContentObserver(chinh) {
+        private int cu = -1;
+        private final Runnable bao = () -> {
+            int v = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            if (v == cu) return;
+            cu = v;
+            guiTrangThai();
+        };
+
+        @Override
+        public void onChange(boolean tuMinh) { chinh.removeCallbacks(bao); chinh.postDelayed(bao, 250); }
     };
 
     private final AudioManager.AudioPlaybackCallback coNhac = new AudioManager.AudioPlaybackCallback() {
