@@ -161,7 +161,7 @@ body.toan #transport{position:fixed;z-index:31;left:50%;bottom:clamp(14px,2.2vw,
 </section>
 <main class="amp">
   <header>
-    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>HinatechMusic <small id="ban">3.2</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
+    <div id="ten"><h1><span id="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>HinatechMusic <small id="ban">3.3</small></h1><p id="bq">Bản quyền © 2026–2027 tranhait.id.vn</p></div>
     <button class="btn main" id="open">Mở nhạc</button>
     <button class="btn" id="capture">Lấy tiếng từ tab trình duyệt</button>
     <button class="btn" id="demo">Nghe thử nhạc mẫu</button>
@@ -1208,8 +1208,9 @@ async function sendNative(p) {
    nên mức chặn để thấp hơn bản đầy đủ và phần khuếch đại đưa vào trước bộ nén, đo trên nhạc thật để đỉnh gần như không vượt */
 function goi(p) {
   // Chống ù bùng trên máy tính bảng: loa của nó, và loa ngoài nối vào nó, tự vang ở vùng trầm nên chỉ cần nâng một phần. Equalizer và các nút sửa nhanh giữ nguyên sức.
-  if (p.bang) { const [s, b, m] = p.bang === 1 ? [.4, .45, .35] : [.6, .7, .6]; p = { ...p, sub: Math.min(p.sub, p.sub * s), bass: Math.min(p.bass, p.bass * b), mega: p.mega * m }; }
-  const fs = 48000, bin = fs / 2048, st = [...toneStages({ ...p, voice: p.voice + 2 * p.thoai }), ...(p.mode === 'small' ? smallHP(p) : [])].map(s => coef(...s, fs)), f = [], v = [];
+  if (p.bang) { const [s, b, m] = p.bang === 1 ? [.5, .58, .45] : [.6, .7, .6]; p = { ...p, sub: Math.min(p.sub, p.sub * s), bass: Math.min(p.bass, p.bass * b), mega: p.mega * m }; }
+  // loa máy tính bảng: dày thân tiếng quanh 340 Hz cho khỏi tẹt, hạ vùng chói cho khỏi rè
+  const fs = 48000, bin = fs / 2048, st = [...(p.bang === 1 ? [['PK', 340, 1.5, .7], ['PK', 3200, -1.3, .7], ['HSC', 8000, -1, .7]] : []), ...toneStages({ ...p, voice: p.voice + 2 * p.thoai }), ...(p.mode === 'small' ? smallHP(p) : [])].map(s => coef(...s, fs)), f = [], v = [];
   for (let a = 0, b = 1; ; a = b, b = Math.max(b + 1, Math.round(b * 1.16))) { // mỗi dải ít nhất một vạch phổ của máy, rộng dần khoảng 1/5 quãng tám
     const c = Math.min(20000, b * bin), m = Math.sqrt(Math.max(.6, a + .5) * Math.min(b + .5, 20000 / bin)) * bin;
     f.push(+c.toFixed(1)); v.push(+Math.max(-30, st.reduce((s, k) => s + magDb(k, m, fs), 0)).toFixed(2)); if (c >= 20000) break;
@@ -1217,10 +1218,10 @@ function goi(p) {
   // loa máy tính bảng: cắt hẳn phần dưới tầm loa để màng không đập, tiếng không vỡ
   if (p.bang === 1) f.forEach((b, i) => { const c = i ? Math.sqrt(b * f[i - 1]) : b * .7; if (c < 130) v[i] = +Math.max(-30, v[i] - 24 * Math.log2(130 / c)).toFixed(2); });
   const den = Math.min(1, p.level + .7 * Math.max(0, -p.rung)), manh = Math.max(0, p.rung), tho = (p.thoang || 0) * (1 - (p.phim || 0)) * Math.max(0, Math.min(1, (4 - p.amp) / 1.5)), ep = r => 1 + (r - 1) * (1 - .5 * tho) /* thoáng: nén nhẹ tay, đổi lại nhỏ hơn 3 dB */, g = 16 * Math.log10(p.amp) + 4 * den - 3 * tho, tm = -21 - 8 * den, rm = ep(1.35 + 1.2 * den);
-  /* Loa máy tính bảng: trống bass do dải trầm riêng tự giữ, bộ chặn đỉnh chung chỉ bắt phần còn sót và nhả chậm,
-     nhờ vậy giọng không bị trống kéo xuống theo và cả bài to rõ hơn. */
-  if (p.bang === 1) { const r = ep(1.55 + den), t = -17 - 8 * den; return { f, v, mbc: [[330, 30, 150, ep(3.8 - .7 * manh), -16 + 2 * manh - 6 * den, 6, g + .3], [1000, 30, 150, r, t + 1, 10, g + .3], [4200, 30, 150, r, t, 10, g + .3], [20000, 15, 150, ep(1.7 + den), t - 8, 10, g + .3]],
-    lim: [1.5, 180, 20, -9.5, +Math.max(-80, 20 * Math.log10(p.vol + 1e-4)).toFixed(1)] }; }
+  /* Loa máy tính bảng: gần như không nén, dải trầm tự giữ phần của nó, và luôn chừa khoảng trống dưới trần.
+     Tiếng chạm trần hay bị bộ chặn đỉnh ghìm liên tục thì loa nhỏ nghe rè và bẹt. */
+  if (p.bang === 1) { const r = ep(1.3 + den), t = -17 - 8 * den, to = Math.min(g, 3.5 + .4 * (g - 3.5)) - .7; return { f, v, mbc: [[330, 30, 150, ep(2.6 - .5 * manh + den), -16 + 2 * manh - 6 * den, 6, to], [1000, 30, 150, r, t + 1, 10, to], [4200, 30, 150, r, t, 10, to], [20000, 15, 150, ep(1.4 + den), t - 8, 10, to]],
+    lim: [1, 200, 20, -11, +Math.max(-80, 20 * Math.log10(p.vol + 1e-4)).toFixed(1)] }; }
   return { f, v, mbc: [ // tần số trên, vào ms, nhả ms, tỉ lệ, ngưỡng dB, độ mềm dB, tăng dB
     [140, 40, 90, ep(2.5 - .7 * manh), -16 + 2 * manh - 6 * den, 6, g], [500, 30, 200, rm, tm + 2, 10, g], [4000, 30, 200, rm, tm, 10, g], [20000, 15, 200, rm, tm - 8, 10, g]],
     lim: [15, 110, 20, -11, +Math.max(-80, 20 * Math.log10(p.vol + 1e-4)).toFixed(1)] };
@@ -1782,7 +1783,7 @@ function veHinh(w, h, t, dt) {
 }
 // đường cong chỉnh âm, vẽ ngay trên bảng Equalizer
 const cvE = $('cong'), gE = cvE.getContext('2d');
-let cham = 0, netMax = 2; // máy vẽ không kịp thì giảm độ nét của hình
+let cham = 0, netMax = AND ? 1.25 : 2; // máy vẽ không kịp thì giảm độ nét của hình
 function khung(c, x) { const w = c.clientWidth, h = c.clientHeight, dp = Math.min(netMax, devicePixelRatio || 1, Math.sqrt(2.8e6 / (w * h + 1))); if (c.width !== Math.round(w * dp) || c.height !== Math.round(h * dp)) { c.width = Math.round(w * dp); c.height = Math.round(h * dp); } x.setTransform(dp, 0, 0, dp, 0, 0); x.clearRect(0, 0, w, h); return [w, h]; }
 let congCu = '', congDb = [];
 function veCong(ac) {
@@ -1816,8 +1817,8 @@ const ICON = { // nét vẽ 24×24
 for (const b of $('presets').children) { const n = b.dataset.n, m = n === 'Xem phim' ? MAU.phim : MAU[n] || (n === 'Tự động' ? MAU[''] : 0); if (m) { b.style.setProperty('--a', m[0]); b.style.setProperty('--b', m[1]); } const t = b.textContent; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n] || ''}"/></svg><span>${t}</span>`; }
 new IntersectionObserver(e => eqThay = e.at(-1).isIntersecting).observe($('eqHop'));
 function draw(at = performance.now()) {
-  cancelAnimationFrame(raf); raf = requestAnimationFrame(draw);
-  const dt = Math.min(.1, Math.max(.001, (at - veAt) / 1000)); if (at - veAt < 100) { cham += ((at - veAt > 26 ? 1 : 0) - cham) * Math.min(1, dt / 3); if (cham > .8 && netMax > (AND || dangToan() ? .7 : 1)) { netMax = netMax > 1 ? 1 : .7; cham = 0; } } veAt = at; const [w, h] = khung(cv, g), k = 1 - Math.exp(-dt / .4);
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); if (AND && at - veAt < 24) return; // Android: vẽ khoảng 30 hình mỗi giây, để dành sức máy cho tiếng khỏi giật
+  const dt = Math.min(.1, Math.max(.001, (at - veAt) / 1000)); if (at - veAt < 100) { cham += ((at - veAt > (AND ? 45 : 26) ? 1 : 0) - cham) * Math.min(1, dt / 3); if (cham > .8 && netMax > (AND || dangToan() ? .7 : 1)) { netMax = netMax > 1 ? 1 : .7; cham = 0; } } veAt = at; const [w, h] = khung(cv, g), k = 1 - Math.exp(-dt / .4);
   baMau(mauNay()).forEach((c, i) => { mau[i] = mau[i].map((v, j) => v + (c[j] - v) * k); });
   docPho(dt); if (at - vetAt > 32) { vetAt = at; vet.unshift([...pho]); vet.length = Math.min(vet.length, 44); }
   veHinh(w, h, at / 1000, dt);

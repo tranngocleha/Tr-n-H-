@@ -42,10 +42,10 @@ test('Thoáng: phần nén của điện thoại nhẹ tay hơn, không đẩy t
 }));
 test('“Nguyên bản” tắt hẳn bộ chỉnh âm, mọi thể loại khác thì bật', () => moi((m, n) => assert.equal(phang(thongSo(m, n)), n === 'Nguyên bản', m + n)));
 test('loa máy tính bảng: giọng không bị trống kéo theo, phần dưới tầm loa được cắt, điện thoại giữ nguyên', () => moi((m, n) => {
-  if (m !== 'small') return; const p = thongSo(m, n), a = goi(p), b = goi({ ...p, cut: 220, bang: 1 }), so = [...b.f, ...b.v, ...b.mbc.flat(), ...b.lim];
+  if (m !== 'small') return; const p = thongSo(m, n), a = goi(p), b = goi({ ...p, cut: 250, bang: 1 }), so = [...b.f, ...b.v, ...b.mbc.flat(), ...b.lim];
   assert.ok(so.every(Number.isFinite), n); assert.deepEqual(b.f, a.f); assert.deepEqual(goi({ ...p, bang: 0 }), a);
   assert.deepEqual(b.mbc.map(x => x[0]), [330, 1000, 4200, 20000]); assert.ok(b.mbc.every(x => x[1] > 0 && x[2] > x[1] && x[3] >= 1 && x[3] <= 50 && x[4] < 0));
-  assert.ok(b.mbc[0][3] > b.mbc[1][3], 'dải trầm tự giữ phần của nó'); assert.ok(b.lim[4] === a.lim[4] && b.lim[0] < 3 && b.lim[3] > a.lim[3]); assert.ok(tai(b, 60) <= -18 && tai(b, 60) <= tai(a, 60), `${n} ${tai(b, 60)} ${tai(a, 60)}`);
+  assert.ok(b.mbc[0][3] > b.mbc[1][3], 'dải trầm tự giữ phần của nó'); assert.ok(b.lim[4] === a.lim[4] && b.lim[0] < 3 && b.lim[3] <= a.lim[3]); assert.ok(tai(b, 60) <= -18 && tai(b, 60) <= tai(a, 60), `${n} ${tai(b, 60)} ${tai(a, 60)}`);
 }));
 test('máy tính bảng: gọi đúng tên máy, YouTube nằm ngay dưới nút phát; YouTube lỗi thì luôn có đường khác', () => {
   const doc = f => fs.readFileSync(path.join(__dirname, '../android/java/vn/loaxin', f), 'utf8'), yt = doc('KhungYT.java'), loa = doc('Loa.java');
@@ -54,9 +54,9 @@ test('máy tính bảng: gọi đúng tên máy, YouTube nằm ngay dưới nút
   assert.match(yt, /h\.cancel\(\)/); assert.doesNotMatch(yt, /\.proceed\(/); // không bao giờ bỏ qua lỗi bảo mật
 });
 test('máy tính bảng không ù bùng: trầm chỉ nâng vừa, bốn nấc Bass và nút “Ù, đục” vẫn khác nhau rõ', () => {
-  const lo = (n, them) => { const g = goi({ ...thongSo('small', n), cut: 220, bang: 1, ...them }); return [160, 200, 240].reduce((s, f) => s + tai(g, f), 0) / 3; }, cu = (n, them) => { const g = goi({ ...thongSo('small', n), cut: 220, ...them }); return [160, 200, 240].reduce((s, f) => s + tai(g, f), 0) / 3; };
-  for (const n of Object.keys(PRESETS)) if (!/Nguyên bản/.test(n)) { const g = goi({ ...thongSo('small', n), cut: 220, bang: 1 }), dinh = Math.max(...g.v.filter((v, i) => g.f[i] < 500)); assert.ok(dinh < 6, `${n} ${dinh}`); assert.ok(lo(n) <= cu(n) + .1, n); }
-  const nac = [0, .35, .7, 1].map(mega => lo('Tự động', { mega })); nac.forEach((v, i) => assert.ok(!i || v > nac[i - 1] + .6, nac.join())); assert.ok(nac[1] > 1.5, 'vẫn phải dày tiếng ' + nac[1]); assert.ok(nac[3] < 6, 'Cực đại cũng không bùng ' + nac[3]);
+  const lo = (n, them) => { const g = goi({ ...thongSo('small', n), cut: 250, bang: 1, ...them }); return [160, 200, 240].reduce((s, f) => s + tai(g, f), 0) / 3; }, cu = (n, them) => { const g = goi({ ...thongSo('small', n), cut: 250, ...them }); return [160, 200, 240].reduce((s, f) => s + tai(g, f), 0) / 3; };
+  for (const n of Object.keys(PRESETS)) if (!/Nguyên bản/.test(n)) { const g = goi({ ...thongSo('small', n), cut: 250, bang: 1 }), dinh = Math.max(...g.v.filter((v, i) => g.f[i] < 500)); assert.ok(dinh < 7, `${n} ${dinh}`); assert.ok(lo(n) <= Math.max(cu(n), 3), `${n} ${lo(n)} ${cu(n)}`); } // thể loại vốn ít trầm thì được dày thêm một chút, vẫn xa mức ù
+  const nac = [0, .35, .7, 1].map(mega => lo('Tự động', { mega })); nac.forEach((v, i) => assert.ok(!i || v > nac[i - 1] + .6, nac.join())); assert.ok(nac[1] > 1.5, 'vẫn phải dày tiếng ' + nac[1]); assert.ok(nac[3] < 7 && nac[3] < cu('Tự động', { mega: 1 }) - 2, 'Cực đại cũng không bùng ' + nac[3]);
   const p = thongSo('small', 'Tự động'); assert.ok(lo('Tự động', { eq2: p.eq2 - 1, eq3: p.eq3 - 1.5, eq4: p.eq4 - .5 }) < nac[1] - 1);
   const t = thongSo('mix', 'Tự động'), a = goi(t), b = goi({ ...t, bang: 2 }); assert.ok(tai(b, 60) < tai(a, 60) - 3 && tai(b, 60) > 4); assert.deepEqual(b.mbc, a.mbc);
 });
@@ -67,4 +67,10 @@ test('hình trên Android luôn chạy khi có nhạc: chưa có phổ thì tự
   assert.equal(M.can({ st: { apps: 0 } }, 1000), false, 'không có nhạc thì đứng yên'); assert.equal(M.can(im, 1500), false); assert.equal(M.can(im, 2100), true); assert.equal(M.can(rong, 2200), true, 'cho quyền rồi mà máy trả về im lặng');
   assert.equal(M.can(that, 3000), false); assert.equal(M.can(rong, 9000), false, 'đoạn lặng của bài'); assert.equal(M.can(rong, 24000), true); M.nhac(true); assert.equal(M.can(im, 90000), false, 'file mở trong ứng dụng dùng phổ thật');
   const tram = Array.from({ length: 120 }, (_, k) => M.pho(4, k * 20)); assert.ok(Math.max(...tram) - Math.min(...tram) > .25, 'phải nhún thấy rõ'); for (let i = 0; i < 48; i++) for (let t = 0; t < 4000; t += 37) { const v = M.pho(i, t); assert.ok(v >= 0 && v <= 1.2, v); }
+});
+test('máy tính bảng không tẹt, không rè: thân tiếng dày hơn vùng chói, luôn chừa khoảng trống dưới trần', () => {
+  const p = n => ({ ...thongSo('small', n), cut: 250, bang: 1, thoang: 1, phim: 0 }), g = goi(p('Tự động')), than = (tai(g, 300) + tai(g, 400) + tai(g, 500)) / 3;
+  assert.ok(than > 1.5 && than > tai(g, 3000) + 1.5, `thân ${than} chói ${tai(g, 3000)}`);
+  for (const n of Object.keys(PRESETS)) for (const amp of [1, 2, 5]) { const a = goi({ ...p(n), amp }), cu = goi({ ...p(n), bang: 0, amp }); assert.ok(a.lim[3] <= -11 && a.lim[0] <= 1, n); a.mbc.slice(1, 3).forEach(x => assert.ok(x[3] <= 1.3 || PRESETS[n][0].level || PRESETS[n][0].rung < 0 || PRESETS[n][0].phim, n + x[3])); assert.ok(a.mbc[2][6] <= cu.mbc[2][6], n); }
+  assert.ok(goi({ ...p('Tự động'), amp: 5 }).mbc[1][6] > g.mbc[1][6] + 1.5, 'Khuếch đại vẫn phải to thêm');
 });

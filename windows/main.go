@@ -244,7 +244,7 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("HinatechMusic 3.2, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("HinatechMusic 3.3, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}

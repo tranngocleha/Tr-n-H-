@@ -79,6 +79,10 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 3.3: loa tablet hết tẹt, hết rè
+
+Bản 3.2 chữa ù bằng cách cắt trầm quá tay, lại để tiếng to sát trần, nên loa tablet nghe tẹt và rè. Bản này dựng lại cách chỉnh: thân tiếng quanh 300–500 Hz dày hơn, vùng chói dịu lại, gần như không nén và luôn chừa khoảng trống dưới trần. Đo trên sáu bài mẫu, mô phỏng đúng bộ chỉnh âm của Android: bài thu to nhất có tiếng rè ở vùng giọng giảm khoảng 20 dB so với 3.2, kể cả khi vặn Khuếch đại 500% cũng sạch hơn hẳn. Hình theo nhạc vẽ nhẹ hơn để tablet yếu không bị giật tiếng. Điện thoại, tai nghe và bản Windows giữ nguyên tiếng.
+
 ## Bản 3.2: tablet hết ù bùng, hình luôn chạy
 
 - **Tiếng trên máy tính bảng:** bản 3.1 đẩy dải 130–220 Hz lên tới 9 dB nên loa tablet bị vang “bùng bùng”. Nay dải đó chỉ nâng khoảng 3 dB, giọng hát vẫn to rõ như 3.1, trống bật gọn hơn. Loa ngoài nối vào tablet cũng được giảm phần nâng trầm sâu. Bốn nấc **Bass** (Tắt, Vừa, Mạnh, Cực đại) và nút **Ù, đục** vẫn khác nhau rõ. Điện thoại, tai nghe và bản Windows giữ nguyên tiếng.

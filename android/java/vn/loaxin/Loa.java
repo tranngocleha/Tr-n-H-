@@ -91,7 +91,7 @@ final class Loa {
                 mode = "small"; why = "loa trong " + MAY; ten = "Loa " + MAY; id = "loa";
         }
         try {
-            return new JSONObject().put("id", id).put("name", ten).put("mode", mode).put("why", why).put("sure", sure).put("low", !mode.equals("small") ? 0 : BANG ? 220 : 250).put("bang", BANG && id.equals("loa"));
+            return new JSONObject().put("id", id).put("name", ten).put("mode", mode).put("why", why).put("sure", sure).put("low", !mode.equals("small") ? 0 : 250).put("bang", BANG && id.equals("loa"));
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
