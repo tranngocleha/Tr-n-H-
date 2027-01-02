@@ -149,6 +149,14 @@ type Stream struct {
 	client, svc *Obj
 	event       windows.Handle
 	Rate, Buf   int
+	Ch, Ky      int // số kênh (0 nghĩa là 2); chu kỳ của thiết bị, tính bằng khung
+}
+
+func (s *Stream) kenh() int {
+	if s.Ch == 0 {
+		return 2
+	}
+	return s.Ch
 }
 
 func (s *Stream) open(flags uintptr, hns int64, svc *windows.GUID) error {
@@ -210,6 +218,7 @@ func OpenRender(d *Obj) (*Stream, error) {
 		return nil, err
 	}
 	s.Buf = int(n)
+	s.KhongHa()
 	return s, nil
 }
 
@@ -226,7 +235,7 @@ func (s *Stream) Write(n int, fill func([]float32)) error {
 	if err := s.svc.call(3, uintptr(n), uintptr(unsafe.Pointer(&p))); err != nil {
 		return err
 	}
-	fill(unsafe.Slice(p, n*2))
+	fill(unsafe.Slice(p, n*s.kenh()))
 	return s.svc.call(4, uintptr(n), 0)
 }
 
@@ -247,7 +256,7 @@ func (s *Stream) Read(got func(x []float32, n int)) error {
 		if fl&2 != 0 || p == nil {
 			got(nil, int(n))
 		} else {
-			got(unsafe.Slice(p, n*2), int(n))
+			got(unsafe.Slice(p, int(n)*s.kenh()), int(n))
 		}
 		if err := s.svc.call(4, uintptr(n)); err != nil {
 			return err

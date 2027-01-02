@@ -19,9 +19,9 @@ const giong = (sec => {
   const pk = v.reduce((a, x) => Math.max(a, Math.abs(x)), 0); return v.map(x => x * .4 / pk);
 })(9);
 // chạy cả chuỗi; sach: tiếng ngay sau phần làm sạch, trước khi cân mức và chỉnh màu
-function chay(x, p) {
+function chay(x, p, nhac) { // nhac: độ to của nhạc đang phát (dB), nếu có
   const m = new Mic(FS), ra = new Float64Array(x.length), sach = new Float64Array(x.length), L = new Float32Array(128), R = new Float32Array(128); m.set(p);
-  const k = m.khung.bind(m); let i = 0; m.khung = () => { k(); sach.set(m.y, i); }; for (; i + 128 <= x.length; i += 128) { m.block(x.subarray(i, i + 128), L, R); for (let j = 0; j < 128; j++) ra[i + j] = Math.abs(L[j]) > Math.abs(R[j]) ? L[j] : R[j]; }
+  const k = m.khung.bind(m); let i = 0; m.khung = () => { k(); sach.set(m.y, i); }; for (; i + 128 <= x.length; i += 128) { if (nhac !== undefined && i % 3072 === 0) m.nhac(nhac); m.block(x.subarray(i, i + 128), L, R); for (let j = 0; j < 128; j++) ra[i + j] = Math.abs(L[j]) > Math.abs(R[j]) ? L[j] : R[j]; }
   return { m, ra, sach };
 }
 const TRE = 192, cat = x => { const c = new Mic(FS).cat; return x.map(s => c.reduce((s, b) => b.run(s), s)); };
@@ -104,25 +104,33 @@ test('hát chưa ổn thì bấm: nút nào cũng đổi đúng thông số có 
 test('micro: đủ nhanh để chạy trực tiếp', () => { const t = performance.now(); chay(giong, kieu('Karaoke')); assert.ok(performance.now() - t < 9000 * .4); });
 /* ---- mic ăn nhập với nhạc ---- */
 const doan = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a))), dongCo = s => html.split('\n').find(l => l.startsWith(s));
-test('bật mic: nhạc chỉ nhường nhẹ và đứng yên suốt bài, không tụt lên tụt xuống theo câu hát', () => {
+test('bật mic: nhạc để nguyên từng mẫu, chỉ khi người hát tự kéo mới nhường, và nhường thì đứng yên suốt bài, không tụt lên tụt xuống theo câu hát', () => {
   const nhuong = (chua, dang, tu = 0) => new Function('hS', 'tuCh', 'ka', 'kaS', dongCo('function chuaDb()') + ';return chuaDb()')(() => ({ chua }), { chua: tu }, { node: 1, dang }, () => ({ rieng: 0 }));
   assert.strictEqual(nhuong(50, true), nhuong(50, false)); assert.ok(nhuong(50, true) <= 2.01 && nhuong(50, true, 15) < 3.6); assert.ok(nhuong(85, true) > 5 && nhuong(100, true) === 8); // người hát tự kéo thì vẫn đủ sức
-  assert.ok(!/if \(dh !== k\.dang\)/.test(html)); assert.ok(+html.match(/nhac: (\d+), not/)[1] >= 90);
+  assert.ok(!/if \(dh !== k\.dang\)/.test(html)); assert.strictEqual(+html.match(/nhac: (\d+), not/)[1], 100);
+  const hS = new Function('S', dongCo('function hS()') + ';return hS()')({ hat: {} }); assert.ok(hS.ca === 0 && hS.chua === 0 && !hS.tram && !hS.nen && !hS.sang); assert.strictEqual(nhuong(hS.chua, true), 0);
 });
 test('bản karaoke, hoặc chưa biết tên bài, thì không bớt phần giữa của nhạc', () => {
-  const ca = (ten, ep) => new Function('baiDang', 'hS', 'tuCh', doan('const LA_KA', ', baiDang =') + ';const hatMo = true, bypass = false, theNay = "hat", coTach = () => true, tongHat = () => 0, chuaDb = () => 0;' + doan('function hatP() {', '\nfunction baiVe') + ';return hatP().ca')(() => ten, () => ({ ca: 80, tram: 0, nen: 0, sang: 0 }), { ca: 0, ep });
-  for (const t of ['', 'Duyên phận KARAOKE Tone Nữ', 'Beat chuẩn Lạc trôi', 'Nhạc sống Thành phố buồn', 'Hello (Instrumental)']) assert.strictEqual(ca(t), 0, t); assert.strictEqual(ca('Duyên phận – Như Quỳnh'), .8); assert.strictEqual(ca('', true), .8, 'chưa biết tên mà tự bấm thì vẫn bớt');
+  const ca = (...a) => hat(...a).ca, hat = (ten, ep, goc = 80) => new Function('baiDang', 'hS', 'tuCh', doan('const LA_KA', ', baiDang =') + ';const hatMo = true, bypass = false, theNay = "hat", coTach = () => true, tongHat = () => 0, chuaDb = () => 0;' + doan('function hatP() {', '\nfunction baiVe') + ';return hatP()')(() => ten, () => ({ ca: goc, tram: 0, nen: 0, sang: 0 }), { ca: 0, ep });
+  for (const t of ['', 'Duyên phận KARAOKE Tone Nữ', 'Beat chuẩn Lạc trôi', 'Nhạc sống Thành phố buồn', 'Hello (Instrumental)']) assert.strictEqual(ca(t), 0, t); assert.strictEqual(ca('Duyên phận – Như Quỳnh'), .8); assert.strictEqual(hat('Duyên phận – Như Quỳnh', false, 0).bat, false, 'chưa chỉnh gì thì nhạc đi thẳng'); assert.strictEqual(hat('Duyên phận – Như Quỳnh').bat, true); assert.strictEqual(ca('', true), .8, 'chưa biết tên mà tự bấm thì vẫn bớt');
 });
 test('cân giọng theo độ to thật: bass to mấy cũng không đẩy giọng vọt ra ngoài nhạc', () => {
   const can = (nhac, giong) => { // nhac, giong: dB; trả về giọng hơn nhạc bao nhiêu sau khi tự cân
     let t = 0; const k = { node: { port: { postMessage() { } } }, tg: 0, ha: 0, nh: 0, nhN: 0, gi: 0, giN: 0, gm: -99, nm: -99, tran: 6, canLuc: 0 }, o = { tu: 1, nhac: 90, to: 100, kieu: 'Mộc' }, e = { textContent: '' };
     const f = new Function('kaS', 'mucNhac', 'kaGui', 'push', '$', doan('const dB10', '\n') + ';' + doan('const CAO_HON', ';') + ';' + doan('const CAN_TEN', '\n') + '\n' + doan('function kaCan', "\n$('kaTu')") + ';return kaCan')(() => o, () => nhac === null ? null : nhac - k.ha, () => { }, () => { }, () => e);
     for (let i = 0; i < 900; i++) f(k, { hat: 1, rm: [10 ** ((giong + k.tg - (i % 5 === 4 ? 25 : 0)) / 10)], gg: [0, 0, 0, 0, 0, 0], hoc: 999 }, t += 64); if (nhac === null) return k.tg; return giong + k.tg - (nhac - k.ha); };
-  assert.strictEqual(can(null, -20), 0, 'không đo được nhạc thì đừng đoán'); for (const [n, g] of [[-20, -18], [-26, -14], [-14, -16]]) { const d = can(n, g); assert.ok(d > 1.5 && d < 4.5, `nhạc ${n}, giọng ${g}: hơn ${d.toFixed(1)} dB`); }
+  assert.strictEqual(can(null, -20), 0, 'không đo được nhạc thì đừng đoán'); for (const [n, g] of [[-20, -18], [-26, -14], [-14, -16]]) { const d = can(n, g); assert.ok(d > -.5 && d < 2.5, `nhạc ${n}, giọng ${g}: hơn ${d.toFixed(1)} dB`); }
 });
 test('nhạc từ loa lọt vào mic: lúc nghỉ hát thì khép lại, giọng vẫn nguyên', () => {
   const rnd = ngau(3), nhac = giong.map((_, i) => .05 * (Math.sin(PI2 * 330 * i / FS) + Math.sin(PI2 * 495 * i / FS) + .5 * rnd()) * (.6 + .4 * Math.cos(PI2 * 2 * i / FS))), nghi = new Float64Array(2 * FS);
   const hat = new Float64Array(3 * (giong.length + nghi.length)); for (let k = 0; k < 3; k++) hat.set(giong, k * 11 * FS + 2 * FS); const loa = hat.map((_, i) => nhac[i % nhac.length] * .5), x = hat.map((s, i) => s + loa[i]);
   const ra = bao => { const m = new Mic(FS), y = new Float64Array(x.length), L = new Float32Array(128), R = new Float32Array(128); m.set({ ...kieu('Mộc'), vang: 0, nhac: 1 }); for (let i = 0; i + 128 <= x.length; i += 128) { if (bao && i % 3072 === 0) m.nhac(db(nhac, .2, 1.2)); m.block(x.subarray(i, i + 128), L, R); y.set(L, i); } return y; }, a = ra(false), b = ra(true);
   const lang = y => db(y, 22.8, 23.9), co = y => db(y, 25, 27); assert.ok(lang(b) < lang(a) - 4, `lúc nghỉ: ${lang(a).toFixed(1)} → ${lang(b).toFixed(1)}`); assert.ok(Math.abs(co(a) - co(b)) < 1.5, `đang hát: ${co(a).toFixed(1)} → ${co(b).toFixed(1)}`);
+});
+test('mic cắm jack rất yếu: giọng vẫn ra to như mic khỏe, và ồn không dâng theo', () => {
+  const rnd = ngau(11), ra = d => { const nen = new Float64Array(giong.length + FS); nen.set(giong, FS); return chay(nen.map(s => s * 10 ** (d / 20) + .00025 * rnd()), { ...kieu('Karaoke'), nhac: 1 }, -20); }, to = db(ra(0).ra, 6, 10); for (const d of [-20, -30, -40]) { const r = ra(d), x = db(r.ra, 6, 10); assert.ok(Math.abs(x - to) < 3, `mic yếu ${d} dB: ${x.toFixed(1)} thay vì ${to.toFixed(1)}`); }
+  const r = ra(-30); assert.ok(db(r.sach, 7.75, 7.95) < db(r.sach, 6, 7.4) - 15, 'lúc nghỉ phải im'); assert.strictEqual(chay(giong, { ...kieu('Karaoke'), nhac: 1 }).m.nh1, 1, 'mic khỏe thì không đụng');
+});
+test('máy không đo được nhạc thì mic không hiểu nhầm là nhạc rất to', () => {
+  const m = new Mic(FS), k = new Mic(FS), L = new Float32Array(128), R = new Float32Array(128), a = new Float32Array(128); for (let i = 0; i + 128 <= 5 * FS; i += 128) { m.nhac(null); m.block(giong.subarray(i, i + 128), L, R); k.block(giong.subarray(i, i + 128), a, R); assert.deepStrictEqual(L, a); }
 });

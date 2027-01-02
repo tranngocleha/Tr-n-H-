@@ -73,6 +73,7 @@ type server struct {
 	ten   *tenBai
 	bt    blue
 	ghi   *ghiAm
+	mic   *micMay
 	file  string
 	mu    sync.Mutex
 	saved json.RawMessage
@@ -151,7 +152,7 @@ func (s *server) events(rw http.ResponseWriter, r *http.Request) {
 	}()
 	for {
 		st, m, auto, mix, bands, vao := s.eng.snapshot()
-		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "n": m.N, "a": auto}, "hat": mix, "b": bands, "v": vao, "dev": s.eng.device(), "vol": s.eng.volume(), "yt": s.yt.state(), "bai": s.ten.state(), "bt": s.bt.state(), "ghi": s.ghi.state()})
+		b, _ := json.Marshal(map[string]any{"st": st, "m": map[string]any{"l": m.L, "r": m.R, "g": m.G, "n": m.N, "a": auto}, "hat": mix, "b": bands, "v": vao, "dev": s.eng.device(), "vol": s.eng.volume(), "yt": s.yt.state(), "bai": s.ten.state(), "bt": s.bt.state(), "ghi": s.ghi.state(), "mic": s.mic.state()})
 		if _, err := fmt.Fprintf(rw, "data: %s\n\n", b); err != nil || http.NewResponseController(rw).Flush() != nil {
 			return
 		}
@@ -244,11 +245,11 @@ func machine() {
 		defer f.Close()
 		log.SetOutput(f)
 	}
-	log.Printf("HinatechMusic 3.5, Windows bản %d", windows.RtlGetVersion().BuildNumber)
+	log.Printf("HinatechMusic 3.6, Windows bản %d", windows.RtlGetVersion().BuildNumber)
 
 	eng := newEngine()
 	tube := &youtube{out: os.Stdout}
-	srv := &server{eng: eng, yt: tube, ten: &tenBai{}, ghi: newGhi(dir, eng), file: filepath.Join(dir, "settings.json")}
+	srv := &server{eng: eng, yt: tube, ten: &tenBai{}, ghi: newGhi(dir, eng), mic: &micMay{e: eng}, file: filepath.Join(dir, "settings.json")}
 	if b, err := os.ReadFile(srv.file); err == nil && json.Valid(b) {
 		srv.saved = b
 	}
@@ -273,6 +274,7 @@ func machine() {
 	mux.HandleFunc("POST "+root+"caidat", moCaiDat)
 	mux.HandleFunc("POST "+root+"ghi", srv.ghi.handle)
 	mux.HandleFunc("GET "+root+"ghi.wav", srv.ghi.nghe)
+	mux.HandleFunc("POST "+root+"mic", srv.mic.handle)
 	go http.Serve(ln, mux)
 	go tube.watch()
 	go srv.ten.canh()
@@ -280,7 +282,15 @@ func machine() {
 	link := "http://" + ln.Addr().String() + root
 
 	go eng.run()
-	finish := func() { srv.ghi.ngung(); eng.stop(); srv.save(); srv.ghi.dong() } // đang thu dở thì vẫn lưu xong bản thu rồi mới thoát
+	finish := func() {
+		srv.ghi.ngung()
+		srv.mic.lenh.Lock()
+		srv.mic.ngung()
+		srv.mic.lenh.Unlock()
+		eng.stop()
+		srv.save()
+		srv.ghi.dong()
+	} // đang thu dở thì vẫn lưu xong bản thu rồi mới thoát
 	go func() { runtime.LockOSThread(); watchShutdown(finish) }()
 	lost := make(chan struct{})
 	go func() { tube.nghe(os.Stdin); close(lost) }() // tiến trình mẹ mất thì không còn ai canh: dừng cho an toàn

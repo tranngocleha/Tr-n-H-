@@ -74,7 +74,9 @@ type engine struct {
 	specI  int
 	rate   int
 	smooth [specN / 2]float64
-	nhanh  *nhanh // nơi nhận bản sao tiếng ra loa khi thu âm, nil = không thu
+	muc    float64   // độ to của nhạc lần đo gần nhất, dB
+	mucLuc time.Time // lúc đo
+	nhanh  *nhanh    // nơi nhận bản sao tiếng ra loa khi thu âm, nil = không thu
 
 	first    chan struct{} // đóng khi nhận thông số đầu tiên
 	quit     chan struct{}
@@ -116,6 +118,13 @@ func (e *engine) device() loa.Guess {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.dev
+}
+
+// mucNhac là độ to của nhạc đang ra loa; co = false nghĩa là chưa đo được.
+func (e *engine) mucNhac() (v float64, co bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.muc, e.st.On && time.Since(e.mucLuc) < time.Second
 }
 
 func (e *engine) blue() bool {
@@ -627,6 +636,9 @@ func (e *engine) snapshot() (st status, m dsp.Meter, auto [5]float64, mix hat.Do
 		s += a * a
 	}
 	m.N = math.Round(100*math.Log10(s*2/.3046)) / 10
+	e.mu.Lock()
+	e.muc, e.mucLuc = m.N, time.Now()
+	e.mu.Unlock()
 	for i := range e.smooth {
 		e.smooth[i] = e.smooth[i]*.7 + cmplx.Abs(x[i])/specN*.3
 	}

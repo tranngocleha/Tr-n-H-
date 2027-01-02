@@ -79,6 +79,17 @@ Sáu nút sửa nhanh: **Bass yếu**, **Ù, đục**, **Giọng bị chìm**, *
 
 Bản 2.6 cũng làm gọn bass (nâng đúng dải sâu, khoét vùng 130–350 Hz gây ù), chỉ nâng giọng ở giữa, bớt nâng dải cao để đỡ chói, và không ép loa nhỏ phát dải dưới 100 Hz.
 
+## Bản 3.6: mic cắm dây chạy thẳng trong bộ máy Windows
+
+- **Giọng ra loa nhanh hơn.** Mic không còn đi vòng qua trang giao diện. Đo trên cùng một dàn máy ảo: đường cũ chậm 104 ms, đường mới 35 ms. Trên máy thật, số ước lượng hiện ngay dưới nút mic.
+- **Bật mic không đụng tới nhạc.** Nhạc không hạ, không khoét, không tự bớt ca sĩ; lúc bật và lúc tắt mic nhạc giống nhau từng mẫu. Muốn bớt giọng ca sĩ thì bấm nút **Bớt giọng ca sĩ**.
+- **Mic yếu vẫn hát được.** Mic dây cắm jack thường rất nhỏ. Ứng dụng nhận ra giọng rồi nâng thẳng đầu vào; mic yếu hơn 40 dB vẫn cho giọng to gần như mic khỏe (lệch dưới 3 dB).
+- **Lấy tiếng mic thô**, bỏ qua bộ lọc ồn, khử vọng mà trình điều khiển gắn sẵn (nếu thiết bị cho phép).
+- **Cân giọng nhanh hơn** và nhớ mức cho lần sau. Chỉ chỉnh giọng, không chỉnh nhạc.
+- Các mức karaoke chỉnh tay ở bản cũ được đưa về mặc định một lần, vì chúng là để bù lỗi cũ.
+
+Nếu Windows không mở được mic kiểu mới, ứng dụng tự quay về cách cũ. Bộ xử lý mic bằng Go (`windows/dsp/mic.go`) chép đúng bản trong `index.html`, có bài kiểm thử so từng mẫu. Android vẫn dùng đường mic cũ.
+
 ## Bản 3.5: mic ăn nhập với nhạc, bật mic không còn nén nhạc
 
 - **Nhạc giữ nguyên độ thoáng khi bật mic.** Trước đây phần giữa của nhạc tụt gần 5 dB và lên xuống theo từng câu hát. Giờ chỉ nhường khoảng 2,5 dB (gồm cả mức hạ nhạc nền) và đứng yên suốt bài.

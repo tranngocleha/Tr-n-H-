@@ -118,8 +118,10 @@ type limiter struct {
 	t                   int64
 }
 
-func newLimiter(fs, ceil float64) *limiter {
-	n := int(math.Floor(fs*.004 + .5))
+func newLimiter(fs, ceil float64) *limiter { return newLimiterNhin(fs, ceil, .004) }
+
+func newLimiterNhin(fs, ceil, nhin float64) *limiter {
+	n := int(math.Floor(fs*nhin + .5))
 	w := n + 1 + int(math.Floor(fs*.015+.5)) // giữ 15 ms rồi nhả nhanh (xem bản JavaScript)
 	l := &limiter{n: n, w: w, c: ceil, dl: newDelay(float64(n)), dr: newDelay(float64(n)), avg: newDelay(float64(n)),
 		q: make([]float64, w), qt: make([]int64, w), sum: float64(n), env: 1, rel: 1 - math.Exp(-1/(fs*.03)), g: 1}
